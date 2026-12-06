@@ -1,13 +1,13 @@
 const cv=document.getElementById('g'),$=id=>document.getElementById(id);let cx=cv.getContext('2d');
 let W,H;let Z=55/32,ZT=55/32,ZC=55/32;
 function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;cx.imageSmoothingEnabled=false}addEventListener('resize',rs);rs();
-const N=490,T=32,hs=(x,y)=>{let h=Math.sin(x*127.1+y*311.7+7.7)*43758.5453;return h-Math.floor(h)};
+const N=600,T=32,hs=(x,y)=>{let h=Math.sin(x*127.1+y*311.7+7.7)*43758.5453;return h-Math.floor(h)};
 function vn(x,y,s){x/=s;y/=s;const x0=Math.floor(x),y0=Math.floor(y);let fx=x-x0,fy=y-y0;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);const a=hs(x0,y0),b=hs(x0+1,y0),c=hs(x0,y0+1),d=hs(x0+1,y0+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy}
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1));
 const g=new Uint8Array(N*N),o=new Uint8Array(N*N),oh=new Float32Array(N*N),fl=new Uint8Array(N*N),ex=new Uint8Array(N*N),bm=new Uint8Array(N*N);
 const HP={1:9,2:12,3:16,4:1,5:1,7:30,8:20,9:15,10:15,11:15,12:15,13:12,14:70,15:40,16:5};HP[17]=12;
 const SOL=new Set([1,2,3,4,7,9,10,11,12,13,14,15,16]),BLD=new Set([7,8,9,10,11,12,13,14,15]);
-const C=176,hx=C-3,hy=C-3,MR1=86,MR2=44,I2X=C+206,I2Y=C-4;
+const C=176,hx=C-3,hy=C-3,MR1=86,MR2=44,I2X=C+280,I2Y=C-4;
 // ---- bentuk Pulau Seberang: lonjong miring + 2 tanjung + teluk (beda dari pulau utama) ----
 const ROT=-.42,cR=Math.cos(ROT),sR=Math.sin(ROT),I2A=98,I2B=64;
 function loc2(x,y){const dx=x-I2X,dy=y-I2Y;return[dx*cR+dy*sR,-dx*sR+dy*cR]}
@@ -170,12 +170,13 @@ function place(){const[a,b]=front(),tx=Math.floor(a/T),ty=Math.floor(b/T),i=ty*N
  if(build.k=='fl'){if(fl[i]||o[i])return}if(!can(build.c)){msg('Bahan kurang');return}pay(build.c);if(build.k=='fl')fl[i]=2;else{S(tx,ty,build.k);if(build.k==15)tw.push(i)}pm(tx,ty);ss.built++;gainXp(2)}
 const BL=[{n:'Lantai Kayu',k:'fl',c:{wood:2}},{n:'Dinding Kayu',k:7,c:{wood:4}},{n:'Pintu',k:8,c:{wood:3}},{n:'Peti Penyimpanan',k:9,c:{wood:8}},{n:'Api Unggun',k:10,c:{wood:6,stone:4}},{n:'Kasur',k:11,c:{wood:10,fiber:4}},{n:'Workbench',k:12,c:{wood:12,stone:5}},{n:'Menara Jaga',k:15,c:{wood:15,stone:10}},{n:'Pagar',k:13,c:{wood:2}},{n:'Dinding Batu',k:14,c:{stone:6,wood:2},bp:'batu'},{n:'Jebakan Duri',k:17,c:{wood:6,iron:2},bp:'jebakan'}];
 const CR=[{n:'Kapak Kayu',c:{wood:5,stone:2},f:()=>inv.axe=1,h:()=>inv.axe},{n:'Pedang Batu',c:{stone:8,wood:3},b:1,f:()=>inv.ssword=1,h:()=>inv.ssword},{n:'Pedang Besi',c:{iron:10,wood:5},b:1,f:()=>inv.isword=1,h:()=>inv.isword},{n:'Pedang Besi II (upgrade)',c:{iron:15,stone:5},b:1,r:()=>inv.isword&&!inv.isw2,f:()=>inv.isw2=1,h:()=>inv.isw2},{n:'Kapak Besi (upgrade)',c:{iron:12,wood:6,stone:4},b:1,bp:'kapak',r:()=>inv.axe&&!inv.iaxe,f:()=>inv.iaxe=1,h:()=>inv.iaxe},{n:'Pedang Baja (upgrade)',c:{iron:25,stone:10},b:1,bp:'baja',r:()=>inv.isw2&&!inv.isw3,f:()=>inv.isw3=1,h:()=>inv.isw3},{n:'Perban (+35 HP)',c:{fiber:4,berry:2},bp:'perban',f:()=>{inv.med=(inv.med||0)+1},h:()=>0}];
+function crLock(r){const a=r.bp&&!bpU[r.bp]?BP[r.bp].req:'',b=r.pre&&!r.pre.ok()?r.pre.t:'';return a&&b?a+' · '+b:a||b}
 function nearK(k,r=5){const a=Math.floor(p.x/T),b=Math.floor(p.y/T);for(let y=b-r;y<=b+r;y++)for(let x=a-r;x<=a+r;x++)if(x>=0&&y>=0&&x<N&&y<N&&o[y*N+x]==k)return 1;return 0}
 function panel(m){const P=$('pan');if(!m){P.style.display='none';P.dataset.m='';return}P.dataset.m=m;P.className='pn '+m;P.style.display='block';let h='';
  if(m=='c'){h='<h3>🔨 Crafting (C = tutup)</h3><small>Klik resep untuk membuatnya, bahan diambil dari tasmu. 🟢 bisa dibuat · 🔴 bahan kurang · ✔ sudah punya.<br>'+(nearK(12)?'Workbench terdeteksi ✔':'Pedang butuh Workbench di dekatmu (belum terdeteksi).')+'</small>';CR.forEach((r,i)=>h+=(r.bp&&!bpU[r.bp])?lockBtn(r):`<button onclick="cr(${i})">${r.h()?'✔ ':can(r.c)?'🟢 ':'🔴 '}${r.n} — ${cs(r.c)}</button>`)}
  else if(m=='h'){h=guideHTML()}else if(m=='i'){h=bagHTML()}else if(m=='k'){h=chestHTML()}else if(NP[m]){h=NP[m]()}else{h='<h3>🏠 Bangun (B = tutup)</h3><small>Klik bangunan → panel menutup → hadapkan karakter ke tanah kosong → tekan Spasi/Klik.</small>';BL.forEach((r,i)=>h+=(r.bp&&!bpU[r.bp])?lockBtn(r):`<button onclick="bd(${i})">${r.n} — ${cs(r.c)}</button>`);h+=`<button onclick="up()">⬆ Upgrade rumah: ${lv==1?'Stone House ('+cs({stone:70})+')':lv==2?'Fortress ('+cs({stone:110,iron:60})+')':'Level maks'}</button>`}
  P.innerHTML=sH(h)}
-window.cr=i=>{const r=CR[i];if(r.bp&&!bpU[r.bp]){msg('Blueprint belum terbuka');return}if(r.r&&!r.r()){msg('Belum bisa');return}if(r.b&&!nearK(12)){msg('Dekati Workbench');return}if(!can(r.c)){msg('Bahan kurang');return}pay(r.c);r.f();ss.craft++;gainXp(6);msg(r.n+' dibuat!');panel('c')};
+window.cr=i=>{const r=CR[i];if(r.bp&&!bpU[r.bp]){msg('Blueprint belum terbuka');return}if(r.h&&r.h()&&r.r){msg('Sudah punya');return}if(r.pre&&!r.pre.ok()){msg('🔒 '+r.pre.t,3600);return}if(r.r&&!r.r()){msg('Belum bisa');return}if(r.b&&!nearK(12)){msg('Dekati Workbench');return}if(!can(r.c)){msg('Bahan kurang');return}pay(r.c);r.f();ss.craft++;gainXp(6);msg(r.n+' dibuat!');panel('c')};
 window.bd=i=>{if(BL[i].bp&&!bpU[BL[i].bp])return;build=BL[i];panel(null);msg('Arahkan & tekan Spasi/Klik untuk menaruh '+build.n+' (Esc batal)')};
 window.up=()=>{const c=lv==1?{stone:70}:lv==2?{stone:110,iron:60}:null;if(!c||!can(c)){msg('Bahan kurang');return}pay(c);lv++;for(let i=0;i<N*N;i++)if(o[i]==7||o[i]==14){o[i]=14;oh[i]=lv==2?70:150;pm(i%N,Math.floor(i/N))}msg(lv==2?'Rumah Batu (Level 2)!':'Benteng (Level 3)!');panel('b')};
 function eat(){if(p.hu>=99){msg('Kamu belum lapar');return}if(inv.cooked){tx_(p.x,p.y-44,'Nyam! 🍖','#fc8');inv.cooked--;p.hu=Math.min(100,p.hu+38);p.hp=Math.min(MH(),p.hp+6)}else if(inv.berry){inv.berry--;p.hu=Math.min(100,p.hu+12);p.th=Math.min(100,p.th+6)}else if(inv.meat){inv.meat--;p.hu=Math.min(100,p.hu+16);p.hp-=3;msg('Daging mentah kurang sehat — masak dulu')}else msg('Tidak ada makanan')}
@@ -438,12 +439,12 @@ window.dqC=j=>{const d=dq.list[j];if(!d||d.done||st[d.k]-d.b<d.n)return;d.done=1
 
 // ---------- cerita ----------
 const STORY=[
-{n:'Hujan Merah',who:0,g:'Bertahan melewati 1 malam',f:()=>ss.nights,m:1,r:{xp:35,wood:10,fiber:3},txt:'Pak Tarno menatap api unggunmu. "Kamu selamat semalam, artinya kamu kuat. Dua bulan lalu turun hujan berwarna merah selama tiga hari. Warga yang meminum air hujan itu demam, matanya memerah, lalu mulai menyerang siapa saja. Kami menyebutnya Lumut Merah."'},
-{n:'Darah Berlumut',who:2,g:'Kalahkan 10 zombie',f:()=>st.kill,m:10,r:{xp:50,iron:4,cooked:2},txt:'Dimas menggosok pisaunya. "Lihat darah mereka, bukan merah biasa. Berserabut seperti lumut. Rusa di hulu sungai juga mulai aneh. Aku menyusuri sungai ke utara dan menemukan pagar kawat bertuliskan Stasiun Wanara. Hujan merah itu turun dari sana, tepat setelah ledakan besar."'},
-{n:'Peti dari Kirana',who:1,g:'Buka 1 peti harta',f:()=>ss.chests,m:1,r:{xp:60,stone:10,skp:1},txt:'Bu Sari membuka buku lusuh dari dalam peti. "Peti itu muatan kapal Kirana yang hanyut. Ini buku harian Dr. Wira, ahli jamur di kapalmu. Perusahaan Argantara mengebor batuan di Stasiun Wanara dan membangunkan jamur purba. Mereka tahu bahayanya, tapi terus mengebor. Kirana dikirim menyelidiki, lalu dihantam badai."'},
-{n:'Sang Brute',who:0,g:'Kalahkan 1 Brute',f:()=>st.brute,m:1,r:{xp:80,iron:10,skp:1},txt:'Pak Tarno menghela napas. "Raksasa itu dulu pekerja Stasiun Wanara yang paling lama terpapar. Catatan Dr. Wira menyebut Lumut Merah takut panas: api yang cukup besar bisa membakar sumbernya di hulu. Tapi kita butuh markas yang benar-benar kuat sebelum ke sana."'},
-{n:'Benteng Terakhir',who:1,g:'Upgrade rumah menjadi Benteng (Lv3)',f:()=>lv>=3?1:0,m:1,r:{xp:100,stone:20,skp:1},txt:'Bu Sari mengusap dinding benteng. "Dengan tempat sekuat ini kita bisa bertahan lama. Dr. Wira menulis resep penawar dari lumut yang sama: dipanaskan dalam api, dicampur serat tanaman. Aku yakin dia masih hidup di Stasiun Wanara, menunggu bantuan."'},
-{n:'Penawar',who:2,g:'Bertahan 5 malam',f:()=>ss.nights,m:5,r:{xp:150,skp:2,iron:20},txt:'Dimas menatap ke utara. "Lima malam sudah kamu lewati. Zombie-zombie itu hanyalah korban. Di Stasiun Wanara, Dr. Wira menunggu dengan penawar. Begitu hujan berikutnya reda, kita berangkat ke hulu untuk membakar sumber wabah dan menyelamatkan pulau ini."<br><br><b>BAB 1 TAMAT. Kisah berlanjut...</b>'}];
+{n:'Hujan Merah',who:0,g:'Bertahan melewati 3 malam',f:()=>ss.nights,m:3,r:{xp:35,wood:10,fiber:3},txt:'Pak Tarno menatap api unggunmu. "Tiga malam sudah kamu lewati, artinya kamu kuat. Dua bulan lalu turun hujan berwarna merah selama tiga hari. Warga yang meminum air hujan itu demam, matanya memerah, lalu mulai menyerang siapa saja. Kami menyebutnya Lumut Merah."'},
+{n:'Darah Berlumut',who:2,g:'Kalahkan 30 zombie',f:()=>st.kill,m:30,r:{xp:50,iron:4,cooked:2},txt:'Dimas menggosok pisaunya. "Lihat darah mereka, bukan merah biasa. Berserabut seperti lumut. Rusa di hulu sungai juga mulai aneh. Aku menyusuri sungai ke utara dan menemukan pagar kawat bertuliskan Stasiun Wanara. Hujan merah itu turun dari sana, tepat setelah ledakan besar."'},
+{n:'Peti dari Kirana',who:1,g:'Buka 3 peti harta',f:()=>ss.chests,m:3,r:{xp:60,stone:10,skp:1},txt:'Bu Sari membuka buku lusuh dari dalam peti. "Peti itu muatan kapal Kirana yang hanyut. Ini buku harian Dr. Wira, ahli jamur di kapalmu. Perusahaan Argantara mengebor batuan di Stasiun Wanara dan membangunkan jamur purba. Mereka tahu bahayanya, tapi terus mengebor. Kirana dikirim menyelidiki, lalu dihantam badai."'},
+{n:'Sang Brute',who:0,g:'Kalahkan 2 Brute',f:()=>st.brute,m:2,r:{xp:80,iron:10,skp:1},txt:'Pak Tarno menghela napas. "Raksasa itu dulu pekerja Stasiun Wanara yang paling lama terpapar. Catatan Dr. Wira menyebut Lumut Merah takut panas: api yang cukup besar bisa membakar sumbernya di hulu. Tapi kita butuh markas yang benar-benar kuat sebelum ke sana."'},
+{n:'Benteng Terakhir',who:1,g:'Upgrade rumah menjadi Benteng (Lv3) dan bertahan sampai malam ke-7',f:()=>Math.min(7,ss.nights)+(lv>=3?3:0),m:10,r:{xp:100,stone:20,skp:1},txt:'Bu Sari mengusap dinding benteng. "Dengan tempat sekuat ini kita bisa bertahan lama. Dr. Wira menulis resep penawar dari lumut yang sama: dipanaskan dalam api, dicampur serat tanaman. Aku yakin dia masih hidup di Stasiun Wanara, menunggu bantuan."'},
+{n:'Penawar',who:2,g:'Bertahan sampai malam ke-12',f:()=>ss.nights,m:12,r:{xp:150,skp:2,iron:20},txt:'Dimas menatap ke utara. "Dua belas malam sudah kamu lewati. Zombie-zombie itu hanyalah korban. Di Stasiun Wanara, Dr. Wira menunggu dengan penawar. Begitu hujan berikutnya reda, kita berangkat ke hulu untuk membakar sumber wabah dan menyelamatkan pulau ini."<br><br><b>BAB 1 TAMAT. Kisah berlanjut...</b>'}];
 const storyLine=()=>{const c=STORY[storyI];return c?'<br>📖 '+c.n+': '+c.g+' ('+Math.min(c.m,c.f())+'/'+c.m+')'+(c.f()>=c.m?' ❗':''):'<br>📖 Kisah utama tamat'};
 
 // ---------- panel baru ----------
@@ -620,7 +621,7 @@ const panel0=panel;
 panel=function(m){const P=$('pan');if(m=='b'||m=='c'||m=='m'){const sc=P.dataset.m==m?P.scrollTop:0;P.dataset.m=m;P.className='pn x'+m;P.style.display='block';let h;
   if(m=='b'){h=head('Bangun')+'<div class="cards">';BL.forEach((r,i)=>h+=card(`bd(${i})`,r.k==10?"🔥":`<img src="${img(r.k)}">`,r.n,r.c,r.bp&&!bpU[r.bp]?BP[r.bp].req:'',can(r.c)));
    const uc=lv==1?{stone:70}:lv==2?{stone:110,iron:60}:null;h+=card('up()','🏰',uc?'Upgrade: '+(lv==1?'Rumah Batu':'Benteng'):'Rumah level maksimal',uc,'',uc&&can(uc))+'</div>'}
-  else if(m=='c'){h=head('Crafting')+'<div class="cards">';CR.forEach((r,i)=>{const own=r.h();h+=card(`cr(${i})`,CIC[i],r.n,own?null:r.c,r.bp&&!bpU[r.bp]?BP[r.bp].req:'',own||can(r.c),own?'✔ Sudah punya':r.b&&!nearK(12)?'Dekati Workbench':'')});h+='</div>'}
+  else if(m=='c'){h=head('Crafting')+'<div class="cards">';CR.forEach((r,i)=>{const own=r.h();h+=card(`cr(${i})`,CIC[i],r.n,own?null:r.c,own?'':crLock(r),own||can(r.c),own?'✔ Sudah punya':r.b&&!nearK(12)?'Dekati Workbench':'')});h+='</div>'}
   else h=menuHTML();
   P.innerHTML=sH(h);P.scrollTop=sc;return}panel0(m);if(m)P.scrollTop=0};
 delete NP.st;delete NP.dq;delete NP.sy;
@@ -1573,7 +1574,7 @@ const upd8=update;update=function(dt){upd8(dt);if(!started)return;
  else if(!p.dead&&!lnd(p.x,p.y)&&!g[Math.floor((p.y-6)/T)*N+Math.floor(p.x/T)]+!g[Math.floor(p.y/T)*N+Math.floor(p.x/T)]>0){p.raft=1;p.pl=7;RF.g=.5}
  if(!TF.isl2&&!p.dead&&onI2(p.x,p.y)&&g[Math.floor((p.y-6)/T)*N+Math.floor(p.x/T)]){TF.isl2=1;gainXp(200);skp+=2;msg('🏝 PULAU SEBERANG DITEMUKAN!\nZombie di sini lebih kuat, tetapi bijih besi lebih melimpah.\n+200 XP · +2 poin skill',5200)}};
 const spawn8=spawn;spawn=function(kind,tgt){const n=en.length;spawn8(kind,tgt);for(let k=n;k<en.length;k++){const e=en[k];if(onI2(e.x,e.y)){e.hp*=1.7;e.mhp*=1.7;if(e.dm)e.dm*=1.35}}};
-GP.push(['🛶','Rakit & Pulau',['Rakit dibuat di Workbench setelah rumah menjadi <b>Benteng (Lv 3)</b>','Hadap laut lalu tekan <b>E</b> untuk naik rakit','Pulau Seberang ada di <b>timur laut</b>; mendarat di pantai untuk turun','Zombie di Pulau Seberang lebih kuat, bijih besi lebih banyak']]);
+GP.push(['🛶','Rakit & Pulau',['Rakit dibuat di Workbench setelah rumah menjadi <b>Benteng (Lv 3)</b>','Hadap laut lalu tekan <b>E</b> untuk naik rakit','Pulau Seberang ada <b>jauh di timur</b> (±140 m dari pantai); ikuti <b>pelampung &amp; mercusuar</b> atau panah di layar, mendarat di pantai untuk turun','Zombie di Pulau Seberang lebih kuat, bijih besi lebih banyak']]);
 // ---------- menara: upgrade bertingkat ----------
 const TIERS=[0,'archer','cross','fire','cannon'],TWS={};
 TW.archer.c={wood:40,fiber:20,stone:10};TW.cross.c={wood:70,iron:25,fiber:20};TW.fire.c={wood:90,stone:60,iron:40};TW.cannon.c={stone:140,iron:90,wood:60};
@@ -1802,7 +1803,7 @@ dlgShow=function(){const[w,s]=DLG.lines[DLG.i],n=typeof w=='string'?CAST[w]:w<0?
  clearInterval(DLG.iv);const D=DLG;D.iv=setInterval(()=>{D.n+=2;$('dtt').textContent=D.txt.slice(0,D.n);if(D.n>=D.txt.length){clearInterval(D.iv);dlgDone()}},22);$('dtt').textContent=''};
 const wreckP=()=>({x:(WRX+.5)*T,y:(WRY+1.7)*T}),labIn={x:(SX+3.4)*T,y:(LAB.y0+4.5)*T};
 const FIG=[
- {id:'laras',vis:()=>!!TF.land2||storyI>=10,pos:()=>storyI<=11?wreckP():storyI==12?GATE_P:labIn},
+ {id:'laras',vis:()=>!!TF.land2||storyI>=SI(10),pos:()=>storyI<SI(12)?wreckP():storyI==SI(12)?GATE_P:labIn},
  {id:'wira',vis:()=>true,pos:()=>WIRA_P}];
 FIG.forEach(f=>{f.x=()=>f.pos().x;f.y=()=>f.pos().y});
 const vilPush0=vilPush;vilPush=function(L){vilPush0(L);const c=STORY[storyI];FIG.forEach(f=>{if(!f.vis())return;const q=f.pos(),dx=p.x-q.x,dy=p.y-q.y,d=Math.abs(dx)>Math.abs(dy)?(dx<0?3:2):(dy<0?1:0),m=CAST[f.id];
@@ -1816,26 +1817,26 @@ TALK[5][3]=[2,'Tapi kita tidak bisa berjalan ke Wanara. Stasiunnya berdiri di pu
 TALK[5][2]=[2,'Begitu kita siap, kita menyeberang. Kita selamatkan pulau ini.'];
 const cardCap=(n,t,s)=>({n,t,s});
 const S2=(o_)=>{o_.ch=o_.ch;STORY.push(o_)};
-S2({ch:2,n:'Mata di Utara',who:'auto',g:'Capai Pos Pantau di pantai utara (lewati Hutan Salju)',f:()=>TF.pos?1:0,m:1,pt:()=>LMP.pos(),r:{xp:60,fiber:4},ub:['batu'],
+S2({ch:2,n:'Mata di Utara',who:'auto',g:'Capai Pos Pantau di pantai utara (lewati Hutan Salju) dan kalahkan total 60 zombie',f:()=>Math.min(50,st.kill)+(TF.pos?10:0),m:60,pt:()=>TF.pos?null:LMP.pos(),r:{xp:60,fiber:4},ub:['batu'],
  cap:cardCap('BAB 2','Seberang Lautan','Wabah ini berasal dari seberang lautan'),
  brief:[[0,'Kamu sudah membuktikan diri, Nak. Tapi wabah ini tidak berhenti hanya karena kita bertahan.'],[2,'Dermaga lama Stasiun Wanara ada di tebing utara. Kalau cuaca cerah, dari sana tampak pulau tempat stasiunnya berdiri.'],[-1,'Jadi stasiunnya tidak ada di pulau ini?'],[2,'Bukan. Stasiun Wanara ada di pulau seberang. Pergilah ke Pos Pantau di pantai utara dan lihat sendiri.'],[0,'Hutan Salju sangat dingin. Buat Jaket Bulu dan ikuti penunjuk arah di kiri atas (G).']],
  txt:'Dari Pos Pantau di tebing utara, kamu melihat menara radio Stasiun Wanara berkedip merah di pulau seberang. Pulau itu seperti terbagi beberapa musim, dan kabut merah menggantung di sisi utaranya.'});
 TALK.push([[-1,'(Dari ujung tebing, selat membentang. Jauh di seberang, sebuah menara radio berkedip merah.)'],[-1,'Itu Stasiun Wanara. Pulau di sekelilingnya tampak berbeda-beda: kuning, merah muda, hijau menyala.'],[-1,'Kabut merah menggantung di sisi utaranya. Itu pasti sumber hujan merah. Aku harus ke sana.']]);
-S2({ch:2,n:'Peta Laut',who:'auto',g:'Ambil Peta Laut di Dermaga Timur (pantai gurun)',f:()=>TF.peta?1:0,m:1,pt:()=>LMP.dock(),r:{xp:70,wood:10},ub:['rakit','runcing'],
+S2({ch:2,n:'Peta Laut',who:'auto',g:'Ambil Peta Laut di Dermaga Timur (pantai gurun) dan bertahan sampai malam ke-15',f:()=>Math.min(15,ss.nights)+(TF.peta?1:0),m:16,pt:()=>TF.peta?null:LMP.dock(),r:{xp:70,wood:10},ub:['rakit','runcing'],
  brief:[[2,'Untuk menyeberang kita butuh rakit besar. Argantara menyimpan rancangannya di sebuah peti tua di dermaga timur.'],[2,'Dermaga itu ada di pantai Gurun Pasir, sebelah timur markasmu. Bawa air, di sana panas.']],
  txt:'Di peti tua dermaga timur, kamu menemukan Peta Laut dan lembar rancangan rakit besar bercap Argantara. Rakit itu bisa dibuat di Workbench.'});
-TALK.push([[-1,'(Peti tua itu berisi gulungan Peta Laut dan lembar rancangan rakit besar bercap Argantara.)'],[-1,'Selat itu terlihat pendek di peta. Dengan rakit dari Workbench, aku bisa menyeberang.']]);
-S2({ch:2,n:'Rakit Penyeberangan',who:0,g:'Buat Rakit besar di Workbench',f:()=>inv.raft?1:0,m:1,r:{xp:90,iron:8,med:2},ub:['jebakan'],
+TALK.push([[-1,'(Peti tua itu berisi gulungan Peta Laut dan lembar rancangan rakit besar bercap Argantara.)'],[-1,'Lautnya luas, pulau itu jauh di timur. Dengan rakit dari Workbench dan dayung, aku bisa menyeberang.']]);
+S2({ch:2,n:'Rakit Penyeberangan',who:0,g:'Buat Rakit besar di Workbench dan bertahan sampai malam ke-18',f:()=>Math.min(18,ss.nights)+(inv.raft?1:0),m:19,r:{xp:90,iron:8,med:2},ub:['jebakan'],
  txt:'Pak Tarno memeriksa rakitmu. "Kayu, serat, dan besi, persis seperti rancangan Argantara." Kamu siap menyeberang dari pantai timur, tetapi pastikan perbekalanmu cukup.'});
 TALK.push([[0,'Rakit sudah jadi. Kayu, serat, besi, persis seperti rancangan Argantara.'],[0,'Bawalah perban, makanan, dan senjata terbaikmu. Zombie di seberang lebih kuat dari yang di sini.'],[2,'Aku dan Bu Sari menjaga markas. Pulang kapan saja kamu butuh, rakitmu menunggu di pantai.'],[0,'Naiklah dari pantai timur: hadap laut, tekan E. Semoga selamat, Nak.']]);
 S2({ch:2,n:'Menyeberang',who:'auto',g:'Naik rakit dari pantai dan mendarat di Pulau Seberang',f:()=>TF.land2?1:0,m:1,pt:()=>LMP.dock(),r:{xp:150,skp:1},ub:['beruang'],
- brief:[[1,'Satu hal lagi. Perjalanannya lama dan berbahaya. Selat itu menyimpan arus kuat.'],[1,'Kalau sudah siap, naik rakit dari pantai timur. Hadap laut, tekan E. Kami menunggumu di sini.']],
+ brief:[[1,'Satu hal lagi. Perjalanannya lama dan berbahaya. Laut lepas di sana luas dan menyimpan arus kuat. Ikuti pelampung ke timur.'],[1,'Kalau sudah siap, naik rakit dari pantai timur. Hadap laut, tekan E. Kami menunggumu di sini.']],
  txt:'Kamu menyeberangi selat dengan rakit dan mendarat di Pulau Seberang, pulau dengan musim berbeda-beda. Di pantai barat, bangkai sebuah kapal besar tersangkut di karang.'});
 TALK.push([[-1,'(Kakimu menjejak pantai. Pulau ini seperti dilukis dengan empat musim sekaligus.)'],[-1,'Daun emas di barat, kelopak merah muda di selatan, cahaya hijau aneh di timur. Di utara, tanahnya memerah dan berkabut.'],[-1,'Dan di pantai itu, ada bangkai kapal besar. Mungkin ada yang selamat.']]);
 S2({ch:2,n:'Bangkai Kapal',who:'laras',g:'Temui penyintas di bangkai kapal',f:()=>TF.land2?1:0,m:1,pt:()=>LMP.wreck(),r:{xp:100,iron:10},ub:['baja','besi'],
  txt:'Di bangkai kapal Argantara, kamu bertemu Laras, insinyur yang menyesali pekerjaannya. Gerbang Stasiun Wanara terkunci dan kartu aksesnya dipegang para penjaga yang sudah berubah menjadi zombie.'});
 TALK.push([[ 'laras','Berhenti! ...Kamu bukan salah satu dari mereka. Kamu manusia?'],[-1,'Aku dari kapal riset Kirana. Aku mencari Dr. Wira.'],['laras','Dr. Wira masih hidup, terkurung di laboratorium Stasiun Wanara. Namaku Laras, insinyur Argantara.'],['laras','Aku ikut membangun bor itu. Mereka mengabaikan peringatan, dan aku menyesalinya setiap hari.'],['laras','Gerbang stasiun dikunci sistem. Kartu aksesnya ada pada para penjaga yang sudah berubah.'],['laras','Kalahkan dua belas zombie di pulau ini. Kartu mereka akan kukumpulkan. Temui aku lagi di sini.']]);
-S2({ch:3,n:'Kartu Akses',who:'laras',g:'Kalahkan 12 zombie di Pulau Seberang',f:()=>Math.min(12,TF.k2||0),m:12,r:{xp:140,pass:1,iron:15},end:()=>openGate(),
+S2({ch:3,n:'Kartu Akses',who:'laras',g:'Kalahkan 40 zombie di Pulau Seberang',f:()=>Math.min(40,rb('n3a',TF.k2||0)),m:40,r:{xp:140,pass:1,iron:15},end:()=>openGate(),
  cap:cardCap('BAB 3','Gerbang Wanara','Rahasia di balik pagar kawat'),
  brief:[['laras','Hati-hati. Zombie di pulau ini lebih kuat, apalagi di Padang Lumut Merah dan sekitar stasiun.'],['laras','Bawa perban. Kalau terdesak, mundur ke pantai dan bangun menara jaga.']],
  txt:'Laras mengumpulkan kartu akses dari para penjaga zombie dan memprogram ulang gerbang. Gerbang Stasiun Wanara kini terbuka.'});
@@ -1846,14 +1847,14 @@ TALK.push([['laras','Kita di dalam. Dengar? Radio-radio itu masih mengulang peri
 S2({ch:3,n:'Dr. Wira',who:'wira',g:'Temui Dr. Wira di laboratorium',f:()=>TF.stasiun?1:0,m:1,pt:()=>WIRA_P,r:{xp:150,skp:1},ub:['penawar'],
  txt:'Dr. Wira selamat. Ia menjelaskan bahwa sumber wabah adalah Inang Lumut di Lubang Bor. Penawarnya dibuat dari tiga bahan musim: Spora Cahaya, Kelopak Semi, dan Daun Emas.'});
 TALK.push([['wira','Kamu... dari Kirana? Syukurlah. Kupikir semua orang di kapal itu sudah tiada.'],[-1,'Dr. Wira! Kami menemukan buku harianmu. Kamu menulis soal penawar.'],['wira','Benar. Lumut Merah adalah jamur purba yang bangkit saat Argantara mengebor terlalu dalam. Sumbernya Inang Lumut di Lubang Bor, di utara.'],['wira','Penawar kubuat dari tiga bahan musim: Spora Cahaya dari Rawa Jamur, Kelopak Semi dari Padang Semi, dan Daun Emas dari Hutan Gugur.'],['wira','Kumpulkan masing-masing empat. Kakiku terluka dan aku tidak bisa keluar. Racik di Workbench di sini.']]);
-S2({ch:3,n:'Tiga Musim',who:'wira',g:'Kumpulkan 4 Spora Cahaya, 4 Kelopak Semi, 4 Daun Emas',f:()=>Math.min(4,st.spore)+Math.min(4,st.petal)+Math.min(4,st.leafg),m:12,
- pt:()=>st.spore<4?{x:(RNX+.5)*T,y:(RNY+1)*T}:st.petal<4?(()=>{const[x,y]=l2w(2,62);return{x:x*T,y:y*T}})():(()=>{const[x,y]=l2w(-30,-22);return{x:x*T,y:y*T}})(),r:{xp:200,skp:1,med:2},
+S2({ch:3,n:'Tiga Musim',who:'wira',g:'Kumpulkan 8 Spora Cahaya, 8 Kelopak Semi, 8 Daun Emas',f:()=>Math.min(8,st.spore)+Math.min(8,st.petal)+Math.min(8,st.leafg),m:24,
+ pt:()=>st.spore<8?{x:(RNX+.5)*T,y:(RNY+1)*T}:st.petal<8?(()=>{const[x,y]=l2w(2,62);return{x:x*T,y:y*T}})():(()=>{const[x,y]=l2w(-30,-22);return{x:x*T,y:y*T}})(),r:{xp:200,skp:1,med:2},
  txt:'Kamu mengumpulkan bahan dari tiga musim Pulau Seberang: spora jamur bercahaya, kelopak bunga musim semi, dan daun emas musim gugur.'});
 TALK.push([['wira','Tiga musim dalam satu pulau. Argantara menyebutnya anomali iklim. Aku menyebutnya keajaiban yang mereka rusak.'],['wira','Resepnya ada di menu Craft (C). Racik di Workbench, di sebelahku.']]);
 S2({ch:3,n:'Racik Penawar',who:'wira',g:'Racik 1 Penawar Lumut di Workbench laboratorium',f:()=>ss.cureL||0,m:1,pt:()=>({x:(LAB.x0+3.5)*T,y:(LAB.y0+2.6)*T}),r:{xp:250,skp:1,med:3},
  txt:'Penawar Lumut berhasil diracik. Dr. Wira mengatakan penawar saja tidak cukup: Inang Lumut di Lubang Bor harus dibakar sampai habis.'});
 TALK.push([['wira','Berhasil! Cairan ini melarutkan Lumut Merah dari tubuh korban. Sudah kucoba pada tikus lab: sembuh.'],[-1,'Jadi tinggal sumbernya.'],['wira','Ya. Penawar saja tidak cukup. Inang Lumut harus dibakar.'],['wira','Lumut Merah takut panas. Kristal Merah di utara menyimpan panas bumi. Ambil intinya.']]);
-S2({ch:4,n:'Inti Merah',who:'wira',g:'Kumpulkan 6 Inti Merah dari Kristal Merah / zombie Lumut',f:()=>Math.min(6,st.ember),m:6,pt:()=>({x:(CRX+.5)*T,y:(CRY+9)*T}),r:{xp:300,skp:2,ember:6},ub:['bara'],
+S2({ch:4,n:'Inti Merah',who:'wira',g:'Kumpulkan 12 Inti Merah dari Kristal Merah / zombie Lumut',f:()=>Math.min(12,st.ember),m:12,pt:()=>({x:(CRX+.5)*T,y:(CRY+9)*T}),r:{xp:300,skp:2,ember:6},ub:['bara'],
  cap:cardCap('BAB 4','Lubang Bor','Sumber hujan merah'),
  brief:[['wira','Pergilah ke Padang Lumut Merah di utara. Pecahkan Kristal Merah di sana. Itu memancarkan panas.'],['wira','Zombie Lumut juga membawa inti panas, tapi jumlah mereka banyak. Berhati-hatilah.']],
  txt:'Kamu mengumpulkan Inti Merah, bahan untuk menempa Pedang Bara. Senjata ini akan melemahkan Inang Lumut.'});
@@ -1868,22 +1869,118 @@ S2({ch:4,n:'Hujan Terakhir',who:'wira',g:'Kembali ke Dr. Wira di laboratorium',f
  txt:'Hujan merah berhenti. Dr. Wira dan Laras akan menyebarkan penawar ke seluruh pulau, dan rekaman bor Argantara akan diserahkan kepada pihak berwenang.'});
 TALK.push([['wira','Aku melihat langit dari jendela lab. Merah itu memudar.'],[-1,'Inang Lumut sudah padam, Dr. Wira.'],['wira','Terima kasih. Penawarnya akan kubawa dan kusebarkan ke seluruh pulau.'],['laras','Aku akan membuka rekaman bor Argantara dan menyerahkannya ke pihak berwenang. Mereka harus bertanggung jawab.'],['wira','Pulanglah ke Pak Tarno dan yang lain. Pulau Rimba akan sembuh.']]);
 STORY.forEach((c,j)=>{if(!c.pt)c.pt=null});
-const STORY_CROSS=9;
+// =================== V15: CERITA BAB 2-4 DIPERPANJANG (langkah cerita baru) ===================
+const KPC={};function kNear(k){if(!KPC[k]){KPC[k]=[];for(let i=0;i<N*N;i++)if(o[i]==k)KPC[k].push(i)}let b=null,bd=1e9;KPC[k].forEach(i=>{if(o[i]!=k)return;const x=((i%N)+.5)*T,y=(Math.floor(i/N)+1.5)*T,d=Math.hypot(x-p.x,y-p.y);if(d<bd){bd=d;b={x,y}}});return b}
+const rb=(k,v)=>{if(TF[k]==null)TF[k]=v;return Math.max(0,v-TF[k])};
+const cnt=(...a)=>a.reduce((s,[v,m])=>s+Math.min(m,v||0),0);
+const VPT=[()=>({x:(RNX+.5)*T,y:(RNY+1)*T}),()=>{const[x,y]=l2w(2,62);return{x:x*T,y:y*T}},()=>{const[x,y]=l2w(-30,-22);return{x:x*T,y:y*T}},()=>({x:(WRX+.5)*T,y:(WRY+1.7)*T})];
+const vCount=()=>(TF.uA?1:0)+(TF.uB?1:0)+(TF.uC?1:0)+(TF.uD?1:0);
+const NEWS={
+'Mata di Utara':[
+{ch:2,n:'Perbekalan Jauh',who:0,g:'Siapkan perbekalan di markas: 8 daging matang, 4 perban, 30 kayu',f:()=>cnt([inv.cooked,8],[inv.med,4],[inv.wood,30]),m:42,pt:null,r:{xp:80,iron:6,fiber:4},
+ brief:[[0,'Kamu sudah melihat sendiri pulau di seberang itu. Sebelum memikirkan rakit, siapkan perbekalan dulu.'],[1,'Daging matang, perban, dan kayu cadangan. Perjalanan laut tidak punya warung di tengahnya.'],[2,'Kami yang menjaga markas saat kamu pergi. Jadi pastikan semuanya cukup dulu.']],
+ txt:'Pak Tarno memeriksa tumpukan perbekalanmu satu per satu dan mengangguk puas. "Kamu belajar cepat, Nak."',
+ tk:[[0,'Daging matang, perban, kayu. Lengkap. Kamu belajar cepat, Nak.'],[1,'Laut tidak kenal ampun. Bawa pulang dirimu dengan selamat.'],[0,'Sekarang kita pikirkan cara menyeberang.']]}],
+'Rakit Penyeberangan':[
+{ch:2,n:'Malam Sebelum Berlayar',who:2,g:'Pertahankan markas: lewati 3 malam lagi dan kalahkan 20 zombie',f:()=>Math.min(3,rb('n2n',ss.nights))+Math.min(20,rb('n2k',st.kill)),m:23,pt:null,r:{xp:130,iron:10,med:2},
+ brief:[[2,'Rakitmu sudah jadi, tapi zombie makin ganas tiap malam. Sebelum pergi, buktikan markas ini sanggup bertahan.'],[2,'Perkuat dinding, jaga api tetap menyala, dan habisi yang datang. Tiga malam lagi saja.'],[1,'Kalau markas jebol saat kamu pergi, tidak ada yang bisa menolong kami.']],
+ txt:'Tiga malam berlalu dan semua dinding tetap berdiri. Dimas tersenyum lega: kamu boleh berangkat.',
+ tk:[[2,'Tiga malam, dan tidak satu pun dinding jebol. Aku tenang sekarang.'],[1,'Pergilah. Kami menjaga rumah ini sampai kamu pulang.'],[-1,'Terima kasih. Aku akan kembali.']]}],
+'Bangkai Kapal':[
+{ch:2,n:'Kemah Pantai Barat',who:'laras',g:'Dirikan kemah di pantai: bertahan 2 malam dan kalahkan 15 zombie di Pulau Seberang',f:()=>Math.min(2,rb('n3n',ss.nights))+Math.min(15,rb('n3k',TF.k2||0)),m:17,pt:()=>LMP.wreck(),r:{xp:120,iron:8,med:2},
+ brief:[['laras','Sebelum bicara soal gerbang, kamu harus bertahan di pulau ini dulu. Zombie di sini tidak seperti di pulaumu.'],['laras','Bangun api dan dinding di dekat bangkai kapal, lalu lewati dua malam. Aku akan mengamati caramu bertarung.']],
+ txt:'Dua malam di pantai barat Pulau Seberang terlewati. Laras mulai percaya kamu mampu menghadapi stasiun itu.',
+ tk:[['laras','Dua malam di pulau ini dan kamu masih berdiri. Tidak banyak yang bisa.'],['laras','Baik. Sekarang aku percaya kamu sanggup. Dengarkan rencanaku soal gerbang.']]}],
+'Dr. Wira':[
+{ch:3,n:'Jejak Argantara',who:'wira',g:'Periksa terminal stasiun, batu rune, dan pohon raksasa',f:()=>(TF.term?1:0)+(TF.rune?1:0)+(TF.gtree?1:0),m:3,
+ pt:()=>!TF.term?kNear(KT):!TF.rune?kNear(KRN):kNear(KGT),r:{xp:160,skp:1,iron:10},
+ brief:[['wira','Sebelum meracik apa pun, aku ingin tahu seberapa banyak Argantara menyembunyikan dari kita.'],['wira','Periksa terminal di stasiun, batu berukir di pulau ini, dan pohon raksasa di hutan gugur. Semuanya mungkin menyimpan petunjuk.']],
+ txt:'Terminal, batu rune, dan pohon raksasa memberi potongan teka-teki: pulau ini sudah ada jauh sebelum Argantara datang.',
+ tk:[['wira','Terminal, batu rune, pohon raksasa. Semuanya menunjuk ke arah yang sama.'],['wira','Jamur purba itu hidup di sini jauh sebelum Argantara datang. Mereka hanya membangunkannya.'],[-1,'Berarti kita harus menghentikannya dari sumbernya.']]}],
+'Tiga Musim':[
+{ch:3,n:'Jaga Laboratorium',who:'wira',g:'Lindungi laboratorium: bertahan 3 malam dan kalahkan 25 zombie di Pulau Seberang',f:()=>Math.min(3,rb('n4n',ss.nights))+Math.min(25,rb('n4k',TF.k2||0)),m:28,pt:()=>WIRA_P,r:{xp:200,skp:1,med:3},
+ brief:[['wira','Bahan sudah terkumpul, tapi meracik penawar butuh ketenangan. Zombie mencium bau bahan-bahan ini.'],['wira','Jaga laboratorium selama tiga malam sementara aku mempersiapkan peralatan.'],['laras','Aku bantu memasang kawat di sekitar gerbang. Tapi yang paling banyak bekerja tetap kamu.']],
+ txt:'Tiga malam menjaga laboratorium Wanara. Dr. Wira berhasil menyiapkan semua peralatan tanpa gangguan.',
+ tk:[['wira','Peralatan siap. Terima kasih sudah menjaga tempat ini, malam demi malam.'],['wira','Sekarang kita bisa meracik dengan tenang.']]}],
+'Racik Penawar':[
+{ch:3,n:'Uji Penawar',who:'wira',g:'Sebarkan kabar baik dan periksa 4 titik: Rawa Jamur, Padang Semi, Hutan Gugur, Pantai Barat',f:vCount,m:4,pt:()=>{const i=[TF.uA,TF.uB,TF.uC,TF.uD].findIndex(v=>!v);return VPT[i<0?0:i]()},r:{xp:260,skp:2,med:3},
+ brief:[['wira','Penawarnya berhasil di tikus lab. Tapi aku harus yakin cara kerjanya di alam liar.'],['wira','Datangi empat tempat tumbuhnya jamur: Rawa Jamur, Padang Semi, Hutan Gugur, dan pantai barat. Lihat apakah ada korban yang masih sadar, dan bawa kabar.']],
+ txt:'Kamu menyusuri empat penjuru Pulau Seberang. Beberapa penyintas bersembunyi, ketakutan, tetapi masih hidup.',
+ tk:[['wira','Jadi masih ada yang bertahan di keempat penjuru. Bagus sekali.'],['wira','Penawar ini akan sampai ke mereka semua. Tapi sumbernya harus dibakar lebih dulu.']]}],
+'Inti Merah':[
+{ch:4,n:'Tempa Pedang Bara',who:'wira',g:'Tempa Pedang Bara di Workbench laboratorium (dari Pedang Besi)',f:()=>inv.isw5?1:0,m:1,pt:()=>({x:(LAB.x0+3.5)*T,y:(LAB.y0+2.6)*T}),r:{xp:250,skp:1,ember:4},
+ brief:[['wira','Inti Merah sudah cukup. Sekarang tempa senjatamu. Pedang besi biasa tidak mempan melawan Inang Lumut.'],['wira','Workbench di laboratorium ini sudah kupanaskan. Butuh besi, batu, dan Inti Merah.']],
+ txt:'Pedang Bara menyala hangat di tanganmu. Api dari perut bumi kini menyatu dengan bajanya.',
+ tk:[['wira','Pedang Bara. Rasakan panasnya. Lumut tidak akan tahan.'],['wira','Tinggal persiapan terakhir sebelum kita ke lubang itu.']]},
+{ch:4,n:'Pasukan Terakhir',who:'laras',g:'Siapkan perang: 10 perban, 12 daging matang, 20 besi',f:()=>cnt([inv.med,10],[inv.cooked,12],[inv.iron,20]),m:42,pt:()=>labIn,r:{xp:250,skp:1,med:3},
+ brief:[['laras','Lubang Bor bukan tempat untuk nekat. Aku sudah dua kali hampir mati di sana.'],['laras','Siapkan perban, makanan, dan besi untuk perbaikan. Kita akan bertahan lama di sekitar lubang.']],
+ txt:'Perbekalan perang siap. Laras memeriksa setiap barang dengan wajah tegang.',
+ tk:[['laras','Semuanya lengkap. Kalau kamu yakin, kita berangkat.'],['laras','Aku menunggu di sini. Jangan mati di sana.']]}],
+'Menuju Lubang Bor':[
+{ch:4,n:'Pengepungan Lubang Bor',who:'auto',g:'Bertahan di sekitar Lubang Bor: kalahkan 30 zombie Lumut dan penjaga',f:()=>Math.min(30,TF.k5||0),m:30,pt:()=>LMP.crater(),r:{xp:350,skp:1,ember:4},
+ brief:[[-1,'(Lubang Bor berdenyut. Dari kabut merah, bayangan-bayangan menyeret langkah ke arahmu.)'],[-1,'Inang Lumut memanggil pengikutnya. Aku harus menghabisi mereka dulu sebelum mendekati dasar lubang.']],
+ txt:'Puluhan zombie Lumut tumbang di tepi lubang. Denyut di dasar lubang semakin cepat: Inang Lumut tahu kamu datang.',
+ tk:[[-1,'(Zombie terakhir tumbang. Tanah bergetar pelan di bawah kakimu.)'],[-1,'Inang Lumut sudah menunggu. Ini saatnya.']]}],
+'Inang Lumut':[
+{ch:4,n:'Abu Merah',who:'wira',g:'Bersihkan sisa Lumut: kalahkan 25 zombie dan bertahan 2 malam',f:()=>Math.min(25,rb('n6k',TF.k2||0))+Math.min(2,rb('n6n',ss.nights)),m:27,pt:()=>LMP.crater(),r:{xp:300,skp:1,med:3},
+ brief:[[-1,'(Abu merah beterbangan. Zombie-zombie yang selamat kehilangan arah dan mengamuk.)'],[-1,'Kalau dibiarkan, mereka akan menyerbu desa. Aku harus membersihkan semuanya.']],
+ txt:'Sisa-sisa Lumut dibersihkan dari sekitar lubang. Abu merah mulai hanyut oleh angin.',
+ tk:[['wira','Sisa-sisa Lumut sudah bersih. Aku bisa melihat langit dari jendela lab, merahnya memudar.'],[-1,'Masih ada pekerjaan yang harus diselesaikan, Dr. Wira.']]},
+{ch:4,n:'Segel Lubang Bor',who:'laras',g:'Kumpulkan 30 batu, 20 kayu, dan 15 besi untuk menyegel Lubang Bor',f:()=>cnt([inv.stone,30],[inv.wood,20],[inv.iron,15]),m:65,pt:()=>labIn,r:{xp:350,skp:1,iron:15},
+ brief:[['laras','Lubang itu akan terus mengeluarkan spora kalau dibiarkan terbuka. Kita harus menyegelnya.'],['laras','Bawakan batu, kayu, dan besi. Aku akan merancang penutupnya dari bahan sisa kapalku.']],
+ txt:'Bahan penyegel terkumpul. Laras merancang tutup baja yang akan membungkus Lubang Bor selamanya.',
+ tk:[['laras','Cukup. Dengan ini aku bisa membuat tutup baja untuk lubang itu.'],['laras','Satu hal lagi. Rekaman bor di terminal, kita harus menyelamatkannya.']]},
+{ch:4,n:'Rekaman Bor',who:'laras',g:'Ambil rekaman bor di terminal stasiun (periksa 2 kali)',f:()=>Math.min(2,rb('n7t',TF.term||0)),m:2,pt:()=>kNear(KT),r:{xp:300,skp:1},
+ brief:[['laras','Terminal utama menyimpan rekaman suara dan data bor. Itu bukti bahwa Argantara tahu bahayanya.'],['laras','Periksa terminal itu dua kali agar rekamannya tersalin. Aku tidak mau ada satu detik pun yang hilang.']],
+ txt:'Rekaman bor tersalin utuh: suara teknisi, peringatan yang diabaikan, dan perintah manajemen untuk terus mengebor.',
+ tk:[['laras','Tersalin semuanya. Argantara tidak bisa menyangkal lagi.'],['laras','Terima kasih. Aku tidak akan melupakan ini.']]},
+{ch:4,n:'Malam Pemulihan',who:'wira',g:'Jaga laboratorium saat penyintas dirawat: bertahan 3 malam',f:()=>Math.min(3,rb('n8n',ss.nights)),m:3,pt:()=>WIRA_P,r:{xp:350,skp:1,cureL:1},
+ brief:[['wira','Penyintas mulai berdatangan ke laboratorium, demam tinggi. Penawar bekerja, tapi mereka butuh waktu.'],['wira','Tiga malam. Jaga gerbang dan jangan biarkan zombie masuk selagi aku merawat mereka.']],
+ txt:'Tiga malam yang panjang. Satu per satu penyintas sadar dan menangis lega.',
+ tk:[['wira','Semua sadar. Tidak ada yang hilang malam ini.'],['wira','Aku tidak akan pernah melupakan apa yang kamu lakukan.']]}],
+'Hujan Terakhir':[
+{ch:4,n:'Pulang ke Pulau Rimba',who:0,g:'Naik rakit pulang ke Pulau Utama dan temui Pak Tarno',f:()=>Math.hypot(p.x-HOME.x,p.y-HOME.y)<900?1:0,m:1,pt:()=>onI2(p.x,p.y)||p.x>v14Mid()?{x:ISL.bx,y:ISL.by+10}:LMP.dock(),r:{xp:800,skp:3,cureL:3},
+ end:()=>setTimeout(()=>cine('finale',()=>{}),900),
+ brief:[['wira','Pulanglah sekarang. Rakitmu menunggu di pantai barat. Mereka pasti cemas.'],['laras','Aku akan menyiarkan rekaman bor ke dunia. Hati-hati di laut.'],[-1,'Terima kasih, kalian berdua. Sampai jumpa lagi.']],
+ txt:'Kamu berlayar pulang melintasi laut luas. Di pantai timur, Pak Tarno, Bu Sari, dan Dimas menunggu dengan lega.',
+ tk:[[0,'Kamu pulang. Kami sudah mendengar hujan merah berhenti.'],[1,'Kami menyalakan api di pantai tiap malam. Menunggumu.'],[2,'Kamu benar-benar menyelamatkan pulau ini.'],[0,'Pulau Rimba akan sembuh. Dan kamu alasannya, Nak.']]}]
+};
+const OLD_S=STORY.slice(),OLD_T=TALK.slice(),OM=[];
+STORY.length=0;TALK.length=0;
+OLD_S.forEach((c,i)=>{STORY.push(c);TALK.push(OLD_T[i]);OM[i]=STORY.length-1;
+ (NEWS[c.n]||[]).forEach(s=>{STORY.push(s);TALK.push(s.tk)})});
+OM[OLD_S.length]=STORY.length;
+const SI=n=>OM[n]!=null?OM[n]:n;
+STORY.forEach(c=>{if(!c.pt)c.pt=null});
+{const hp=STORY.find(c=>c.n=='Hujan Terakhir');if(hp)delete hp.end}
+// tanda kunjungan & hitungan zombie di sekitar lubang
+const upd15=update;update=function(dt){upd15(dt);if(!started||p.dead||IN)return;const c=STORY[storyI];if(!c)return;
+ if(c.n=='Uji Penawar'){const px=p.x/T,py=p.y/T;VPT.forEach((f,i)=>{const q=f(),k='uABCD'[i+1]==null?'':('u'+'ABCD'[i]);if(!TF[k]&&Math.hypot(px-q.x/T,py-q.y/T)<4.5){TF[k]=1;msg('✅ Titik diperiksa ('+vCount()+'/4)',2200)}})}};
+const ed15=eDrop;eDrop=function(e){ed15(e);const c=STORY[storyI];if(c&&c.n=='Pengepungan Lubang Bor'&&Math.hypot(e.x/T-CRX,e.y/T-CRY)<30)TF.k5=(TF.k5||0)+1};
+// ---- simpanan lama: indeks cerita dipindahkan ----
+const snap15=snap;snap=function(){const s=snap15();s.sv2=1;return s};
+const apply15=applySave;applySave=function(s,boot){
+ try{if(s&&!s.sv2&&typeof s.storyI=='number'){const old=s.storyI,tf={...(s.tf||{})};
+   Object.keys(tf).forEach(k=>{if(/^br\d+$/.test(k))delete tf[k]});
+   Object.keys(s.tf||{}).forEach(k=>{const m=/^br(\d+)$/.exec(k);if(m&&s.tf[k])tf['br'+SI(+m[1])]=s.tf[k]});
+   s={...s,storyI:SI(old),tf}}}catch(e){}
+ return apply15(s,boot)};window.applySave=applySave;
+const STORY_CROSS=SI(9);
 // ---------- mesin cerita ----------
 storyOk=function(){const c=STORY[storyI];if(!c)return;give(c.r);if(typeof c.who=='number')addRep(c.who,5);const last=!STORY[storyI+1]||STORY[storyI+1].ch!=c.ch;storyI++;BRT=0;panel(null);
  (c.ub||[]).forEach(id=>{if(BP[id]&&!bpU[id]){bpU[id]=1;setTimeout(()=>msg('📘 Blueprint terbuka: '+BP[id].n+'!\nCek menu Craft (C) / Bangun (B)',4200),2000)}});
  msg((last?'🏁 BAB '+c.ch+' TAMAT: '+CHN[c.ch]+'\n':'📖 Misi cerita selesai: '+c.n+'\n')+'Hadiah: '+rewTxt(c.r),5200);if(c.end)c.end()};
 let BRT=0,BOSS=null,BIOL=-1;
 function openGate(){const i=GATE.y*N+GATE.x;o[i]=0;oh[i]=0;pm(GATE.x,GATE.y);burst((GATE.x+.5)*T,(GATE.y+.5)*T,['#c8a02a','#8a909a','#fff'],24,110)}
-function bpSync(){STORY.forEach((c,j)=>{if(j<storyI)(c.ub||[]).forEach(id=>{if(BP[id]&&!bpU[id])bpU[id]=1})});if(storyI>=12&&o[GATE.y*N+GATE.x]==KG)openGate()}
+function bpSync(){STORY.forEach((c,j)=>{if(j<storyI)(c.ub||[]).forEach(id=>{if(BP[id]&&!bpU[id])bpU[id]=1})});if(storyI>=SI(12)&&o[GATE.y*N+GATE.x]==KG)openGate()}
 function visit(){const px=p.x/T,py=p.y/T;
  if(storyI>=6&&!TF.pos&&Math.hypot(px-(POSX+.5),py-(POSY+1.6))<3.4)TF.pos=1;
  if(!TF.land2&&!p.raft&&onI2(p.x,p.y)&&g[Math.floor((p.y-6)/T)*N+Math.floor(p.x/T)])TF.land2=1;
- if(storyI>=12&&!TF.stasiun&&px>SRC.x0+1&&px<SRC.x1&&py>SRC.y0+1&&py<SRC.y1)TF.stasiun=1;
- if(storyI>=17&&!TF.crater&&Math.hypot(px-CRX,py-CRY)<10)TF.crater=1}
+ if(storyI>=SI(12)&&!TF.stasiun&&px>SRC.x0+1&&px<SRC.x1&&py>SRC.y0+1&&py<SRC.y1)TF.stasiun=1;
+ if(storyI>=SI(17)&&!TF.crater&&Math.hypot(px-CRX,py-CRY)<10)TF.crater=1}
 function spawnBoss(){const n=en.length;spawn('b');if(en.length==n)return;const e=en[en.length-1],bx_=(CRX+.5)*T,by_=(CRY+3.2)*T;
  Object.assign(e,{kind:'B',boss:1,x:bx_,y:by_,wx:bx_,wy:by_,hp:1300,mhp:1300,sc:2.3,sp:54,dm:30,wd:30,summ:8,pal:{s:'#b02020',sh:'#4a0a0a',p:'#1a0606',h:0}});BOSS=e;SHK=Math.max(SHK,.9);msg('🔴 INANG LUMUT bangkit dari Lubang Bor!\nApi membuatnya lemah: serang dengan Pedang Bara atau bangun Menara Api.',5600)}
-function bossTick(dt){if(storyI==18&&!TF.boss&&(!BOSS||!en.includes(BOSS))&&Math.hypot(p.x-(CRX+.5)*T,p.y-(CRY+3)*T)<460){BOSS=null;spawnBoss()}
+function bossTick(dt){if(storyI==SI(18)&&!TF.boss&&(!BOSS||!en.includes(BOSS))&&Math.hypot(p.x-(CRX+.5)*T,p.y-(CRY+3)*T)<460){BOSS=null;spawnBoss()}
  if(BOSS&&en.includes(BOSS)){const e=BOSS;if(e.burn>0)e.hp-=12*dt;e.summ-=dt;if(e.summ<=0&&en.length<16){e.summ=13;for(let k=0;k<2;k++){const n=en.length;spawn('w');if(en.length>n){const z=en[en.length-1];const K=EK.l;Object.assign(z,K,{kind:'l',hp:K.hp,mhp:K.hp,x:e.x+R(-60,60),y:e.y+R(30,70)})}}fx(e.x,e.y-30,'#ff4a2a',10);SHK=Math.max(SHK,.35)}}}
 function bossDead(e){BOSS=null;burst(e.x,e.y-30,['#ff4a2a','#ffb090','#4a1410','#fff'],70,200);SHK=Math.max(SHK,1.2);gainXp(300);msg('🔥 INANG LUMUT TUMBANG!\nAwan merah di langit mulai pecah.',5200);for(let k=0;k<5;k++)setTimeout(()=>burst(e.x+R(-40,40),e.y-R(10,60),['#ff4a2a','#ffb090','#fff'],30,160),k*350)}
 function storyTick(dt){if(DLG||IN||sleeping||p.raft||build)return;visit();bossTick(dt);const c=STORY[storyI];if(!c||$('pan').dataset.m)return;
@@ -1897,16 +1994,16 @@ const LOGS=[
  ['(Terminal menyala. Rekaman suara teknisi: "Bor sudah menembus lapisan jamur. Suhu naik. Manajemen minta lanjut.")'],
  ['(Catatan terakhir: "Hujan merah turun malam ini. Jangan minum air hujan. Aku ulangi, jangan minum air hujan...")']];
 function lmAct(l){const k=l.k;
- if(k==KT){if(storyI<12){say([[-1,'(Layar terminal menampilkan: AKSES DITOLAK.)']]);return}const n=(TF.term||0);TF.term=n+1;if(!n){gainXp(30);tx_(p.x,p.y-44,'+30 XP','#ffd24a')}say(LOGS[n%2].map(s=>[-1,s]));return}
+ if(k==KT){if(storyI<SI(12)){say([[-1,'(Layar terminal menampilkan: AKSES DITOLAK.)']]);return}const n=(TF.term||0);TF.term=n+1;if(!n){gainXp(30);tx_(p.x,p.y-44,'+30 XP','#ffd24a')}say(LOGS[n%2].map(s=>[-1,s]));return}
  if(k==KRN){if(!TF.rune){TF.rune=1;gainXp(40);tx_(p.x,p.y-44,'+40 XP','#ffd24a')}say([[-1,'(Batu itu berdenyut pelan, cahaya biru mengalir di ukirannya. Tidak ada ukiran buatan manusia.)'],[-1,'Seperti pulau ini sudah ada sebelum Argantara datang.']]);return}
  if(k==KGT){if(!TF.gtree){TF.gtree=1;add('leafg',2);gainXp(40);tx_(p.x,p.y-44,'+2 daun emas','#fc8')}say([[-1,'(Di rongga pohon raksasa itu terselip catatan Dr. Wira: "Daun musim gugur Wanara menolak jamur merah. Mungkin kunci penawar.")']]);return}
  if(k==KWR){if(!TF.wreckI){TF.wreckI=1;add('med',1);gainXp(20);tx_(p.x,p.y-44,'+1 perban','#fc8')}say([[-1,'(Papan nama di lambung kapal: MV ARGANTARA-3. Kotak P3K masih utuh di dalamnya.)']]);return}
- if(k==KCT){if(storyI==7){TF.peta=1;return}say([[-1,'(Peti tua bercap Argantara. Isinya hanya paku berkarat.)']]);return}
+ if(k==KCT){if(storyI==SI(7)){TF.peta=1;return}say([[-1,'(Peti tua bercap Argantara. Isinya hanya paku berkarat.)']]);return}
  if(k==KG){say([[-1,'(Gerbang Stasiun Wanara terkunci. Panel menyala: AKSES DITOLAK.)']])}}
 function nearLM(){const a=Math.floor(p.x/T),b=Math.floor((p.y-6)/T);let best=null,bd=1e9;for(let y=b-2;y<=b+2;y++)for(let x=a-2;x<=a+2;x++){if(x<0||y<0||x>=N||y>=N)continue;const k=o[y*N+x];if(k==KT||k==KRN||k==KGT||k==KWR||k==KCT||k==KG){const d=Math.hypot((x+.5)*T-p.x,(y+.5)*T-(p.y-6));if(d<bd&&d<78){bd=d;best={k,x,y}}}}return best}
 function figTalk(f){const c=STORY[storyI];if(c&&c.who==f.id&&c.f()>=c.m){say(TALK[storyI],{end:storyOk});return}
  const gg=c?c.g.toLowerCase():'',pr=c?Math.min(c.m,c.f())+'/'+c.m:'';
- if(f.id=='laras')say(storyI>=13?[['laras','Aku menjaga gerbang dan memeriksa rekaman bor. Dr. Wira butuh bantuanmu.']]:storyI<=11?[['laras','Tujuanmu: '+gg+' ('+pr+'). Temui aku lagi kalau sudah selesai.'],['laras','Zombie di pulau ini lebih kuat. Jangan ceroboh.']]:[['laras','Gerbang sudah terbuka. Masuklah, aku menyusul.']]);
+ if(f.id=='laras')say(storyI>=SI(13)?[['laras','Aku menjaga gerbang dan memeriksa rekaman bor. Dr. Wira butuh bantuanmu.']]:storyI<SI(12)?[['laras','Tujuanmu: '+gg+' ('+pr+'). Temui aku lagi kalau sudah selesai.'],['laras','Zombie di pulau ini lebih kuat. Jangan ceroboh.']]:[['laras','Gerbang sudah terbuka. Masuklah, aku menyusul.']]);
  else say([['wira',c&&c.ch>=3?'Tujuanmu: '+gg+' ('+pr+').':'Gerbang itu terkunci. Mintalah bantuan Laras dulu.'],['wira','Hati-hati. Lumut Merah takut panas.']])}
 const it11=interact;interact=function(){
  if(started&&!p.dead&&!sleeping&&!DLG&&!IN&&!build&&!DEMO){
@@ -1947,7 +2044,7 @@ const T_=(d,t,f)=>({d,t,f});
 CINES.depart=[
  T_(10,'Fajar di pantai timur. Rakit besar sudah siap. Pak Tarno, Bu Sari, dan Dimas melepasmu dengan wajah cemas. Perjalanan ini tidak boleh gagal.',(g_,s,F)=>{gr_(g_,'#f0a45a','#7a5a8a',110);g_.fillStyle='#ffe08a';g_.beginPath();g_.arc(250,92-s*1.5,16,0,7);g_.fill();sea_(g_,F,s,104,['#2c5a80','#4a86b0']);F('#e0c27a',0,128,190,52);F('#cdb068',0,150,190,30);raft_(g_,F,208,138,s);gulls_(g_,s);
   man_(g_,40,158,3,s*2,0,NPCS[0].pal);man_(g_,66,160,3,s*2,0,NPCS[1].pal);man_(g_,92,158,3,s*2,0,NPCS[2].pal);const px=Math.min(200,110+s*10);man_(g_,px,160,3,s*7,px<200?1:0,ME)}),
- T_(11,'Peta Laut terbentang di tanganmu. Dua pulau, dipisahkan selat sempit. Di seberang, di sisi timur laut, berdiri Stasiun Wanara, sumber hujan merah.',(g_,s,F)=>{F('#2a1a10',0,0,320,180);F('#d8c28a',50,20,220,130);F('#b09a64',50,20,220,4);F('#b09a64',50,146,220,4);g_.fillStyle='#7a9a5a';g_.beginPath();g_.ellipse(110,90,40,32,0,0,7);g_.fill();g_.fillStyle='#c08a3a';g_.beginPath();g_.ellipse(215,80,34,44,.4,0,7);g_.fill();g_.strokeStyle='#8a2a1a';g_.setLineDash([4,4]);g_.lineDashOffset=-s*10;g_.lineWidth=2;g_.beginPath();g_.moveTo(145,92);g_.quadraticCurveTo(170,60,190,76);g_.stroke();g_.setLineDash([]);F('#222',212,50,2,16);F(Math.sin(s*5)>0?'#ff4a3a':'#5a1410',211,48,4,4);g_.fillStyle='#3a2a1a';g_.font='bold 9px Georgia';g_.fillText('P. RIMBA',84,94);g_.fillText('WANARA',194,110);F('#2fa04a',142,88,6,6)}),
+ T_(11,'Peta Laut terbentang di tanganmu. Dua pulau, dipisahkan laut luas. Jauh di seberang, ke arah timur, berdiri Stasiun Wanara, sumber hujan merah.',(g_,s,F)=>{F('#2a1a10',0,0,320,180);F('#d8c28a',50,20,220,130);F('#b09a64',50,20,220,4);F('#b09a64',50,146,220,4);g_.fillStyle='#7a9a5a';g_.beginPath();g_.ellipse(110,90,40,32,0,0,7);g_.fill();g_.fillStyle='#c08a3a';g_.beginPath();g_.ellipse(215,80,34,44,.4,0,7);g_.fill();g_.strokeStyle='#8a2a1a';g_.setLineDash([4,4]);g_.lineDashOffset=-s*10;g_.lineWidth=2;g_.beginPath();g_.moveTo(145,92);g_.quadraticCurveTo(170,60,190,76);g_.stroke();g_.setLineDash([]);F('#222',212,50,2,16);F(Math.sin(s*5)>0?'#ff4a3a':'#5a1410',211,48,4,4);g_.fillStyle='#3a2a1a';g_.font='bold 9px Georgia';g_.fillText('P. RIMBA',84,94);g_.fillText('WANARA',194,110);F('#2fa04a',142,88,6,6)}),
  T_(9,'Rakit mendorong lepas dari pantai. Di belakangmu, Pulau Rimba perlahan mengecil. Kamu tidak menoleh lagi.',(g_,s,F)=>{gr_(g_,'#f4b46a','#8a6a9a',110);g_.fillStyle='#ffe08a';g_.beginPath();g_.arc(250,86,16,0,7);g_.fill();sea_(g_,F,s,104,['#2c5a80','#4a86b0']);F('#e0c27a',-s*8,126,150,54);raft_(g_,F,150+s*3,128,s);rowMan_(g_,150+s*3,128,3,s,1,ME);man_(g_,24-s*8,150,3,0,0,NPCS[0].pal)}),
  T_(9,'Selat ini menyimpan arus kuat. Kamu harus terus mendayung dan tidak boleh lengah. Jauh di depan, kabut tipis mulai turun.',(g_,s,F)=>{gr_(g_,'#7ec8e8','#d8f0d0',110);sea_(g_,F,s,100,['#2a6a9a','#5aa0d0'],5);gulls_(g_,s);isl_(g_,F,270,100,50,'#5a6a7a');raft_(g_,F,130,118,s,Math.sin(s*1.5)*.05);rowMan_(g_,130,116,3,s,1,ME)}),
  T_(11,'Kabut tebal turun. Di ujung langit, cahaya merah berdenyut. Radio tua di rakit berdesis: "Wanara... jangan... minum air hujan..."',(g_,s,F)=>{gr_(g_,'#9aa8b0','#6a7078',110);sea_(g_,F,s,100,['#3a4a58','#5a6a78'],4);isl_(g_,F,260,100,46,'#3a424a',1);g_.fillStyle='rgba(220,40,30,'+(.15+.1*Math.sin(s*3))+')';g_.beginPath();g_.arc(262,70,60,0,7);g_.fill();raft_(g_,F,120,120,s,Math.sin(s*1.5)*.06);rowMan_(g_,120,118,3,s,1,ME);g_.fillStyle='rgba(200,208,214,'+Math.min(.5,s*.06)+')';g_.fillRect(0,40,320,110)}),
@@ -1983,9 +2080,9 @@ const rd11=render;render=function(){rd11();if(!started||p.dead||IN)return;const 
  if(b==8){cx.fillStyle='rgba(120,10,10,'+(.1+.04*Math.sin(t*2))+')';cx.fillRect(0,0,W,H)}else if(b==7){cx.fillStyle='rgba(20,160,140,.07)';cx.fillRect(0,0,W,H)}};
 // ---------- craft & blueprint baru ----------
 Object.assign(BP,{rakit:{n:'Rakit Besar',t:'Craft',d:'Rakit untuk menyeberang ke Pulau Seberang.',req:'Ambil Peta Laut di Dermaga Timur (Bab 2)',ok:()=>false,pg:()=>[Math.max(0,Math.min(2,storyI-6)),2]},
- penawar:{n:'Penawar Lumut',t:'Craft',d:'Obat dari spora, kelopak, dan daun tiga musim.',req:'Temui Dr. Wira di Stasiun Wanara (Bab 3)',ok:()=>false,pg:()=>[storyI>=14?1:0,1]},
- bara:{n:'Pedang Bara',t:'Craft',d:'Upgrade pedang dengan Inti Merah (+18 damage).',req:'Kumpulkan Inti Merah untuk Dr. Wira (Bab 4)',ok:()=>false,pg:()=>[storyI>=17?1:0,1]}});
-BP.baja.ok=()=>rep[0]>=40||storyI>=11;BP.baja.req='Reputasi Pak Tarno 40+ atau selesaikan Bab 2';
+ penawar:{n:'Penawar Lumut',t:'Craft',d:'Obat dari spora, kelopak, dan daun tiga musim.',req:'Temui Dr. Wira di Stasiun Wanara (Bab 3)',ok:()=>false,pg:()=>[storyI>=SI(14)?1:0,1]},
+ bara:{n:'Pedang Bara',t:'Craft',d:'Upgrade pedang dengan Inti Merah (+18 damage).',req:'Kumpulkan Inti Merah untuk Dr. Wira (Bab 4)',ok:()=>false,pg:()=>[storyI>=SI(17)?1:0,1]}});
+BP.baja.ok=()=>rep[0]>=40||storyI>=SI(11);BP.baja.req='Reputasi Pak Tarno 40+ atau selesaikan Bab 2';
 CR.push({n:'Penawar Lumut',c:{spore:4,petal:4,leafg:4,fiber:4},b:1,bp:'penawar',f:()=>{inv.cureL=(inv.cureL||0)+1;ss.cureL=(ss.cureL||0)+1},h:()=>0},
  {n:'Pedang Bara (upgrade)',c:{iron:20,stone:10,ember:6},b:1,bp:'bara',r:()=>inv.isword&&!inv.isw5,f:()=>inv.isw5=1,h:()=>inv.isw5});
 WI_MAP['Pedang Bara (upgrade)']={l:20,c:'#ff6a3a'};CIC.push('🧴',wImg(WI_MAP['Pedang Bara (upgrade)']));
@@ -2340,4 +2437,98 @@ function rowMan_(g_,x,y,d,s,mv,pal){const oc=cx,na=NOARM,ou=RW.u,om=RW.mv;cx=g_;
  try{RW.u=s*1.25;RW.mv=mv?1:0;NOARM=3;ch0(x,y,d,0,0,pal,1,0,null,0,0);NOARM=0;v9Paddle(Math.round(x),Math.round(y),d,d<2,(d==0||d==3)?1:-1,pal)}
  finally{cx=oc;NOARM=na;RW.u=ou;RW.mv=om}}
 
+// =================== V14: PULAU SEBERANG JAUH + PENANDA PELAYARAN ===================
+const ISL={ok:0,x:0,y:0,bx:0,by:0};
+(function(){if(!DK.ok)return;const row=DMY;let x=DK.wx+3;while(x<N-3&&!g[row*N+x])x++;if(x>=N-3)return;
+ ISL.x=x;ISL.y=row;ISL.bx=(x+2.5)*T;ISL.by=(row+.5)*T;ISL.ok=1})();
+const v14Mid=()=>(DK.wx+ISL.x)/2*T;
+let v14Dest=0,v14Was=0;
+function v14Tgt(){if(!ISL.ok)return null;if((v14Dest||(p.x<v14Mid()?1:2))==1)return{x:ISL.bx,y:ISL.by+10,n:'Pulau Seberang',e:'🏝'};const d=LMP.dock();return{x:d.x,y:d.y,n:'Pulau Utama',e:'🏠'}}
+function v14Known(){return p.raft||storyI>=STORY_CROSS||!!TF.land2}
+// ---- pelampung + mercusuar di dunia ----
+function v14World(){if(!started||!ISL.ok||!DK.ok||DLG||IN)return;
+ const cxm=Math.round(camx*Z)/Z,cym=Math.round(camy*Z)/Z,vw=W/Z,vh=H/Z;
+ cx.setTransform(Z,0,0,Z,-cxm*Z,-cym*Z);
+ const xa=(DK.wx+4)*T,xb=(ISL.x-1)*T,by=(DMY+1)*T+4;
+ if(cym<by+80&&cym+vh>by-80){
+  for(let k=0,bx=xa;bx<=xb;k++,bx+=8*T){if(bx<cxm-40||bx>cxm+vw+40)continue;
+   const bob=Math.sin(t*2+k*1.3)*2,y=by+bob;
+   cx.fillStyle='rgba(0,30,60,.25)';cx.beginPath();cx.ellipse(bx,by+10,13,4,0,0,7);cx.fill();
+   cx.strokeStyle='rgba(255,255,255,.45)';cx.lineWidth=1.5;cx.beginPath();cx.ellipse(bx,by+9,15+Math.sin(t*2+k)*1.5,5,0,0,7);cx.stroke();
+   cx.fillStyle='#e8f0f4';cx.fillRect(bx-6,y-4,12,10);cx.fillStyle='#d83a2a';cx.fillRect(bx-6,y-4,12,4);cx.fillRect(bx-6,y+3,12,3);
+   cx.fillStyle='#555';cx.fillRect(bx-1,y-14,2,10);
+   const on=(Math.floor(t*1.4+k)%2)==0;cx.fillStyle=on?'#ffd24a':'#7a5a20';cx.beginPath();cx.arc(bx,y-15,3,0,7);cx.fill();
+   if(on){cx.fillStyle='rgba(255,210,74,.28)';cx.beginPath();cx.arc(bx,y-15,10,0,7);cx.fill()}
+   if(k%3==0){const s=Math.round((bx-(DK.wx+2)*T)/T)+' m';cx.font='bold 9px sans-serif';cx.textAlign='center';cx.fillStyle='rgba(0,0,0,.6)';cx.fillText(s,bx+1,y-24);cx.fillStyle='#fff3d6';cx.fillText(s,bx,y-25)}}}
+ const bx=ISL.bx,bY=ISL.by;
+ if(Math.abs(bx-(cxm+vw/2))<vw/2+260&&Math.abs(bY-(cym+vh/2))<vh/2+260){
+  const pu=Math.sin(t*2)*.5+.5;
+  cx.save();cx.translate(bx,bY);
+  cx.globalCompositeOperation='lighter';
+  [0,Math.PI].forEach(o_=>{const a=t*1.1+o_;const gr=cx.createLinearGradient(0,-50,Math.cos(a)*240,-50+Math.sin(a)*60);gr.addColorStop(0,'rgba(255,220,120,.4)');gr.addColorStop(1,'rgba(255,220,120,0)');cx.fillStyle=gr;cx.beginPath();cx.moveTo(0,-50);cx.lineTo(Math.cos(a-.12)*240,-50+Math.sin(a-.12)*60);cx.lineTo(Math.cos(a+.12)*240,-50+Math.sin(a+.12)*60);cx.closePath();cx.fill()});
+  const rg=cx.createRadialGradient(0,-50,2,0,-50,46+pu*10);rg.addColorStop(0,'rgba(255,230,140,.75)');rg.addColorStop(1,'rgba(255,200,80,0)');cx.fillStyle=rg;cx.beginPath();cx.arc(0,-50,56,0,7);cx.fill();
+  cx.globalCompositeOperation='source-over';
+  cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.ellipse(0,6,18,6,0,0,7);cx.fill();
+  cx.fillStyle='#d9d2c2';cx.beginPath();cx.moveTo(-11,4);cx.lineTo(-7,-40);cx.lineTo(7,-40);cx.lineTo(11,4);cx.closePath();cx.fill();
+  cx.fillStyle='#c8392b';[[-26,8],[-14,8]].forEach(([y0,h])=>cx.fillRect(-9+(y0+26)*.07,y0,18-(y0+26)*.14,h));
+  cx.fillStyle='#3a3a44';cx.fillRect(-9,-46,18,6);cx.fillStyle='#ffe08a';cx.fillRect(-6,-56,12,10);cx.fillStyle='#fff';cx.fillRect(-3,-54,6,6);
+  cx.fillStyle='#c8392b';cx.beginPath();cx.moveTo(-9,-56);cx.lineTo(0,-64);cx.lineTo(9,-56);cx.closePath();cx.fill();
+  cx.restore()}
+ cx.setTransform(1,0,0,1,0,0)}
+// ---- panah di tepi layar ----
+function v14Edge(){if(!started||p.dead||DLG||IN||!p.raft)return;const q=v14Tgt();if(!q)return;
+ const cxm=Math.round(camx*Z)/Z,cym=Math.round(camy*Z)/Z,sx=(q.x-cxm)*Z,sy=(q.y-cym)*Z,m=64;
+ if(sx>m&&sx<W-m&&sy>m&&sy<H-m)return;
+ const mx_=W/2,my_=H/2,dx=sx-mx_,dy=sy-my_,sc=Math.min((W/2-m)/Math.max(1e-6,Math.abs(dx)),(H/2-m)/Math.max(1e-6,Math.abs(dy)));
+ const ex_=mx_+dx*sc,ey_=my_+dy*sc,a=Math.atan2(dy,dx),pu=Math.sin(t*5)*.5+.5,d=Math.round(Math.hypot(q.x-p.x,q.y-p.y)/T);
+ cx.save();cx.setTransform(1,0,0,1,0,0);cx.translate(ex_,ey_);
+ cx.fillStyle='rgba(8,24,40,.72)';cx.strokeStyle='rgba(255,210,100,'+(.95-pu*.4)+')';cx.lineWidth=3;cx.beginPath();cx.arc(0,0,19,0,7);cx.fill();cx.stroke();
+ cx.font='20px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(q.e,0,1);
+ cx.save();cx.rotate(a);cx.translate(26+pu*3,0);cx.fillStyle='#ffd27a';cx.strokeStyle='#3a2410';cx.lineWidth=2;cx.beginPath();cx.moveTo(10,0);cx.lineTo(-7,-8);cx.lineTo(-3,0);cx.lineTo(-7,8);cx.closePath();cx.stroke();cx.fill();cx.restore();
+ const s=q.n+' · '+d+' m';cx.font='bold 12px sans-serif';const w=cx.measureText(s).width+16,ly=ey_<H/2?34:-34,lx=Math.max(w/2+8-ex_,Math.min(W-w/2-8-ex_,0));
+ cx.fillStyle='rgba(8,24,40,.75)';cx.fillRect(lx-w/2,ly-10,w,20);cx.fillStyle='#fff3d6';cx.fillText(s,lx,ly+1);
+ cx.restore()}
+const rd14=render;render=function(){rd14();v14World();v14Edge()};
+// ---- petunjuk bawah layar ----
+const ctx14=ctxHint;ctxHint=function(){if(started&&!build&&!p.dead&&p.raft){const q=v14Tgt();if(q)return'🛶 Berlayar ke '+q.n+' · '+Math.round(Math.hypot(q.x-p.x,q.y-p.y)/T)+' m · ikuti pelampung · WASD mendayung'}return ctx14()};
+// ---- panah penunjuk arah: saat berlayar, tunjuk pulau ----
+const nav14=navTarget;navTarget=function(){if(started&&p.raft){const q=v14Tgt();if(q){NAV.lb=q.n;return{x:q.x,y:q.y}}}return nav14()};
+// ---- minimap + peta besar ----
+const mm14=mmOver;mmOver=function(){mm14();if(!ISL.ok||!v14Known())return;const q=v14Tgt();if(!q)return;
+ const px=p.x/T,py=p.y/T;let dx=(q.x/T-px)*4,dy=(q.y/T-py)*4;const d=Math.hypot(dx,dy),far=d>66;if(far){dx*=66/d;dy*=66/d}
+ const pu=Math.sin(t*4)*.5+.5;mm.save();mm.translate(80+dx,80+dy);mm.fillStyle='rgba(8,24,40,.8)';mm.strokeStyle='rgba(120,220,255,'+(.95-pu*.4)+')';mm.lineWidth=2;mm.beginPath();mm.arc(0,0,8,0,7);mm.fill();mm.stroke();
+ mm.font='10px sans-serif';mm.textAlign='center';mm.textBaseline='middle';mm.fillStyle='#fff';mm.fillText(q.e,0,1);mm.textBaseline='alphabetic';mm.restore()};
+const bg14=drawBig;drawBig=function(){bg14();const c=$('bmv');if(!c||!ISL.ok||!v14Known())return;const g_=c.getContext('2d'),k=c.width/N;
+ const x0=(DK.wx+2)*k,x1=ISL.x*k,y_=(DMY+.5)*k;
+ g_.save();g_.strokeStyle='rgba(255,226,160,.9)';g_.lineWidth=2;g_.setLineDash([6,5]);g_.lineDashOffset=-t*18;g_.beginPath();g_.moveTo(x0,y_);g_.lineTo(x1,y_);g_.stroke();g_.setLineDash([]);
+ g_.textAlign='center';g_.font='15px sans-serif';g_.fillStyle='#fff';g_.fillText('⚓',x0,y_-6);g_.fillText('🗼',x1+4,y_-6);
+ const lab='Pulau Seberang';g_.font='bold 13px sans-serif';const lx=Math.min(c.width-50,I2X*k+10),ly=I2Y*k;g_.fillStyle='rgba(0,0,0,.7)';g_.fillText('🏝 '+lab,lx+1,ly+1);g_.fillStyle='#bfefff';g_.fillText('🏝 '+lab,lx,ly);
+ const mid=(x0+x1)/2,dm=Math.round((ISL.x-DK.wx-2));g_.font='bold 11px sans-serif';g_.fillStyle='rgba(0,0,0,.7)';g_.fillText('≈ '+dm+' m berlayar',mid+1,y_+17);g_.fillStyle='#ffe9b0';g_.fillText('≈ '+dm+' m berlayar',mid,y_+16);g_.restore()};
+// ---- tips pelayaran pertama ----
+const upd14=update;update=function(dt){upd14(dt);if(p.raft&&!v14Was)v14Dest=p.x<v14Mid()?1:2;v14Was=p.raft?1:0;if(started&&p.raft&&!TF.sailTip&&!IN&&!DLG&&!p.dead){TF.sailTip=1;msg('🧭 Pulau Seberang jauh di timur. Ikuti pelampung merah-putih; mercusuar di pantainya menyala dari kejauhan. Panah di tepi layar menunjuk arahnya.',6500)}};
+// ---- simpanan lama (peta 490) dipindahkan ke peta baru ----
+const apply14=applySave;applySave=function(s,boot){let moved=0;
+ try{if(s&&s.o&&dec(s.o).length===490*490){const O=490,rr=MR1+16,inR=(x,y)=>Math.hypot(x-C,y-C)<rr,
+   cp=(str,fr)=>{const od=dec(str),a=fr.slice();for(let y=0;y<O;y++)for(let x=0;x<O;x++)if(inR(x,y))a[y*N+x]=od[y*O+x];return a},
+   ri=i=>Math.floor(i/O)*N+i%O,keep=i=>inR(i%O,Math.floor(i/O)),
+   ro=ob=>{const r={};if(ob)for(const k in ob){const i=+k;if(Number.isInteger(i)&&keep(i))r[ri(i)]=ob[k]}return r},
+   rn=v=>typeof v=='number'&&v>=0?ri(v):v;
+   const oa=cp(s.o,O0),fa=cp(s.fl,FL0);for(let i=0;i<N*N;i++)if(!g[i]&&oa[i]&&oa[i]<60)oa[i]=0;
+   const oe=dec(s.ex),ex_=new Uint8Array(N*N);for(let y=0;y<O;y++)for(let x=0;x<O;x++)if(inR(x,y))ex_[y*N+x]=oe[y*O+x];
+   const ohOld=new Uint16Array(dec(s.oh).buffer),oh16=Uint16Array.from(OH0,v=>Math.round(v*8));for(let y=0;y<O;y++)for(let x=0;x<O;x++)if(inR(x,y))oh16[y*N+x]=ohOld[y*O+x];
+   const n={...s,o:enc(oa),fl:enc(fa),ex:enc(ex_),oh:enc(new Uint8Array(oh16.buffer))};
+   if(s.twt)n.twt=ro(s.twt);if(s.tws)n.tws=ro(s.tws);
+   if(s.v7){const v=s.v7;n.v7={...v,farm:ro(v.farm),trap:ro(v.trap),stn:ro(v.stn),vlg:v.vlg?{...v.vlg,d:ro(v.vlg.d)}:v.vlg,vil:(v.vil||[]).map(q=>({...q,hut:rn(q.hut),hr:rn(q.hr)}))}}
+   if(s.nh)n.nh=s.nh.map(q=>q?{...q,hd:rn(q.hd)}:q);
+   if(s.p&&!inR(s.p.x/T,s.p.y/T))n.p={...s.p,x:HOME.x,y:HOME.y+70};
+   s=n;moved=1}}catch(e){msg('Gagal memindahkan simpanan lama');return false}
+ const r=apply14(s,boot);if(r&&moved)setTimeout(()=>msg('🗺 Peta diperluas: Pulau Seberang kini jauh di timur. Ikuti pelampung untuk berlayar.',5200),600);return r};window.applySave=applySave;
+// ---- syarat upgrade senjata: terkunci + tampilkan syarat ----
+(function(){const P={'Pedang Besi II (upgrade)':{ok:()=>!!inv.isword,t:'Syarat: buat Pedang Besi dulu'},
+ 'Kapak Besi (upgrade)':{ok:()=>!!inv.axe,t:'Syarat: buat Kapak Kayu dulu'},
+ 'Pedang Baja (upgrade)':{ok:()=>!!inv.isw2,t:'Syarat: buat Pedang Besi II dulu'},
+ 'Pedang Bayangan (upgrade)':{ok:()=>!!inv.isword,t:'Syarat: buat Pedang Besi dulu'},
+ 'Pedang Bara (upgrade)':{ok:()=>!!inv.isword,t:'Syarat: buat Pedang Besi dulu'},
+ 'Rakit (menyeberang pulau)':{ok:()=>lv>=3,t:'Syarat: upgrade rumah ke Benteng (Lv 3)'}};
+ CR.forEach(r=>{if(P[r.n])r.pre=P[r.n]})})();
 let last=0,fr=0;function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(started)update(dt);render();if(++fr%4==0)hud();requestAnimationFrame(loop)}requestAnimationFrame(loop);
