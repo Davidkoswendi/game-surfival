@@ -1,28 +1,34 @@
 const cv=document.getElementById('g'),$=id=>document.getElementById(id);let cx=cv.getContext('2d');
 let W,H;const Z=1.7;
 function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;cx.imageSmoothingEnabled=false}addEventListener('resize',rs);rs();
-const N=352,T=32,hs=(x,y)=>{let h=Math.sin(x*127.1+y*311.7+7.7)*43758.5453;return h-Math.floor(h)};
+const N=490,T=32,hs=(x,y)=>{let h=Math.sin(x*127.1+y*311.7+7.7)*43758.5453;return h-Math.floor(h)};
 function vn(x,y,s){x/=s;y/=s;const x0=Math.floor(x),y0=Math.floor(y);let fx=x-x0,fy=y-y0;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);const a=hs(x0,y0),b=hs(x0+1,y0),c=hs(x0,y0+1),d=hs(x0+1,y0+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy}
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1));
 const g=new Uint8Array(N*N),o=new Uint8Array(N*N),oh=new Float32Array(N*N),fl=new Uint8Array(N*N),ex=new Uint8Array(N*N),bm=new Uint8Array(N*N);
 const HP={1:9,2:12,3:16,4:1,5:1,7:30,8:20,9:15,10:15,11:15,12:15,13:12,14:70,15:40,16:5};HP[17]=12;
 const SOL=new Set([1,2,3,4,7,9,10,11,12,13,14,15,16]),BLD=new Set([7,8,9,10,11,12,13,14,15]);
-const C=N>>1,hx=C-3,hy=C-3,MR1=86,MR2=44,I2X=C+125,I2Y=C-125;
-for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;let e=vn(x,y,18)*.7+vn(x,y,7)*.3;const d=Math.min(x,y,N-1-x,N-1-y);if(d<4)e-=(4-d)*.12;e-=Math.max(0,Math.min(Math.hypot(x-C,y-C)-MR1,Math.hypot(x-I2X,y-I2Y)-MR2))*.0156;bm[i]=biomeAt(x,y);
+const C=176,hx=C-3,hy=C-3,MR1=86,MR2=44,I2X=C+206,I2Y=C-4;
+// ---- bentuk Pulau Seberang: lonjong miring + 2 tanjung + teluk (beda dari pulau utama) ----
+const ROT=-.42,cR=Math.cos(ROT),sR=Math.sin(ROT),I2A=98,I2B=64;
+function loc2(x,y){const dx=x-I2X,dy=y-I2Y;return[dx*cR+dy*sR,-dx*sR+dy*cR]}
+function d2(x,y){const[u,v]=loc2(x,y),r=Math.hypot(u/I2B,v/I2A);let d=Math.min((r-1)*72,Math.hypot(u-12,v-92)-26,Math.hypot(u+50,v+72)-22,Math.hypot(u-58,v+60)-20);d=Math.max(d,30-Math.hypot(u-64,v-6));return d}
+const onI2=(x,y)=>{const tx=x/T,ty=y/T;return d2(tx,ty)<Math.hypot(tx-C,ty-C)-MR1}
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;let e=vn(x,y,18)*.7+vn(x,y,7)*.3;const d=Math.min(x,y,N-1-x,N-1-y);if(d<4)e-=(4-d)*.12;e-=Math.max(0,Math.min(Math.hypot(x-C,y-C)-MR1,d2(x,y)))*.0156;bm[i]=biomeAt(x,y);
  if(e<.34){g[i]=0;continue}if(e<.39){g[i]=1;continue}g[i]=2;const r=hs(x,y);
  if(Math.abs(vn(x,y,11)-.5)<.025)g[i]=3;
  else if(vn(x+99,y+99,9)>.52&&r<.4)o[i]=1;else if(vn(x+300,y,6)>.68&&r<.3)o[i]=r<.05?3:2;else if(r<.03)o[i]=5;else if(r<.045)o[i]=4}
 for(let y=C-10;y<=C+10;y++)for(let x=C-10;x<=C+10;x++)if((x-C)**2+(y-C)**2<100){const i=y*N+x;g[i]=2;o[i]=0}
 for(let y=I2Y-8;y<=I2Y+8;y++)for(let x=I2X-8;x<=I2X+8;x++)if((x-I2X)**2+(y-I2Y)**2<64){const i=y*N+x;g[i]=2;o[i]=0}
-function biomeAt(x,y){let cxx=C,cyy=C,sr=134;if(Math.hypot(x-I2X,y-I2Y)<Math.hypot(x-C,y-C)){cxx=I2X;cyy=I2Y;sr=75}const dx=x-cxx,dy=y-cyy,r=Math.hypot(dx,dy)/sr;if(r+(vn(x+55,y+17,10)-.5)*.2<.32)return 0;const a=Math.atan2(dy,dx)+(vn(x,y+400,14)-.5)*1;const q=Math.floor(((a+Math.PI*.25+Math.PI*6)%(Math.PI*2))/(Math.PI*.5))%4;return[2,4,3,1][q]}
-for(let i=0;i<N*N;i++){const b=bm[i];if(!b||g[i]!=2)continue;const x=i%N,y=(i/N)|0,r=hs(x+7,y+3);o[i]=0;if(b==3&&vn(x+40,y,5)>.63&&r<.8){g[i]=0;continue}const T1=vn(x+99,y+99,b==3?7:9),R1=vn(x+300,y,6),tr={1:[.46,.34],2:[.62,.07],3:[.45,.3],4:[.4,.46]}[b],rk={1:.6,2:.7,3:.74,4:.66}[b]-(Math.hypot(x-I2X,y-I2Y)<58?.09:0),cb={1:.012,2:.05,3:.05,4:.02}[b];if(T1>tr[0]&&r<tr[1])o[i]=1;else if(R1>rk&&r<.3)o[i]=r<.05?3:2;else if(hs(x+13,y+29)<cb)o[i]=4}
+function bio2(x,y){const[u,v]=loc2(x,y),nz=(vn(x+55,y+17,10)-.5)*14;if(Math.hypot(u+4,v-2)+nz*.6<24)return 9;if(v+nz<-46)return 8;if(v+nz>36)return 6;return(u+nz<0)?5:7}
+function biomeAt(x,y){const d1=Math.hypot(x-C,y-C);if(d2(x,y)<d1-MR1)return bio2(x,y);const dx=x-C,dy=y-C,r=Math.hypot(dx,dy)/134;if(r+(vn(x+55,y+17,10)-.5)*.2<.32)return 0;const a=Math.atan2(dy,dx)+(vn(x,y+400,14)-.5)*1;const q=Math.floor(((a+Math.PI*.25+Math.PI*6)%(Math.PI*2))/(Math.PI*.5))%4;return[2,4,3,1][q]}
+for(let i=0;i<N*N;i++){const b=bm[i];if(!b||g[i]!=2)continue;const x=i%N,y=(i/N)|0,r=hs(x+7,y+3);o[i]=0;if(b==3&&vn(x+40,y,5)>.63&&r<.8){g[i]=0;continue}const T1=vn(x+99,y+99,b==3?7:9),R1=vn(x+300,y,6),tr={1:[.46,.34],2:[.62,.07],3:[.45,.3],4:[.4,.46],5:[.4,.44],6:[.5,.2],7:[.46,.28],8:[.72,.1],9:[.9,.02]}[b],rk={1:.6,2:.7,3:.74,4:.66,5:.66,6:.76,7:.72,8:.6,9:.72}[b]-(b>=5?.06:0),cb={1:.012,2:.05,3:.05,4:.02,5:.03,6:.08,7:.07,8:.03,9:0}[b];if(T1>tr[0]&&r<tr[1])o[i]=1;else if(R1>rk&&r<.3)o[i]=r<.05?3:2;else if(hs(x+13,y+29)<cb)o[i]=4}
 const S=(x,y,k)=>{const i=y*N+x;o[i]=k;oh[i]=HP[k]};
 for(let y=hy;y<=hy+4;y++)for(let x=hx;x<=hx+6;x++){fl[y*N+x]=1;if(y==hy||y==hy+4||x==hx||x==hx+6)S(x,y,7)}
 S(hx+3,hy+4,8);S(hx+1,hy+1,11);S(hx+3,hy+1,12);S(hx+5,hy+1,9);S(hx+5,hy+3,10);
 const DR=new Map(),HS=[];function mkHouse(x,y,w,h){for(let yy=y-1;yy<=y+h+2;yy++)for(let xx=x-1;xx<=x+w;xx++){const i=yy*N+xx;g[i]=2;o[i]=0;fl[i]=0}for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){fl[yy*N+xx]=1;if(yy==y||yy==y+h-1||xx==x||xx==x+w-1)S(xx,yy,7)}const dx=x+(w>>1),dy=y+h-1;S(dx,dy,8);S(x+1,y+1,11);S(x+w-2,y+1,12);for(let yy=dy+1;yy<=dy+2;yy++)g[yy*N+dx]=3;HS.push({door:{x:(dx+.5)*T,y:(dy+.5)*T},front:{x:(dx+.5)*T,y:(dy+1.7)*T},in:{x:(dx+.5)*T,y:(y+2.6)*T},yx0:(dx-2)*T,yx1:(dx+3)*T,yy0:(dy+1.6)*T,yy1:(dy+3.5)*T})}
 mkHouse(C+7,C-5,5,4);mkHouse(C-12,C-5,5,4);mkHouse(C+7,C+3,5,4);
 for(let i=0;i<N*N;i++)if(o[i]&&!oh[i])oh[i]=HP[o[i]];
-for(let n=0;n<140;n++){const x=RI(6,N-7),y=RI(6,N-7),i=y*N+x;if(g[i]==2&&!o[i]&&Math.hypot(x-C,y-C)>18)S(x,y,16)}
+for(let n=0;n<210;n++){const x=RI(6,N-7),y=RI(6,N-7),i=y*N+x;if(g[i]==2&&!o[i]&&Math.hypot(x-C,y-C)>18)S(x,y,16)}
 const HOME={x:(hx+3.5)*T,y:(hy+2.5)*T};
 // sprites
 const mk=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x);return c},rc=(x,c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
@@ -47,7 +53,7 @@ const p={x:HOME.x,y:HOME.y+30,hp:100,en:100,hu:80,th:85,d:0,ph:0,mv:0,atk:0,cd:0
 inv={wood:5,stone:2,iron:0,fiber:0,meat:0,cooked:0,berry:3,axe:0,ssword:0,isword:0,isw2:0,isw3:0,iaxe:0,med:0},chestInv={wood:0,stone:0,iron:0,fiber:0,berry:0,meat:0,cooked:0,med:0},
 st={wood:0,kill:0,iron:0,brute:0,stone:0,berry:0,fiber:0,meat:0},keys={};let t=0,sel=0,build=null,started=0,lv=1,rain=0,rainT=60,raid={done:0},flash=0,pile=null,sleeping=0;
 const en=[],an=[],pa=[],ft=[],tw=[],lights=[];let camx=0,camy=0;
-const dmgW=()=>[{d:4,g:.5,l:0},{d:6+(inv.iaxe?4:0),g:3+(inv.iaxe?2:0),l:10,c:inv.iaxe?'#c8d0d8':'#8a8a94',a:1},{d:12,g:1.5,l:16,c:'#b0b0b8'},{d:22+(inv.isw2?9:0)+(inv.isw3?10:0)+(inv.isw4?14:0),g:1.5,l:20,c:inv.isw4?'#b070ff':inv.isw3?'#9fd0ff':'#dfe6ee'}];
+const dmgW=()=>[{d:4,g:.5,l:0},{d:6+(inv.iaxe?4:0),g:3+(inv.iaxe?2:0),l:10,c:inv.iaxe?'#c8d0d8':'#8a8a94',a:1},{d:12,g:1.5,l:16,c:'#b0b0b8'},{d:22+(inv.isw2?9:0)+(inv.isw3?10:0)+(inv.isw4?14:0)+(inv.isw5?18:0),g:1.5,l:20,c:inv.isw5?'#ff6a3a':inv.isw4?'#b070ff':inv.isw3?'#9fd0ff':'#dfe6ee'}];
 const NPCS=[{n:'Pak Tarno',pal:{s:'#d09a70',sh:'#c06a3a',p:'#5a4a30',h:'#6a4a2a',hat:1},hs:HS[0]},{n:'Bu Sari',pal:{s:'#e0b088',sh:'#3a9a6a',p:'#6a3a5a',h:'#1a1010'},hs:HS[1]},{n:'Dimas',pal:{s:'#c8946a',sh:'#8a4a2a',p:'#2a3a2a',h:'#3a2a1a',hat:1},hs:HS[2]}].map(n=>({...n,x:n.hs.front.x,y:n.hs.front.y,d:0,ph:0,mv:0,pl:1,st:'out',wp:[],w:R(0,2)}));
 function npcUpd(n,dt){const s=n.hs,h=hr(),nt=h>=19||h<6.5;if(nt&&n.st!='in'&&n.st!='goin'){n.st='goin';n.wp=rt(n,[s.front,s.door,s.in])}if(!nt&&(n.st=='in'||n.st=='goin')){n.st='goout';n.wp=rt(n,[s.door,s.front])}n.mv=0;{const di=Math.floor(s.door.y/T)*N+Math.floor(s.door.x/T);if(n.wp.length&&Math.hypot(n.x-s.door.x,n.y-s.door.y)<46)openDoor(di,2.5)}
 if(n.wp.length){const q=n.wp[0],dx=q.x-n.x,dy=q.y-n.y,l=Math.hypot(dx,dy);if(l<4){n.wp.shift();if(!n.wp.length)n.st=n.st=='goin'?'in':'out'}else{const sp=(n.st=='out'?32:44)*dt,m=mv(n,dx/l*sp,dy/l*sp,5);n.mv=1;n.ph+=sp*.2;n.d=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);if(!m){n.sk=(n.sk||0)+dt;if(n.sk>.7)stuck(n,q)}else n.sk=0}}
@@ -321,7 +327,7 @@ const ACH=[
 {id:'friend',n:'Sahabat Warga',d:'Total reputasi 60',f:()=>rep[0]+rep[1]+rep[2],m:60,r:{skp:1,xp:40}},
 {id:'lvl',n:'Berpengalaman',d:'Capai level pemain 5',f:()=>plv,m:5,r:{iron:10,skp:1}},
 {id:'dq',n:'Rajin Harian',d:'Selesaikan 3 misi harian',f:()=>ss.dq,m:3,r:{berry:6,xp:30}},
-{id:'story',n:'Pencari Kebenaran',d:'Selesaikan 3 bab cerita',f:()=>storyI,m:3,r:{skp:1,xp:50}}];
+{id:'story',n:'Pencari Kebenaran',d:'Selesaikan 3 misi cerita',f:()=>storyI,m:3,r:{skp:1,xp:50}}];
 function chkAch(){ACH.forEach(a=>{if(!ach[a.id]&&a.f()>=a.m){ach[a.id]=1;give(a.r);msg('🏆 Prestasi: '+a.n+'\nHadiah: '+rewTxt(a.r),4500)}})}
 
 // ---------- blueprint ----------
@@ -329,7 +335,7 @@ const BP={
 perban:{n:'Perban 🩹',t:'Craft',d:'Craft perban penyembuh (serat + buah beri).',req:'Capai level pemain 2',ok:()=>plv>=2},
 batu:{n:'Dinding Batu',t:'Bangun',d:'Dinding batu kuat (HP 70) tanpa harus upgrade rumah.',req:'Hancurkan 12 batu',ok:()=>ss.rocks>=12},
 jebakan:{n:'Jebakan Duri',t:'Bangun',d:'Melukai zombie yang menginjaknya.',req:'Reputasi Dimas 15+ (Kenalan)',ok:()=>rep[2]>=15},
-kapak:{n:'Kapak Besi',t:'Craft',d:'Upgrade kapak: damage dan kecepatan panen naik.',req:'Selesaikan Bab 2 cerita',ok:()=>storyI>=2},
+kapak:{n:'Kapak Besi',t:'Craft',d:'Upgrade kapak: damage dan kecepatan panen naik.',req:'Selesaikan 2 misi cerita',ok:()=>storyI>=2},
 baja:{n:'Pedang Baja',t:'Craft',d:'Upgrade Pedang Besi II (+10 damage).',req:'Reputasi Pak Tarno 40+ (Teman)',ok:()=>rep[0]>=40}};
 function chkBp(){Object.entries(BP).forEach(([id,b])=>{if(!bpU[id]&&b.ok()){bpU[id]=1;msg('📘 Blueprint terbuka: '+b.n+'!\nCek menu Craft (C) / Bangun (B)',4200)}})}
 const lockBtn=r=>'<button disabled>🔒 '+r.n+' — Blueprint: '+BP[r.bp].req+'</button>';
@@ -348,7 +354,7 @@ const STORY=[
 {n:'Sang Brute',who:0,g:'Kalahkan 1 Brute',f:()=>st.brute,m:1,r:{xp:80,iron:10,skp:1},txt:'Pak Tarno menghela napas. "Raksasa itu dulu pekerja Stasiun Wanara yang paling lama terpapar. Catatan Dr. Wira menyebut Lumut Merah takut panas: api yang cukup besar bisa membakar sumbernya di hulu. Tapi kita butuh markas yang benar-benar kuat sebelum ke sana."'},
 {n:'Benteng Terakhir',who:1,g:'Upgrade rumah menjadi Benteng (Lv3)',f:()=>lv>=3?1:0,m:1,r:{xp:100,stone:20,skp:1},txt:'Bu Sari mengusap dinding benteng. "Dengan tempat sekuat ini kita bisa bertahan lama. Dr. Wira menulis resep penawar dari lumut yang sama: dipanaskan dalam api, dicampur serat tanaman. Aku yakin dia masih hidup di Stasiun Wanara, menunggu bantuan."'},
 {n:'Penawar',who:2,g:'Bertahan 5 malam',f:()=>ss.nights,m:5,r:{xp:150,skp:2,iron:20},txt:'Dimas menatap ke utara. "Lima malam sudah kamu lewati. Zombie-zombie itu hanyalah korban. Di Stasiun Wanara, Dr. Wira menunggu dengan penawar. Begitu hujan berikutnya reda, kita berangkat ke hulu untuk membakar sumber wabah dan menyelamatkan pulau ini."<br><br><b>BAB 1 TAMAT. Kisah berlanjut...</b>'}];
-const storyLine=()=>{const c=STORY[storyI];return c?'<br>📖 '+c.n+': '+c.g+' ('+Math.min(c.m,c.f())+'/'+c.m+')'+(c.f()>=c.m?' ❗':''):'<br>📖 Bab 1 tamat'};
+const storyLine=()=>{const c=STORY[storyI];return c?'<br>📖 '+c.n+': '+c.g+' ('+Math.min(c.m,c.f())+'/'+c.m+')'+(c.f()>=c.m?' ❗':''):'<br>📖 Kisah utama tamat'};
 
 // ---------- panel baru ----------
 const NP={};
@@ -532,7 +538,7 @@ delete NP.st;delete NP.dq;delete NP.sy;
 // ---------- HUD ----------
 const qline=(l,v,n,extra)=>`<div class="l"><span>${l}</span><b>${extra||v+'/'+n}</b></div><div class="t"><i style="width:${Math.min(100,v/n*100)}%"></i></div>`;
 function tracker(){const q=QS[qi],c=STORY[storyI];let h='';
- if(c){const v=Math.min(c.m,c.f()),r=v>=c.m;h+='<div class="q"><h5>Cerita · '+c.n+'</h5>'+(r?'<div class="go">❗ Temui '+NPCS[c.who].n+'</div>':qline(c.g,v,c.m))+'</div>'}
+ if(c){const v=Math.min(c.m,c.f()),r=v>=c.m;h+='<div class="q"><h5>Cerita · '+c.n+'</h5>'+(r?'<div class="go">❗ Temui '+whoName(c.who)+'</div>':qline(c.g,v,c.m))+'</div>'}
  if(q){const v=Math.min(q.n,st[q.k]-qb);h+='<div class="q"><h5>Misi Pak Tarno</h5>'+(v>=q.n?'<div class="go">❗ Lapor ke Pak Tarno</div>':qline(q.t,v,q.n))+'</div>'}
  const left=dq.list.filter(d=>!d.done);if(left.length){h+='<div class="q"><h5>Harian</h5>';left.forEach(d=>h+=qline(d.l,Math.max(0,Math.min(d.n,st[d.k]-d.b)),d.n));h+='</div>'}return h}
 function autoDaily(){dq.list.forEach(d=>{if(d.done||st[d.k]-d.b<d.n)return;d.done=1;const m=[1,1.25,1.5,2][tier(rep[d.g])],rw={};Object.entries(d.r).forEach(([k,v])=>{rw[k]=Math.ceil(v*m);inv[k]=(inv[k]||0)+rw[k]});gainXp(15);addRep(d.g,4);ss.dq++;msg('✔ Misi harian selesai! '+cs(rw),3500)})}
@@ -664,7 +670,7 @@ SPR[20]=[mk(16,40,x=>{sh(x,[8,6],37);rc(x,'#5a3a1c',6,14,4,24);rc(x,'#3a2a18',4,
 SPR[21]=[mk(32,32,x=>{x.fillStyle='#6b6b74';x.beginPath();x.ellipse(16,18,13,8,0,0,7);x.fill();x.fillStyle='#a8a8b2';for(let a=0;a<7;a++){x.beginPath();x.moveTo(5+a*3.7,18);x.lineTo(7+a*3.7,10);x.lineTo(9+a*3.7,18);x.fill()}rc(x,'#3a3a40',14,16,4,4)})];
 SPR[22]=[mk(40,80,x=>{sh(x,[20,16],76);rc(x,'#4a4a54',5,32,5,44);rc(x,'#4a4a54',30,32,5,44);rc(x,'#6a6a76',3,26,34,8);rc(x,'#80808a',3,26,34,3);rc(x,'#5a3a1c',8,12,24,15);rc(x,'#7a4a26',8,12,24,4);rc(x,'#2a2a30',17,4,6,14);rc(x,'#c8ced6',4,8,32,3);rc(x,'#e0e6ee',32,5,6,9);rc(x,'#2a2a30',12,17,16,3)})];
 Object.assign(HP,{18:22,19:130,20:1,21:1,22:90});[18,19,22].forEach(k=>{SOL.add(k);BLD.add(k)});
-Object.assign(BP,{obor:{n:'Obor',t:'Bangun',d:'Cahaya di sekitar markas malam hari.',req:'Lewati 1 malam',ok:()=>ss.nights>=1,pg:()=>[ss.nights,1]},runcing:{n:'Pagar Runcing',t:'Bangun',d:'Melukai zombie yang menempel.',req:'Kalahkan 10 zombie',ok:()=>st.kill>=10,pg:()=>[st.kill,10]},beruang:{n:'Jebakan Beruang',t:'Bangun',d:'Menjepit dan melumpuhkan zombie.',req:'Lewati 3 malam',ok:()=>ss.nights>=3,pg:()=>[ss.nights,3]},besi:{n:'Dinding Besi',t:'Bangun',d:'Dinding sangat kuat (HP 130).',req:'Capai level pemain 6',ok:()=>plv>=6,pg:()=>[plv,6]},balista:{n:'Menara Balista',t:'Bangun',d:'Menara penembak jarak jauh, damage besar.',req:'Selesaikan Bab 3 cerita',ok:()=>storyI>=3,pg:()=>[storyI,3]}});
+Object.assign(BP,{obor:{n:'Obor',t:'Bangun',d:'Cahaya di sekitar markas malam hari.',req:'Lewati 1 malam',ok:()=>ss.nights>=1,pg:()=>[ss.nights,1]},runcing:{n:'Pagar Runcing',t:'Bangun',d:'Melukai zombie yang menempel.',req:'Kalahkan 10 zombie',ok:()=>st.kill>=10,pg:()=>[st.kill,10]},beruang:{n:'Jebakan Beruang',t:'Bangun',d:'Menjepit dan melumpuhkan zombie.',req:'Lewati 3 malam',ok:()=>ss.nights>=3,pg:()=>[ss.nights,3]},besi:{n:'Dinding Besi',t:'Bangun',d:'Dinding sangat kuat (HP 130).',req:'Capai level pemain 6',ok:()=>plv>=6,pg:()=>[plv,6]},balista:{n:'Menara Balista',t:'Bangun',d:'Menara penembak jarak jauh, damage besar.',req:'Selesaikan 3 misi cerita',ok:()=>storyI>=3,pg:()=>[storyI,3]}});
 [['batu',()=>[ss.rocks,12]],['jebakan',()=>[rep[2],15]],['kapak',()=>[storyI,2]],['baja',()=>[rep[0],40]],['perban',()=>[plv,2]]].forEach(([k,f])=>BP[k].pg=f);
 BL.push({n:'Pagar Runcing',k:18,c:{wood:5,stone:2},bp:'runcing'},{n:'Obor',k:20,c:{wood:2,fiber:2},bp:'obor'},{n:'Jebakan Beruang',k:21,c:{wood:4,iron:6},bp:'beruang'},{n:'Dinding Besi',k:19,c:{iron:8,wood:2},bp:'besi'},{n:'Menara Balista',k:22,c:{wood:20,stone:25,iron:15},bp:'balista'});
 const DS={fl:'Lantai rumah',7:'Dinding dasar',8:'Buka/tutup dengan [E]',9:'Simpan bahan',10:'Masak & penerangan',11:'Tidur dengan [E]',12:'Syarat craft pedang',15:'Menembak zombie otomatis',13:'Menyambung & belok otomatis',14:'Dinding batu kuat',17:'Melukai zombie yang menginjak',18:'Melukai zombie yang menempel',20:'Cahaya di malam hari',21:'Menjepit & melumpuhkan zombie',19:'Sangat kuat (HP 130)',22:'Tembakan jauh, damage besar'};
@@ -1461,10 +1467,9 @@ window.applySave=applySave;
 objScan();
 
 // =================== V8: MAP 2 PULAU, RAKIT, UPGRADE MENARA BERTINGKAT ===================
-const onI2=(x,y)=>Math.hypot(x/T-I2X,y/T-I2Y)<58;
 // ---------- rakit ----------
 let RF={g:0};
-CR.push({n:'Rakit (menyeberang pulau)',c:{wood:60,fiber:40,iron:12},b:1,r:()=>lv>=3&&!inv.raft,f:()=>inv.raft=1,h:()=>inv.raft});CIC.push('🛶');
+CR.push({n:'Rakit (menyeberang pulau)',c:{wood:60,fiber:40,iron:12},b:1,bp:'rakit',r:()=>lv>=3&&!inv.raft,f:()=>inv.raft=1,h:()=>inv.raft});CIC.push('🛶');
 const RAFT_I=CR.length-1,cr8=window.cr;window.cr=i=>{if(i==RAFT_I&&lv<3){msg('Rakit besar butuh Benteng dulu\n(upgrade rumah ke Lv 3 di menu Bangun)',3500);return}cr8(i)};
 const facingWater=()=>{const[a,b]=front(),tx=Math.floor(a/T),ty=Math.floor(b/T);return tx>=0&&ty>=0&&tx<N&&ty<N&&!g[ty*N+tx]};
 const interact8=interact;interact=function(){if(started&&inv.raft&&!p.raft&&!p.dead&&!sleeping&&!NPCS.some(n=>n.st!='in'&&Math.hypot(n.x-p.x,n.y-p.y)<60)&&facingWater()){p.raft=1;p.pl=7;RF.g=1.6;msg('🛶 Kamu naik rakit!\nLayar ke seberang, mendaratlah di pantai untuk turun.',3200);return}interact8()};
@@ -1481,7 +1486,7 @@ const upd8=update;update=function(dt){upd8(dt);if(!started)return;
  const lnd=(x,y)=>[[x-6,y],[x+6,y],[x-6,y-6],[x+6,y-6]].every(([a,b])=>{const tx=Math.floor(a/T),ty=Math.floor(b/T);return tx>=0&&ty>=0&&tx<N&&ty<N&&g[ty*N+tx]});
  if(p.raft){RF.g-=dt;if(RF.g<=0&&lnd(p.x,p.y)){p.raft=0;p.pl=0;msg(onI2(p.x,p.y)?'🏝 Kamu mendarat di Pulau Seberang':'🏠 Kamu kembali ke Pulau Utama',2500)}}
  else if(!p.dead&&!lnd(p.x,p.y)&&!g[Math.floor((p.y-6)/T)*N+Math.floor(p.x/T)]+!g[Math.floor(p.y/T)*N+Math.floor(p.x/T)]>0){p.raft=1;p.pl=7;RF.g=.5}
- if(!TF.isl2&&!p.dead&&Math.hypot(p.x/T-I2X,p.y/T-I2Y)<46&&g[Math.floor((p.y-6)/T)*N+Math.floor(p.x/T)]){TF.isl2=1;gainXp(200);skp+=2;msg('🏝 PULAU SEBERANG DITEMUKAN!\nZombie di sini lebih kuat, tetapi bijih besi lebih melimpah.\n+200 XP · +2 poin skill',5200)}};
+ if(!TF.isl2&&!p.dead&&onI2(p.x,p.y)&&g[Math.floor((p.y-6)/T)*N+Math.floor(p.x/T)]){TF.isl2=1;gainXp(200);skp+=2;msg('🏝 PULAU SEBERANG DITEMUKAN!\nZombie di sini lebih kuat, tetapi bijih besi lebih melimpah.\n+200 XP · +2 poin skill',5200)}};
 const spawn8=spawn;spawn=function(kind,tgt){const n=en.length;spawn8(kind,tgt);for(let k=n;k<en.length;k++){const e=en[k];if(onI2(e.x,e.y)){e.hp*=1.7;e.mhp*=1.7;if(e.dm)e.dm*=1.35}}};
 GP.push(['🛶','Rakit & Pulau',['Rakit dibuat di Workbench setelah rumah menjadi <b>Benteng (Lv 3)</b>','Hadap laut lalu tekan <b>E</b> untuk naik rakit','Pulau Seberang ada di <b>timur laut</b>; mendarat di pantai untuk turun','Zombie di Pulau Seberang lebih kuat, bijih besi lebih banyak']]);
 // ---------- menara: upgrade bertingkat ----------
@@ -1511,12 +1516,12 @@ GP.push(['🗼','Menara',['Hadap menara, tekan <b>E</b>: naikkan Damage, Kecepat
 // =================== V9: DAYA TAHAN SENJATA ===================
 var WD={1:0,2:0,3:0},WL={1:0,2:0,3:0};
 const WNAME=['Tangan','Kapak','Pedang Batu','Pedang Besi'];
-function wLvl(k){return k==1?(inv.iaxe?2:inv.axe?1:0):k==2?(inv.ssword?1:0):k==3?(inv.isword?1+(inv.isw2?1:0)+(inv.isw3?1:0)+(inv.isw4?1:0):0):0}
+function wLvl(k){return k==1?(inv.iaxe?2:inv.axe?1:0):k==2?(inv.ssword?1:0):k==3?(inv.isword?1+(inv.isw2?1:0)+(inv.isw3?1:0)+(inv.isw4?1:0)+(inv.isw5?1:0):0):0}
 function wMax(k){return k==1?(inv.iaxe?110:65):k==2?45:85+18*(wLvl(3)-1)}
 function durBar(i){if(i<1||i>3||!WD||!wLvl(i))return'';const r=Math.max(0,Math.min(1,WD[i]/wMax(i)));return'<span class="du"><i style="width:'+Math.round(r*100)+'%;background:'+(r>.5?'#6c6':r>.25?'#ec4':'#e55')+'"></i></span>'}
 const WW={};
 function wearW(k){if(!started||k<1||k>3||!wLvl(k))return;WD[k]-=1;const r=WD[k]/wMax(k);
- if(WD[k]<=0){if(k==1){inv.axe=0;inv.iaxe=0}else if(k==2)inv.ssword=0;else{inv.isword=0;inv.isw2=0;inv.isw3=0;inv.isw4=0}WL[k]=0;WD[k]=0;WW[k]=0;sel=0;burst(p.x,p.y-20,['#c8a070','#8a8a94','#fff'],16,90);tx_(p.x,p.y-52,'PATAH!','#ff6a5a');msg('💥 '+WNAME[k]+' rusak dan hilang!\nBuat ulang di menu Crafting (C).',3600);return}
+ if(WD[k]<=0){if(k==1){inv.axe=0;inv.iaxe=0}else if(k==2)inv.ssword=0;else{inv.isword=0;inv.isw2=0;inv.isw3=0;inv.isw4=0;inv.isw5=0}WL[k]=0;WD[k]=0;WW[k]=0;sel=0;burst(p.x,p.y-20,['#c8a070','#8a8a94','#fff'],16,90);tx_(p.x,p.y-52,'PATAH!','#ff6a5a');msg('💥 '+WNAME[k]+' rusak dan hilang!\nBuat ulang di menu Crafting (C).',3600);return}
  if(r<=.2&&!WW[k]){WW[k]=1;msg('⚠ '+WNAME[k]+' hampir rusak!',2200)}else if(r>.3)WW[k]=0}
 function wdSync(){for(let k=1;k<=3;k++){const l=wLvl(k);if(l>WL[k])WD[k]=wMax(k);else if(!l)WD[k]=0;WL[k]=l}}
 const upd9=update;update=function(dt){upd9(dt);if(started)wdSync()};
@@ -1539,5 +1544,290 @@ const wImg=wp=>'<img class="wi" alt="" src="'+wIcon(wp)+'">';
 function slotIcon(i){return wImg(i?dmgW()[i]:null)}
 const WI_MAP={'Kapak Kayu':{a:1,c:'#8a8a94'},'Kapak Besi (upgrade)':{a:1,c:'#c8d0d8'},'Pedang Batu':{l:16,c:'#b0b0b8'},'Pedang Besi':{l:20,c:'#dfe6ee'},'Pedang Besi II (upgrade)':{l:20,c:'#dfe6ee'},'Pedang Baja (upgrade)':{l:20,c:'#9fd0ff'},'Pedang Bayangan (upgrade)':{l:20,c:'#b070ff'}};
 CR.forEach((r,i)=>{const m=WI_MAP[r.n];if(m)CIC[i]=wImg(m)});
+
+// =================== V11: CERITA BAB 2+, PULAU SEBERANG BARU, SINEMATIK, BOSS ===================
+// ---------- item & biome baru ----------
+Object.assign(EM,{spore:'🍄',petal:'🌸',leafg:'🍂',ember:'🔴',cureL:'🧴',pass:'🪪'});
+Object.assign(NM,{spore:'Spora Cahaya',petal:'Kelopak Semi',leafg:'Daun Emas',ember:'Inti Merah',cureL:'Penawar Lumut',pass:'Kartu Akses'});
+['spore','petal','leafg','ember','cureL','pass'].forEach(k=>{IK.push(k);inv[k]=0;chestInv[k]=0;prevC[k]=0;st[k]=0});inv.isw5=0;
+BMN.push('Hutan Musim Gugur','Padang Musim Semi','Rawa Jamur Cahaya','Padang Lumut Merah','Zona Stasiun');BMI.push('🍂','🌸','🍄','🔴','🏭');BMC.push('#d9822a','#f0a0c0','#30c0a0','#b02020','#8a8a92');
+const BIO_NEW=['','','','','','🍂 Hutan Musim Gugur\nDaun emas berguguran. Tebang pohon untuk Daun Emas.','🌸 Padang Musim Semi\nUdara segar memulihkan tubuhmu pelan-pelan. Tebang pohon bunga untuk Kelopak Semi.','🍄 Rawa Jamur Cahaya\nSpora melayang, tenagamu cepat terkuras. Panen jamur untuk Spora Cahaya.','🔴 Padang Lumut Merah\nSumber wabah! Zombie Lumut berkeliaran. Kristal Merah menyimpan Inti Merah.','🏭 Zona Stasiun\nStasiun Wanara. Hati-hati, penjaga zombie berpatroli.'];
+// ---------- tanah & pohon musim ----------
+GB[5]=gbx(['#b8702e','#b06828','#c27a34','#a96024'],'#7a3f14',10);GB[6]=gbx(['#8fd070','#88c868','#98d878','#80c060'],'#f6b0cc',9);GB[7]=gbx(['#1c4a48','#1a4442','#205250','#183e3c'],'#48f0c8',9);GB[8]=gbx(['#6a2018','#601c14','#74261c','#5a1810'],'#e0402e',10);GB[9]=gbx(['#8c8c92','#868690','#92929a','#7e7e86'],'#686870',7);
+const tA=treeX(['#a8441a','#dc8a2c','#f4c050'],'#4a3020'),tSp=treeX(['#dc78a2','#f4a8c6','#ffd8e8'],'#5a3a2a'),tM=treeX(['#14806e','#2cc0a0','#a8ffe4'],'#3a2a4a'),tR=treeX(['#3a0e0c','#5a1814','#7e2a22'],'#2a1010',{roots:1});
+const bloom=mk(32,26,x=>{sh(x,[16,13],22);[[9,14],[20,11],[15,18]].forEach(([a,b],i)=>{rc(x,'#3f8a2a',a,b,2,8);x.fillStyle=['#ff7ab0','#ffd24a','#fff'][i];x.beginPath();x.arc(a+1,b,5,0,7);x.fill();rc(x,'#ffe066',a,b-1,3,3)})});
+const gshroom=mk(32,26,x=>{sh(x,[16,13],22);[[9,17,7],[21,14,6],[15,20,5]].forEach(([a,b,r])=>{rc(x,'#d8fff0',a-1,b,3,8);x.fillStyle='#17a98a';x.beginPath();x.ellipse(a,b,r,r*.6,0,Math.PI,0);x.fill();rc(x,'#b8ffe6',a-2,b-3,2,2);rc(x,'#b8ffe6',a+2,b-2,2,2)})});
+const redc=fe=>mk(32,34,x=>{sh(x,[16,16],30);x.fillStyle='#7a1010';x.beginPath();x.moveTo(5,30);x.lineTo(9,8);x.lineTo(13,26);x.lineTo(17,2);x.lineTo(22,24);x.lineTo(26,11);x.lineTo(29,30);x.fill();x.fillStyle='#e03a2a';x.beginPath();x.moveTo(11,28);x.lineTo(17,4);x.lineTo(22,26);x.fill();x.fillStyle='#ff9a80';x.fillRect(16,8,2,12)});
+BS[5]={1:[tA,tA],2:[rockX('#8a7a6a','#b8a890')],3:[rockX('#8a7a6a','#b8a890',null,1)]};
+BS[6]={1:[tSp,tSp],2:[rockX('#a8a8b8','#d8d8e8')],3:[rockX('#a8a8b8','#d8d8e8',null,1)],4:[bloom]};
+BS[7]={1:[tM,tM],2:[rockX('#2a6a66','#48a89e','moss')],3:[rockX('#2a6a66','#48a89e','moss',1)],4:[gshroom]};
+BS[8]={1:[tR,tR],2:[rockX('#5a2828','#8a3c3c')],3:[redc()]};
+// ---------- objek landmark (kind 60+) ----------
+const LM={};let lmk=60;const lmDef=(id,w,h,draw,opt={})=>{const k=lmk++;LM[id]=k;SPR[k]=[mk(w,h,draw)];HP[k]=900;SOL.add(k);if(opt.light)LK[k]=opt.light;return k};
+const KF=lmDef('fence',32,34,x=>{[3,15,27].forEach(a=>{rc(x,'#5a5e66',a,6,3,26);rc(x,'#9aa0aa',a,6,1,26)});for(let j=0;j<4;j++){rc(x,'#b8bec8',0,10+j*5,32,1);x.fillStyle='#8a909a';for(let a=0;a<32;a+=4)x.fillRect(a,10+j*5,1,5)}rc(x,'#d9c24a',0,5,32,2);sh(x,[16,14],31)});
+const KG=lmDef('gate',32,38,x=>{sh(x,[16,14],35);rc(x,'#3a3e46',0,4,4,30);rc(x,'#3a3e46',28,4,4,30);rc(x,'#c8a02a',4,8,24,5);rc(x,'#c8a02a',4,22,24,5);rc(x,'#b02020',4,13,24,9);rc(x,'#fff',9,15,14,2);rc(x,'#fff',9,18,10,2)});
+const KR=lmDef('radio',40,100,x=>{sh(x,[20,12],96);x.fillStyle='#8a909a';[[8,94],[32,94]].forEach(([a,b])=>{x.beginPath();x.moveTo(20,6);x.lineTo(a,b);x.lineTo(a+3,b);x.lineTo(21,6);x.fill()});for(let j=0;j<7;j++){const y=18+j*11,w=3+j*2.4;rc(x,'#b8bec8',20-w,y,w*2,2)}rc(x,'#d94a3a',17,2,6,6);rc(x,'#ffd0c0',19,3,2,2)},{light:[-70,110]});
+const KW=lmDef('wall',32,40,x=>{sh(x,[16,14],37);rc(x,'#6a6e76',0,6,32,30);rc(x,'#8a8e98',0,6,32,6);rc(x,'#585c64',0,30,32,6);for(let j=0;j<3;j++)rc(x,'#4a4e56',2+j*10,14,8,5)});
+const KT=lmDef('term',32,34,x=>{sh(x,[16,13],31);rc(x,'#3a3e46',3,14,26,16);rc(x,'#1a2a22',5,6,22,16);rc(x,'#30ff90',7,9,16,2);rc(x,'#30ff90',7,13,11,2);rc(x,'#30ff90',7,17,14,2);rc(x,'#8a909a',10,28,12,4)},{light:[-18,70]});
+const KC=lmDef('cont',32,44,x=>{sh(x,[16,15],41);rc(x,'#2a6a8a',0,8,32,30);rc(x,'#3a8aae',0,8,32,5);for(let j=0;j<6;j++)rc(x,'#1c4a62',3+j*5,14,2,22);rc(x,'#d9c24a',2,36,28,2)});
+const KRN=lmDef('rune',32,48,x=>{sh(x,[16,13],44);rc(x,'#4a5058',6,8,20,34);rc(x,'#6a7280',6,8,20,6);rc(x,'#4aa8ff',14,18,4,12);rc(x,'#8ad0ff',12,22,8,3);rc(x,'#4aa8ff',10,32,12,2)},{light:[-20,90]});
+const KGM=lmDef('gmush',48,64,x=>{sh(x,[24,16],60);rc(x,'#d8fff0',20,30,9,30);x.fillStyle='#17a98a';x.beginPath();x.ellipse(24,30,23,18,0,Math.PI,0);x.fill();x.fillStyle='#2cc0a0';x.beginPath();x.ellipse(24,28,17,12,0,Math.PI,0);x.fill();[[10,22],[22,14],[34,22],[16,26],[30,27]].forEach(([a,b])=>rc(x,'#c8fff0',a,b,3,3))},{light:[-30,120]});
+const KWR=lmDef('wreck',96,56,x=>{sh(x,[64,28],52);x.fillStyle='#3a2a1c';x.beginPath();x.moveTo(34,46);x.lineTo(40,22);x.lineTo(88,18);x.lineTo(94,46);x.fill();rc(x,'#5a4630',40,22,48,4);rc(x,'#a02a2a',36,34,56,5);rc(x,'#1a1a22',48,28,8,6);rc(x,'#1a1a22',64,28,8,6);rc(x,'#1a1a22',80,28,6,6);rc(x,'#2a1c10',60,2,3,24);rc(x,'#d8d0b0',63,4,14,10);rc(x,'#fff',44,38,24,3)});
+const KWI=lmDef('wnone',1,1,x=>{});
+const KCR=lmDef('crater',96,60,x=>{x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.ellipse(64,44,34,13,0,0,7);x.fill();x.fillStyle='#4a1410';x.beginPath();x.ellipse(64,38,30,13,0,0,7);x.fill();x.fillStyle='#240808';x.beginPath();x.ellipse(64,40,22,8,0,0,7);x.fill();x.fillStyle='#ff4a2a';x.beginPath();x.ellipse(64,41,12,4,0,0,7);x.fill();x.fillStyle='#ffb090';x.beginPath();x.ellipse(64,41,5,2,0,0,7);x.fill()},{light:[-18,170]});
+const KGT=lmDef('gtree',80,120,x=>{sh(x,[40,24],116);rc(x,'#4a3020',26,50,28,66);rc(x,'#5e4028',26,50,10,66);rc(x,'#1a0e08',34,84,12,30);x.fillStyle='#b8501c';x.beginPath();x.ellipse(40,34,38,32,0,0,7);x.fill();x.fillStyle='#e0902e';x.beginPath();x.ellipse(36,28,28,22,0,0,7);x.fill();x.fillStyle='#f6c860';x.beginPath();x.ellipse(30,22,14,10,0,0,7);x.fill()});
+const KCT=lmDef('crate',32,32,x=>{sh(x,[16,12],29);rc(x,'#7a5a2a',3,10,26,18);rc(x,'#9a7a3a',3,10,26,4);rc(x,'#4a3418',3,18,26,2);rc(x,'#e8d8a0',11,14,10,8);rc(x,'#b02020',15,16,2,4)},{light:[-8,60]});
+const LMK=new Set(Object.values(LM));
+// ---------- posisi landmark ----------
+const l2w=(u,v)=>[Math.round(I2X+u*cR-v*sR),Math.round(I2Y+u*sR+v*cR)];
+const [SX,SY]=l2w(-4,2),[CRX,CRY]=l2w(0,-72),[RNX,RNY]=l2w(42,-4),[GTX,GTY]=l2w(-40,-6);
+const put=(x,y,k,hp)=>{const i=y*N+x;if(x<2||y<2||x>=N-2||y>=N-2||SITE_AT[i])return;o[i]=k;oh[i]=hp||HP[k]||1;fl[i]=0};
+const land=(x,y,b)=>{const i=y*N+x;if(x<2||y<2||x>=N-2||y>=N-2)return;if(g[i]!=2){g[i]=2;}o[i]=0;oh[i]=0;fl[i]=0;if(b!=null)bm[i]=b};
+const disc=(cx_,cy_,r,b)=>{for(let y=cy_-r;y<=cy_+r;y++)for(let x=cx_-r;x<=cx_+r;x++)if((x-cx_)**2+(y-cy_)**2<=r*r)land(x,y,b)};
+// stasiun
+const SRC={x0:SX-14,x1:SX+14,y0:SY-10,y1:SY+10},GATE={x:SRC.x0,y:SY};
+disc(SX,SY,17,9);for(let y=SRC.y0-1;y<=SRC.y1+1;y++)for(let x=SRC.x0-1;x<=SRC.x1+1;x++)land(x,y,9);
+for(let x=SRC.x0;x<=SRC.x1;x++){put(x,SRC.y0,KF);put(x,SRC.y1,KF)}for(let y=SRC.y0;y<=SRC.y1;y++){put(SRC.x0,y,KF);put(SRC.x1,y,KF)}
+put(GATE.x,GATE.y,KG);
+const LAB={x0:SX-4,x1:SX+6,y0:SY-8,y1:SY-2};
+for(let x=LAB.x0;x<=LAB.x1;x++){put(x,LAB.y0,KW);put(x,LAB.y1,KW)}for(let y=LAB.y0;y<=LAB.y1;y++){put(LAB.x0,y,KW);put(LAB.x1,y,KW)}
+{const dx=SX+1;const i=LAB.y1*N+dx;o[i]=0;oh[i]=0}
+put(LAB.x0+1,LAB.y0+1,KT);put(LAB.x0+3,LAB.y0+1,12,HP[12]);put(LAB.x1-1,LAB.y0+1,16,HP[16]);put(LAB.x1-1,LAB.y1-1,KT);
+put(SX+11,SY+5,KR);[[SX-10,SY+5],[SX-8,SY+5],[SX+9,SY-7],[SX-10,SY-6],[SX-3,SY+7],[SX+4,SY+8]].forEach(([x,y])=>put(x,y,KC));
+const WIRA_P={x:(SX+1.5)*T,y:(LAB.y0+4.3)*T},LAB_FRONT={x:(SX+1.5)*T,y:(LAB.y1+1.6)*T},GATE_P={x:(GATE.x+1.6)*T,y:(GATE.y+.8)*T};
+// kawah + kristal
+disc(CRX,CRY,12,8);put(CRX,CRY,KCR);for(let a=0;a<16;a++){const x=Math.round(CRX+Math.cos(a/16*6.283)*(6+(a%3))),y=Math.round(CRY+Math.sin(a/16*6.283)*(4+(a%3)));if(!(x==CRX&&y==CRY))put(x,y,3,HP[3])}
+// lingkaran batu + jamur raksasa
+disc(RNX,RNY,7,7);for(let a=0;a<6;a++)put(Math.round(RNX+Math.cos(a/6*6.283)*5),Math.round(RNY+Math.sin(a/6*6.283)*4),KRN);
+for(let n=0;n<70;n++){const[u,v]=[R(8,62),R(-48,34)],[x,y]=l2w(u,v),i=y*N+x;if(g[i]==2&&bm[i]==7&&!o[i]&&Math.hypot(x-RNX,y-RNY)>9)put(x,y,KGM)}
+// pohon raksasa
+disc(GTX,GTY,4,5);put(GTX,GTY,KGT);
+// bangkai kapal di pantai barat pulau seberang
+let WRX=0,WRY=0;{const[x0_,y0_]=l2w(-70,12);let bx_=-1,by_=-1,bd=1e9;for(let y=y0_-30;y<=y0_+30;y++)for(let x=I2X-110;x<I2X-20;x++){const i=y*N+x;if(g[i]==2&&g[i+1]==2&&g[i-N]==2&&g[i+N]==2&&Math.hypot(x-x0_,y-y0_)<bd&&bm[i]==5){bd=Math.hypot(x-x0_,y-y0_);bx_=x;by_=y}}WRX=bx_+4;WRY=by_;disc(WRX+1,WRY,5,5);disc(WRX-3,WRY+3,3,5);put(WRX,WRY,KWR);put(WRX+1,WRY,KWI)}
+// pos pantau (pantai utara pulau utama) & dermaga timur (peta laut)
+let POSX=0,POSY=0,DMX=0,DMY=0;{const px=C+12;let y=4;while(y<C&&!g[y*N+px])y++;POSX=px;POSY=y+4;disc(POSX,POSY,3,null);put(POSX,POSY,KR);
+ const ry=C-6;let x=C+100;while(x>C&&!g[ry*N+x])x--;DMX=x-2;DMY=ry;disc(DMX,DMY,2,null);put(DMX,DMY,KCT)}
+const O0=o.slice(),OH0=oh.slice(),FL0=fl.slice(),BM0=bm.slice();
+// peta & jejak
+const LMP={station:()=>({x:(SX+.5)*T,y:(SY+.5)*T}),wreck:()=>({x:(WRX+.5)*T,y:(WRY+1.4)*T}),crater:()=>({x:(CRX+.5)*T,y:(CRY+2.4)*T}),pos:()=>({x:(POSX+.5)*T,y:(POSY+1.6)*T}),dock:()=>({x:(DMX+.5)*T,y:(DMY+1.6)*T}),gate:()=>({x:GATE_P.x,y:GATE_P.y})};
+for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(ex[y*N+x])pm(x,y);
+
+// ---------- tokoh cerita di Pulau Seberang ----------
+const sv0=SF.voice;SF.voice=w=>sv0(typeof w=='string'?(w=='wira'?2:1):w);
+const CAST={wira:{n:'Dr. Wira',pal:{s:'#d8b090',sh:'#e8ecef',p:'#3a4a5a',h:'#c8c8c8'}},laras:{n:'Laras',pal:{s:'#e0b088',sh:'#d0702a',p:'#2a2a3a',h:'#1a1010'}}};
+function whoName(w){return typeof w=='number'?NPCS[w].n:CAST[w]?CAST[w].n:'penduduk'}
+dlgShow=function(){const[w,s]=DLG.lines[DLG.i],n=typeof w=='string'?CAST[w]:w<0?null:NPCS[w];DLG.n=0;DLG.txt=s.replace(/\bNak\b/g,PN||'Nak');$('dnm').textContent=n?n.n:PN||'Kamu';$('dch').innerHTML='';
+ const pc=$('dpc'),g_=pc.getContext('2d'),old=cx;g_.clearRect(0,0,48,56);g_.imageSmoothingEnabled=false;cx=g_;try{ch0(24,64,0,0,0,n?n.pal:ME,1.35,0,null)}finally{cx=old}
+ clearInterval(DLG.iv);const D=DLG;D.iv=setInterval(()=>{D.n+=2;$('dtt').textContent=D.txt.slice(0,D.n);if(D.n>=D.txt.length){clearInterval(D.iv);dlgDone()}},22);$('dtt').textContent=''};
+const wreckP=()=>({x:(WRX+.5)*T,y:(WRY+1.7)*T}),labIn={x:(SX+3.4)*T,y:(LAB.y0+4.5)*T};
+const FIG=[
+ {id:'laras',vis:()=>!!TF.land2||storyI>=10,pos:()=>storyI<=11?wreckP():storyI==12?GATE_P:labIn},
+ {id:'wira',vis:()=>true,pos:()=>WIRA_P}];
+FIG.forEach(f=>{f.x=()=>f.pos().x;f.y=()=>f.pos().y});
+const vilPush0=vilPush;vilPush=function(L){vilPush0(L);const c=STORY[storyI];FIG.forEach(f=>{if(!f.vis())return;const q=f.pos(),dx=p.x-q.x,dy=p.y-q.y,d=Math.abs(dx)>Math.abs(dy)?(dx<0?3:2):(dy<0?1:0),m=CAST[f.id];
+ L.push({y:q.y,f:()=>{ch0(q.x,q.y,d,t*2,0,m.pal,1,0,null);cx.textAlign='center';cx.font='bold 10px sans-serif';cx.fillStyle='#000';cx.fillText(m.n,q.x+1,q.y-47);cx.fillStyle='#ffe9a8';cx.fillText(m.n,q.x,q.y-48);
+  if(c&&c.who==f.id&&c.f()>=c.m){cx.font='bold 13px sans-serif';cx.fillStyle='#ffd24a';cx.fillText('📖',q.x,q.y-60+Math.sin(t*5)*2)}}})})};
+// ---------- data cerita: Bab 1 diberi nomor bab, Bab 2-4 ditambah ----------
+const CHN=['','Hujan Merah','Seberang Lautan','Gerbang Wanara','Lubang Bor'];
+STORY.forEach(c=>c.ch=1);
+STORY[5].txt=STORY[5].txt.replace('<br><br><b>BAB 1 TAMAT. Kisah berlanjut...</b>','<br><br><b>Hujan Merah belum selesai. Bab 2 menunggumu di seberang lautan.</b>');
+TALK[5][3]=[2,'Tapi kita tidak bisa berjalan ke Wanara. Stasiunnya berdiri di pulau seberang. Pak Tarno menyimpan petunjuknya.'];
+TALK[5][2]=[2,'Begitu kita siap, kita menyeberang. Kita selamatkan pulau ini.'];
+const cardCap=(n,t,s)=>({n,t,s});
+const S2=(o_)=>{o_.ch=o_.ch;STORY.push(o_)};
+S2({ch:2,n:'Mata di Utara',who:'auto',g:'Capai Pos Pantau di pantai utara (lewati Hutan Salju)',f:()=>TF.pos?1:0,m:1,pt:()=>LMP.pos(),r:{xp:60,fiber:4},ub:['batu'],
+ cap:cardCap('BAB 2','Seberang Lautan','Wabah ini berasal dari seberang lautan'),
+ brief:[[0,'Kamu sudah membuktikan diri, Nak. Tapi wabah ini tidak berhenti hanya karena kita bertahan.'],[2,'Dermaga lama Stasiun Wanara ada di tebing utara. Kalau cuaca cerah, dari sana tampak pulau tempat stasiunnya berdiri.'],[-1,'Jadi stasiunnya tidak ada di pulau ini?'],[2,'Bukan. Stasiun Wanara ada di pulau seberang. Pergilah ke Pos Pantau di pantai utara dan lihat sendiri.'],[0,'Hutan Salju sangat dingin. Buat Jaket Bulu dan ikuti penunjuk arah di kiri atas (G).']],
+ txt:'Dari Pos Pantau di tebing utara, kamu melihat menara radio Stasiun Wanara berkedip merah di pulau seberang. Pulau itu seperti terbagi beberapa musim, dan kabut merah menggantung di sisi utaranya.'});
+TALK.push([[-1,'(Dari ujung tebing, selat membentang. Jauh di seberang, sebuah menara radio berkedip merah.)'],[-1,'Itu Stasiun Wanara. Pulau di sekelilingnya tampak berbeda-beda: kuning, merah muda, hijau menyala.'],[-1,'Kabut merah menggantung di sisi utaranya. Itu pasti sumber hujan merah. Aku harus ke sana.']]);
+S2({ch:2,n:'Peta Laut',who:'auto',g:'Ambil Peta Laut di Dermaga Timur (pantai gurun)',f:()=>TF.peta?1:0,m:1,pt:()=>LMP.dock(),r:{xp:70,wood:10},ub:['rakit','runcing'],
+ brief:[[2,'Untuk menyeberang kita butuh rakit besar. Argantara menyimpan rancangannya di sebuah peti tua di dermaga timur.'],[2,'Dermaga itu ada di pantai Gurun Pasir, sebelah timur markasmu. Bawa air, di sana panas.']],
+ txt:'Di peti tua dermaga timur, kamu menemukan Peta Laut dan lembar rancangan rakit besar bercap Argantara. Rakit itu bisa dibuat di Workbench.'});
+TALK.push([[-1,'(Peti tua itu berisi gulungan Peta Laut dan lembar rancangan rakit besar bercap Argantara.)'],[-1,'Selat itu terlihat pendek di peta. Dengan rakit dari Workbench, aku bisa menyeberang.']]);
+S2({ch:2,n:'Rakit Penyeberangan',who:0,g:'Buat Rakit besar di Workbench',f:()=>inv.raft?1:0,m:1,r:{xp:90,iron:8,med:2},ub:['jebakan'],
+ txt:'Pak Tarno memeriksa rakitmu. "Kayu, serat, dan besi, persis seperti rancangan Argantara." Kamu siap menyeberang dari pantai timur, tetapi pastikan perbekalanmu cukup.'});
+TALK.push([[0,'Rakit sudah jadi. Kayu, serat, besi, persis seperti rancangan Argantara.'],[0,'Bawalah perban, makanan, dan senjata terbaikmu. Zombie di seberang lebih kuat dari yang di sini.'],[2,'Aku dan Bu Sari menjaga markas. Pulang kapan saja kamu butuh, rakitmu menunggu di pantai.'],[0,'Naiklah dari pantai timur: hadap laut, tekan E. Semoga selamat, Nak.']]);
+S2({ch:2,n:'Menyeberang',who:'auto',g:'Naik rakit dari pantai dan mendarat di Pulau Seberang',f:()=>TF.land2?1:0,m:1,pt:()=>LMP.dock(),r:{xp:150,skp:1},ub:['beruang'],
+ brief:[[1,'Satu hal lagi. Perjalanannya lama dan berbahaya. Selat itu menyimpan arus kuat.'],[1,'Kalau sudah siap, naik rakit dari pantai timur. Hadap laut, tekan E. Kami menunggumu di sini.']],
+ txt:'Kamu menyeberangi selat dengan rakit dan mendarat di Pulau Seberang, pulau dengan musim berbeda-beda. Di pantai barat, bangkai sebuah kapal besar tersangkut di karang.'});
+TALK.push([[-1,'(Kakimu menjejak pantai. Pulau ini seperti dilukis dengan empat musim sekaligus.)'],[-1,'Daun emas di barat, kelopak merah muda di selatan, cahaya hijau aneh di timur. Di utara, tanahnya memerah dan berkabut.'],[-1,'Dan di pantai itu, ada bangkai kapal besar. Mungkin ada yang selamat.']]);
+S2({ch:2,n:'Bangkai Kapal',who:'laras',g:'Temui penyintas di bangkai kapal',f:()=>TF.land2?1:0,m:1,pt:()=>LMP.wreck(),r:{xp:100,iron:10},ub:['baja','besi'],
+ txt:'Di bangkai kapal Argantara, kamu bertemu Laras, insinyur yang menyesali pekerjaannya. Gerbang Stasiun Wanara terkunci dan kartu aksesnya dipegang para penjaga yang sudah berubah menjadi zombie.'});
+TALK.push([[ 'laras','Berhenti! ...Kamu bukan salah satu dari mereka. Kamu manusia?'],[-1,'Aku dari kapal riset Kirana. Aku mencari Dr. Wira.'],['laras','Dr. Wira masih hidup, terkurung di laboratorium Stasiun Wanara. Namaku Laras, insinyur Argantara.'],['laras','Aku ikut membangun bor itu. Mereka mengabaikan peringatan, dan aku menyesalinya setiap hari.'],['laras','Gerbang stasiun dikunci sistem. Kartu aksesnya ada pada para penjaga yang sudah berubah.'],['laras','Kalahkan dua belas zombie di pulau ini. Kartu mereka akan kukumpulkan. Temui aku lagi di sini.']]);
+S2({ch:3,n:'Kartu Akses',who:'laras',g:'Kalahkan 12 zombie di Pulau Seberang',f:()=>Math.min(12,TF.k2||0),m:12,r:{xp:140,pass:1,iron:15},end:()=>openGate(),
+ cap:cardCap('BAB 3','Gerbang Wanara','Rahasia di balik pagar kawat'),
+ brief:[['laras','Hati-hati. Zombie di pulau ini lebih kuat, apalagi di Padang Lumut Merah dan sekitar stasiun.'],['laras','Bawa perban. Kalau terdesak, mundur ke pantai dan bangun menara jaga.']],
+ txt:'Laras mengumpulkan kartu akses dari para penjaga zombie dan memprogram ulang gerbang. Gerbang Stasiun Wanara kini terbuka.'});
+TALK.push([['laras','Kamu kembali! Dan kartu-kartu penjaga itu... bagus sekali.'],['laras','Kuprogram ulang sistemnya. Selesai. Gerbang Wanara terbuka sekarang.'],['laras','Laboratorium Dr. Wira ada di tengah stasiun. Aku menunggu di gerbang.'],[-1,'Terima kasih, Laras.']]);
+S2({ch:3,n:'Masuk Stasiun',who:'auto',g:'Masuki gerbang Stasiun Wanara',f:()=>TF.stasiun?1:0,m:1,pt:()=>LMP.station(),r:{xp:100},
+ txt:'Kamu melewati gerbang Stasiun Wanara. Radio-radio tua masih mengulang peringatan terakhir. Laboratorium Dr. Wira ada di tengah kompleks.'});
+TALK.push([['laras','Kita di dalam. Dengar? Radio-radio itu masih mengulang peringatan terakhir.'],[-1,'Siapa yang masih menyalakannya?'],['laras','Tidak ada. Listriknya dari generator cadangan. Laboratorium ada di utara terminal. Dr. Wira pasti di sana.']]);
+S2({ch:3,n:'Dr. Wira',who:'wira',g:'Temui Dr. Wira di laboratorium',f:()=>TF.stasiun?1:0,m:1,pt:()=>WIRA_P,r:{xp:150,skp:1},ub:['penawar'],
+ txt:'Dr. Wira selamat. Ia menjelaskan bahwa sumber wabah adalah Inang Lumut di Lubang Bor. Penawarnya dibuat dari tiga bahan musim: Spora Cahaya, Kelopak Semi, dan Daun Emas.'});
+TALK.push([['wira','Kamu... dari Kirana? Syukurlah. Kupikir semua orang di kapal itu sudah tiada.'],[-1,'Dr. Wira! Kami menemukan buku harianmu. Kamu menulis soal penawar.'],['wira','Benar. Lumut Merah adalah jamur purba yang bangkit saat Argantara mengebor terlalu dalam. Sumbernya Inang Lumut di Lubang Bor, di utara.'],['wira','Penawar kubuat dari tiga bahan musim: Spora Cahaya dari Rawa Jamur, Kelopak Semi dari Padang Semi, dan Daun Emas dari Hutan Gugur.'],['wira','Kumpulkan masing-masing empat. Kakiku terluka dan aku tidak bisa keluar. Racik di Workbench di sini.']]);
+S2({ch:3,n:'Tiga Musim',who:'wira',g:'Kumpulkan 4 Spora Cahaya, 4 Kelopak Semi, 4 Daun Emas',f:()=>Math.min(4,st.spore)+Math.min(4,st.petal)+Math.min(4,st.leafg),m:12,
+ pt:()=>st.spore<4?{x:(RNX+.5)*T,y:(RNY+1)*T}:st.petal<4?(()=>{const[x,y]=l2w(2,62);return{x:x*T,y:y*T}})():(()=>{const[x,y]=l2w(-30,-22);return{x:x*T,y:y*T}})(),r:{xp:200,skp:1,med:2},
+ txt:'Kamu mengumpulkan bahan dari tiga musim Pulau Seberang: spora jamur bercahaya, kelopak bunga musim semi, dan daun emas musim gugur.'});
+TALK.push([['wira','Tiga musim dalam satu pulau. Argantara menyebutnya anomali iklim. Aku menyebutnya keajaiban yang mereka rusak.'],['wira','Resepnya ada di menu Craft (C). Racik di Workbench, di sebelahku.']]);
+S2({ch:3,n:'Racik Penawar',who:'wira',g:'Racik 1 Penawar Lumut di Workbench laboratorium',f:()=>ss.cureL||0,m:1,pt:()=>({x:(LAB.x0+3.5)*T,y:(LAB.y0+2.6)*T}),r:{xp:250,skp:1,med:3},
+ txt:'Penawar Lumut berhasil diracik. Dr. Wira mengatakan penawar saja tidak cukup: Inang Lumut di Lubang Bor harus dibakar sampai habis.'});
+TALK.push([['wira','Berhasil! Cairan ini melarutkan Lumut Merah dari tubuh korban. Sudah kucoba pada tikus lab: sembuh.'],[-1,'Jadi tinggal sumbernya.'],['wira','Ya. Penawar saja tidak cukup. Inang Lumut harus dibakar.'],['wira','Lumut Merah takut panas. Kristal Merah di utara menyimpan panas bumi. Ambil intinya.']]);
+S2({ch:4,n:'Inti Merah',who:'wira',g:'Kumpulkan 6 Inti Merah dari Kristal Merah / zombie Lumut',f:()=>Math.min(6,st.ember),m:6,pt:()=>({x:(CRX+.5)*T,y:(CRY+9)*T}),r:{xp:300,skp:2,ember:6},ub:['bara'],
+ cap:cardCap('BAB 4','Lubang Bor','Sumber hujan merah'),
+ brief:[['wira','Pergilah ke Padang Lumut Merah di utara. Pecahkan Kristal Merah di sana. Itu memancarkan panas.'],['wira','Zombie Lumut juga membawa inti panas, tapi jumlah mereka banyak. Berhati-hatilah.']],
+ txt:'Kamu mengumpulkan Inti Merah, bahan untuk menempa Pedang Bara. Senjata ini akan melemahkan Inang Lumut.'});
+TALK.push([['wira','Inti Merah! Hangat sekali. Ini cukup.'],['wira','Tempa Pedang Bara di Workbench, dari pedang besimu. Resepnya sudah terbuka di menu Craft.'],['wira','Menara Api juga ampuh melawan Lumut. Api membuat Inang melemah.']]);
+S2({ch:4,n:'Menuju Lubang Bor',who:'auto',g:'Capai Lubang Bor di utara pulau',f:()=>TF.crater?1:0,m:1,pt:()=>LMP.crater(),r:{xp:120},
+ txt:'Kamu tiba di tepi Lubang Bor. Uap panas naik berdenyut dari dasar lubang, tempat Inang Lumut tumbuh.'});
+TALK.push([[-1,'(Tanah merah bergetar. Dari lubang raksasa itu, uap panas naik berdenyut seperti napas.)'],[-1,'Di dasar lubang, gumpalan lumut merah sebesar rumah bergerak pelan. Itu Inang Lumut.'],[-1,'Kalau aku membakarnya, hujan merah berhenti. Siapkan senjata, tinggal selangkah lagi.']]);
+S2({ch:4,n:'Inang Lumut',who:'auto',g:'Kalahkan Inang Lumut di Lubang Bor',f:()=>TF.boss?1:0,m:1,pt:()=>LMP.crater(),r:{xp:600,skp:3,ember:10,iron:30},
+ txt:'Inang Lumut meledak menjadi abu merah. Awan merah di langit mulai pecah.'});
+TALK.push([[-1,'(Inang Lumut meledak menjadi abu merah. Awan merah di langit mulai pecah.)'],[-1,'Selesai... atau belum? Aku harus kembali ke Dr. Wira.']]);
+S2({ch:4,n:'Hujan Terakhir',who:'wira',g:'Kembali ke Dr. Wira di laboratorium',f:()=>TF.boss?1:0,m:1,pt:()=>WIRA_P,r:{xp:500,skp:3,cureL:3},end:()=>setTimeout(()=>cine('finale',()=>{}),900),
+ txt:'Hujan merah berhenti. Dr. Wira dan Laras akan menyebarkan penawar ke seluruh pulau, dan rekaman bor Argantara akan diserahkan kepada pihak berwenang.'});
+TALK.push([['wira','Aku melihat langit dari jendela lab. Merah itu memudar.'],[-1,'Inang Lumut sudah padam, Dr. Wira.'],['wira','Terima kasih. Penawarnya akan kubawa dan kusebarkan ke seluruh pulau.'],['laras','Aku akan membuka rekaman bor Argantara dan menyerahkannya ke pihak berwenang. Mereka harus bertanggung jawab.'],['wira','Pulanglah ke Pak Tarno dan yang lain. Pulau Rimba akan sembuh.']]);
+STORY.forEach((c,j)=>{if(!c.pt)c.pt=null});
+const STORY_CROSS=9;
+// ---------- mesin cerita ----------
+storyOk=function(){const c=STORY[storyI];if(!c)return;give(c.r);if(typeof c.who=='number')addRep(c.who,5);const last=!STORY[storyI+1]||STORY[storyI+1].ch!=c.ch;storyI++;BRT=0;panel(null);
+ (c.ub||[]).forEach(id=>{if(BP[id]&&!bpU[id]){bpU[id]=1;setTimeout(()=>msg('📘 Blueprint terbuka: '+BP[id].n+'!\nCek menu Craft (C) / Bangun (B)',4200),2000)}});
+ msg((last?'🏁 BAB '+c.ch+' TAMAT: '+CHN[c.ch]+'\n':'📖 Misi cerita selesai: '+c.n+'\n')+'Hadiah: '+rewTxt(c.r),5200);if(c.end)c.end()};
+let BRT=0,BOSS=null,BIOL=-1;
+function openGate(){const i=GATE.y*N+GATE.x;o[i]=0;oh[i]=0;pm(GATE.x,GATE.y);burst((GATE.x+.5)*T,(GATE.y+.5)*T,['#c8a02a','#8a909a','#fff'],24,110)}
+function bpSync(){STORY.forEach((c,j)=>{if(j<storyI)(c.ub||[]).forEach(id=>{if(BP[id]&&!bpU[id])bpU[id]=1})});if(storyI>=12&&o[GATE.y*N+GATE.x]==KG)openGate()}
+function visit(){const px=p.x/T,py=p.y/T;
+ if(storyI>=6&&!TF.pos&&Math.hypot(px-(POSX+.5),py-(POSY+1.6))<3.4)TF.pos=1;
+ if(!TF.land2&&!p.raft&&onI2(p.x,p.y)&&g[Math.floor((p.y-6)/T)*N+Math.floor(p.x/T)])TF.land2=1;
+ if(storyI>=12&&!TF.stasiun&&px>SRC.x0+1&&px<SRC.x1&&py>SRC.y0+1&&py<SRC.y1)TF.stasiun=1;
+ if(storyI>=17&&!TF.crater&&Math.hypot(px-CRX,py-CRY)<10)TF.crater=1}
+function spawnBoss(){const n=en.length;spawn('b');if(en.length==n)return;const e=en[en.length-1],bx_=(CRX+.5)*T,by_=(CRY+3.2)*T;
+ Object.assign(e,{kind:'B',boss:1,x:bx_,y:by_,wx:bx_,wy:by_,hp:1300,mhp:1300,sc:2.3,sp:54,dm:30,wd:30,summ:8,pal:{s:'#b02020',sh:'#4a0a0a',p:'#1a0606',h:0}});BOSS=e;SHK=Math.max(SHK,.9);msg('🔴 INANG LUMUT bangkit dari Lubang Bor!\nApi membuatnya lemah: serang dengan Pedang Bara atau bangun Menara Api.',5600)}
+function bossTick(dt){if(storyI==18&&!TF.boss&&(!BOSS||!en.includes(BOSS))&&Math.hypot(p.x-(CRX+.5)*T,p.y-(CRY+3)*T)<460){BOSS=null;spawnBoss()}
+ if(BOSS&&en.includes(BOSS)){const e=BOSS;if(e.burn>0)e.hp-=12*dt;e.summ-=dt;if(e.summ<=0&&en.length<16){e.summ=13;for(let k=0;k<2;k++){const n=en.length;spawn('w');if(en.length>n){const z=en[en.length-1];const K=EK.l;Object.assign(z,K,{kind:'l',hp:K.hp,mhp:K.hp,x:e.x+R(-60,60),y:e.y+R(30,70)})}}fx(e.x,e.y-30,'#ff4a2a',10);SHK=Math.max(SHK,.35)}}}
+function bossDead(e){BOSS=null;burst(e.x,e.y-30,['#ff4a2a','#ffb090','#4a1410','#fff'],70,200);SHK=Math.max(SHK,1.2);gainXp(300);msg('🔥 INANG LUMUT TUMBANG!\nAwan merah di langit mulai pecah.',5200);for(let k=0;k<5;k++)setTimeout(()=>burst(e.x+R(-40,40),e.y-R(10,60),['#ff4a2a','#ffb090','#fff'],30,160),k*350)}
+function storyTick(dt){if(DLG||IN||sleeping||p.raft||build)return;visit();bossTick(dt);const c=STORY[storyI];if(!c||$('pan').dataset.m)return;
+ if(BRT<1.6){BRT+=dt;return}
+ if(c.brief&&!TF['br'+storyI]){TF['br'+storyI]=1;const go=()=>say(c.brief);if(c.cap)cine('card',go,c.cap);else go();return}
+ if(c.who=='auto'&&c.f()>=c.m)say(TALK[storyI],{end:storyOk})}
+let bpT=0;
+const upd11=update;update=function(dt){upd11(dt);if(!started||p.dead)return;storyTick(dt);bpT-=dt;if(bpT<=0){bpT=2;bpSync()}};
+// ---------- interaksi: tokoh cerita & landmark ----------
+const LOGS=[
+ ['(Terminal menyala. Rekaman suara teknisi: "Bor sudah menembus lapisan jamur. Suhu naik. Manajemen minta lanjut.")'],
+ ['(Catatan terakhir: "Hujan merah turun malam ini. Jangan minum air hujan. Aku ulangi, jangan minum air hujan...")']];
+function lmAct(l){const k=l.k;
+ if(k==KT){if(storyI<12){say([[-1,'(Layar terminal menampilkan: AKSES DITOLAK.)']]);return}const n=(TF.term||0);TF.term=n+1;if(!n){gainXp(30);tx_(p.x,p.y-44,'+30 XP','#ffd24a')}say(LOGS[n%2].map(s=>[-1,s]));return}
+ if(k==KRN){if(!TF.rune){TF.rune=1;gainXp(40);tx_(p.x,p.y-44,'+40 XP','#ffd24a')}say([[-1,'(Batu itu berdenyut pelan, cahaya biru mengalir di ukirannya. Tidak ada ukiran buatan manusia.)'],[-1,'Seperti pulau ini sudah ada sebelum Argantara datang.']]);return}
+ if(k==KGT){if(!TF.gtree){TF.gtree=1;add('leafg',2);gainXp(40);tx_(p.x,p.y-44,'+2 daun emas','#fc8')}say([[-1,'(Di rongga pohon raksasa itu terselip catatan Dr. Wira: "Daun musim gugur Wanara menolak jamur merah. Mungkin kunci penawar.")']]);return}
+ if(k==KWR){if(!TF.wreckI){TF.wreckI=1;add('med',1);gainXp(20);tx_(p.x,p.y-44,'+1 perban','#fc8')}say([[-1,'(Papan nama di lambung kapal: MV ARGANTARA-3. Kotak P3K masih utuh di dalamnya.)']]);return}
+ if(k==KCT){if(storyI==7){TF.peta=1;return}say([[-1,'(Peti tua bercap Argantara. Isinya hanya paku berkarat.)']]);return}
+ if(k==KG){say([[-1,'(Gerbang Stasiun Wanara terkunci. Panel menyala: AKSES DITOLAK.)']])}}
+function nearLM(){const a=Math.floor(p.x/T),b=Math.floor((p.y-6)/T);let best=null,bd=1e9;for(let y=b-2;y<=b+2;y++)for(let x=a-2;x<=a+2;x++){if(x<0||y<0||x>=N||y>=N)continue;const k=o[y*N+x];if(k==KT||k==KRN||k==KGT||k==KWR||k==KCT||k==KG){const d=Math.hypot((x+.5)*T-p.x,(y+.5)*T-(p.y-6));if(d<bd&&d<78){bd=d;best={k,x,y}}}}return best}
+function figTalk(f){const c=STORY[storyI];if(c&&c.who==f.id&&c.f()>=c.m){say(TALK[storyI],{end:storyOk});return}
+ const gg=c?c.g.toLowerCase():'',pr=c?Math.min(c.m,c.f())+'/'+c.m:'';
+ if(f.id=='laras')say(storyI>=13?[['laras','Aku menjaga gerbang dan memeriksa rekaman bor. Dr. Wira butuh bantuanmu.']]:storyI<=11?[['laras','Tujuanmu: '+gg+' ('+pr+'). Temui aku lagi kalau sudah selesai.'],['laras','Zombie di pulau ini lebih kuat. Jangan ceroboh.']]:[['laras','Gerbang sudah terbuka. Masuklah, aku menyusul.']]);
+ else say([['wira',c&&c.ch>=3?'Tujuanmu: '+gg+' ('+pr+').':'Gerbang itu terkunci. Mintalah bantuan Laras dulu.'],['wira','Hati-hati. Lumut Merah takut panas.']])}
+const it11=interact;interact=function(){
+ if(started&&!p.dead&&!sleeping&&!DLG&&!IN&&!build&&!DEMO){
+  if(inv.raft&&!p.raft&&facingWater()&&!NPCS.some(n=>n.st!='in'&&Math.hypot(n.x-p.x,n.y-p.y)<60)){
+   if(storyI<STORY_CROSS){msg('🛶 Rakit belum boleh berangkat.\nSelesaikan misi cerita lebih dulu (J = Jurnal).',3600);return}
+   if(storyI==STORY_CROSS&&!TF.cinD&&!CINBUSY){CINBUSY=1;cine('depart',()=>{CINBUSY=0;TF.cinD=1;interact()});return}}
+  const f=FIG.find(q=>q.vis()&&Math.hypot(q.x()-p.x,q.y()-p.y)<58);if(f){figTalk(f);return}
+  const l=nearLM();if(l){lmAct(l);return}}
+ it11()};
+let CINBUSY=0;
+// ---------- panen khusus bioma musim ----------
+const ht11=hitTile;hitTile=function(i,pw){const k=o[i],b=bm[i];ht11(i,pw);if(!k||o[i]!=0||(k>5&&k!=16)||b<5)return;const X=(i%N)*T+16,Y=Math.floor(i/N)*T;
+ if(b==5&&k==1&&Math.random()<.8){const n=RI(1,2);add('leafg',n);tx_(X,Y-12,'+'+n+' daun emas','#f0b04a')}
+ else if(b==6&&k==1&&Math.random()<.8){const n=RI(1,2);add('petal',n);tx_(X,Y-12,'+'+n+' kelopak semi','#ffb0d0')}
+ else if(b==7&&(k==4||(k==1&&Math.random()<.45))){const n=RI(1,2);add('spore',n);tx_(X,Y-12,'+'+n+' spora cahaya','#8ff0d8')}
+ else if(b==8&&k==3){const n=RI(1,2);add('ember',n);burst(X,Y+14,['#ff4a2a','#ffb090','#fff'],12,90);tx_(X,Y-12,'+'+n+' inti merah','#ff8a6a')}};
+
+// ---------- sinematik panjang (mesin adegan) ----------
+const CINES={};
+function cine(name,done,arg){const sc=typeof CINES[name]=='function'?CINES[name](arg):CINES[name];for(const k in keys)keys[k]=0;panel(null);IN={i:0,s:0,done,cin:sc};$('intro').style.display='block';document.body.classList.add('cine');introLoop()}
+const il0=introLoop;introLoop=function(){if(IN&&IN.cin)cinLoop();else il0()};
+const in0=introNext;introNext=function(){if(IN&&IN.cin)cinNext();else in0()};$('intro').onclick=()=>introNext();
+const CINSP=34;
+function cinLoop(){if(!IN||!IN.cin)return;IN.s+=1/60;const sc=IN.cin[IN.i],c=$('icv'),g_=c.getContext('2d'),s=IN.s,w=320,h=180,F=(col,x,y,a,b)=>{g_.fillStyle=col;g_.fillRect(x|0,y|0,a,b)};c.width=w;c.height=h;g_.imageSmoothingEnabled=false;
+ sc.f(g_,s,F,w,h);const sh_=g_.createLinearGradient(0,110,0,h);sh_.addColorStop(0,'#0000');sh_.addColorStop(1,'#000c');g_.fillStyle=sh_;g_.fillRect(0,110,w,70);
+ const fi=Math.min(1,s/.8),fo=Math.min(1,Math.max(0,(sc.d-s)/.8));g_.fillStyle='rgba(0,0,0,'+(1-Math.min(fi,fo))+')';g_.fillRect(0,0,w,h);
+ $('itx').textContent=(sc.t||'').slice(0,Math.floor(s*CINSP));if(s>=sc.d){if(IN.i<IN.cin.length-1){IN.i++;IN.s=0}else{introEnd();return}}requestAnimationFrame(introLoop)}
+function cinNext(){const sc=IN.cin[IN.i];if(IN.s*CINSP<(sc.t||'').length){IN.s=Math.max(IN.s,(sc.t||'').length/CINSP+.05);return}if(IN.i<IN.cin.length-1){IN.i++;IN.s=0}else introEnd()}
+const gr_=(g_,c1,c2,y1)=>{const q=g_.createLinearGradient(0,0,0,y1);q.addColorStop(0,c1);q.addColorStop(1,c2);g_.fillStyle=q;g_.fillRect(0,0,320,y1)};
+const sea_=(g_,F,s,y0,cs,amp=2)=>{F(cs[0],0,y0,320,180-y0);for(let y=0;y<8;y++)for(let x=-1;x<12;x++)F(cs[1],x*32+Math.sin(s*2+y)*10+(y%2)*16,y0+4+y*10+Math.sin(s*3+x)*amp*.5,16,2)};
+const man_=(g_,x,y,d,ph,mvv,pal,sc=1)=>{const o_=cx;cx=g_;try{ch0(x,y,d,ph,mvv,pal,sc,0,null)}finally{cx=o_}};
+const raft_=(g_,F,x,y,s,tilt=0)=>{g_.save();g_.translate(x,y+Math.sin(s*2.2)*1.5);g_.rotate(tilt);for(let k=-3;k<=3;k++){F(k%2?'#8f5f2e':'#a8743a',k*8-4,-6,8,14);F('#5a3a18',k*8-4,-6,1,14)}F('#d8c58a',-28,-2,56,2);F('#3a2410',-28,-7,56,1);g_.restore()};
+const isl_=(g_,F,x,y,w,col,tw)=>{g_.fillStyle=col;g_.beginPath();g_.moveTo(x-w,y);g_.lineTo(x-w*.6,y-14);g_.lineTo(x-w*.2,y-8);g_.lineTo(x+w*.2,y-18);g_.lineTo(x+w*.7,y-9);g_.lineTo(x+w,y);g_.fill();if(tw){F('#222',x+w*.3,y-46,2,30);F(Math.sin(performance.now()/300)>0?'#ff4a3a':'#5a1410',x+w*.3-1,y-48,4,4)}};
+const stars_=(g_,F,n,a=1)=>{for(let k=0;k<n;k++)F('rgba(255,255,255,'+(.4+.5*Math.abs(Math.sin(k+performance.now()/900)))*a+')',hs(k,5)*320,hs(k,6)*90,1,1)};
+const rain_=(g_,F,s,col,n=90)=>{for(let k=0;k<n;k++)F(col,(hs(k,1)*320+s*40)%320,(hs(k,2)*180+s*260)%180,1,6)};
+const gulls_=(g_,s)=>{g_.strokeStyle='#fff';g_.lineWidth=1;for(let k=0;k<4;k++){const x=(s*14+k*70)%360-20,y=24+k*9+Math.sin(s*3+k)*3,f=Math.sin(s*10+k)*3;g_.beginPath();g_.moveTo(x-5,y+f);g_.lineTo(x,y);g_.lineTo(x+5,y+f);g_.stroke()}};
+const T_=(d,t,f)=>({d,t,f});
+CINES.depart=[
+ T_(10,'Fajar di pantai timur. Rakit besar sudah siap. Pak Tarno, Bu Sari, dan Dimas melepasmu dengan wajah cemas. Perjalanan ini tidak boleh gagal.',(g_,s,F)=>{gr_(g_,'#f0a45a','#7a5a8a',110);g_.fillStyle='#ffe08a';g_.beginPath();g_.arc(250,92-s*1.5,16,0,7);g_.fill();sea_(g_,F,s,104,['#2c5a80','#4a86b0']);F('#e0c27a',0,128,190,52);F('#cdb068',0,150,190,30);raft_(g_,F,208,138,s);gulls_(g_,s);
+  man_(g_,40,158,3,s*2,0,NPCS[0].pal);man_(g_,66,160,3,s*2,0,NPCS[1].pal);man_(g_,92,158,3,s*2,0,NPCS[2].pal);const px=Math.min(200,110+s*10);man_(g_,px,160,3,s*7,px<200?1:0,ME)}),
+ T_(11,'Peta Laut terbentang di tanganmu. Dua pulau, dipisahkan selat sempit. Di seberang, di sisi timur laut, berdiri Stasiun Wanara, sumber hujan merah.',(g_,s,F)=>{F('#2a1a10',0,0,320,180);F('#d8c28a',50,20,220,130);F('#b09a64',50,20,220,4);F('#b09a64',50,146,220,4);g_.fillStyle='#7a9a5a';g_.beginPath();g_.ellipse(110,90,40,32,0,0,7);g_.fill();g_.fillStyle='#c08a3a';g_.beginPath();g_.ellipse(215,80,34,44,.4,0,7);g_.fill();g_.strokeStyle='#8a2a1a';g_.setLineDash([4,4]);g_.lineDashOffset=-s*10;g_.lineWidth=2;g_.beginPath();g_.moveTo(145,92);g_.quadraticCurveTo(170,60,190,76);g_.stroke();g_.setLineDash([]);F('#222',212,50,2,16);F(Math.sin(s*5)>0?'#ff4a3a':'#5a1410',211,48,4,4);g_.fillStyle='#3a2a1a';g_.font='bold 9px Georgia';g_.fillText('P. RIMBA',84,94);g_.fillText('WANARA',194,110);F('#2fa04a',142,88,6,6)}),
+ T_(9,'Rakit mendorong lepas dari pantai. Di belakangmu, Pulau Rimba perlahan mengecil. Kamu tidak menoleh lagi.',(g_,s,F)=>{gr_(g_,'#f4b46a','#8a6a9a',110);g_.fillStyle='#ffe08a';g_.beginPath();g_.arc(250,86,16,0,7);g_.fill();sea_(g_,F,s,104,['#2c5a80','#4a86b0']);F('#e0c27a',-s*8,126,150,54);raft_(g_,F,150+s*3,128,s);man_(g_,150+s*3,128,3,s*3,1,ME);man_(g_,24-s*8,150,3,0,0,NPCS[0].pal)}),
+ T_(9,'Selat ini menyimpan arus kuat. Kamu harus terus mendayung dan tidak boleh lengah. Jauh di depan, kabut tipis mulai turun.',(g_,s,F)=>{gr_(g_,'#7ec8e8','#d8f0d0',110);sea_(g_,F,s,100,['#2a6a9a','#5aa0d0'],5);gulls_(g_,s);isl_(g_,F,270,100,50,'#5a6a7a');raft_(g_,F,130,118,s,Math.sin(s*1.5)*.05);man_(g_,130,116,3,s*4,1,ME)}),
+ T_(11,'Kabut tebal turun. Di ujung langit, cahaya merah berdenyut. Radio tua di rakit berdesis: "Wanara... jangan... minum air hujan..."',(g_,s,F)=>{gr_(g_,'#9aa8b0','#6a7078',110);sea_(g_,F,s,100,['#3a4a58','#5a6a78'],4);isl_(g_,F,260,100,46,'#3a424a',1);g_.fillStyle='rgba(220,40,30,'+(.15+.1*Math.sin(s*3))+')';g_.beginPath();g_.arc(262,70,60,0,7);g_.fill();raft_(g_,F,120,120,s,Math.sin(s*1.5)*.06);man_(g_,120,118,3,0,0,ME);g_.fillStyle='rgba(200,208,214,'+Math.min(.5,s*.06)+')';g_.fillRect(0,40,320,110)}),
+ T_(10,'Hujan merah turun. Kamu menutup mulut dan hidungmu dengan kain. Jangan sampai setetes pun tertelan. Ombak mengangkat rakit seperti mainan.',(g_,s,F)=>{gr_(g_,'#3a0a10','#a0302a',110);sea_(g_,F,s,100,['#4a0a10','#7a1c20'],8);rain_(g_,F,s,'#ff5a50');if(Math.sin(s*1.3)>.97)F('#ffd0d0',0,0,320,180);raft_(g_,F,150,120,s,Math.sin(s*3)*.18);man_(g_,150,116,3,0,0,ME)}),
+ T_(12,'Malam tiba. Pulau Seberang muncul dari kegelapan: menara radio berkedip merah, hutan yang bercahaya hijau, dan di utara, sebuah kawah yang berdenyut merah.',(g_,s,F)=>{gr_(g_,'#050a18','#1a2a40',110);stars_(g_,F,50);sea_(g_,F,s,104,['#0a1a2c','#1c3a58'],2);isl_(g_,F,240,104,80,'#10161e',1);for(let k=0;k<14;k++)F('rgba(60,255,200,'+(.4+.4*Math.sin(s*3+k))+')',180+hs(k,3)*50,96+hs(k,4)*6,2,2);g_.fillStyle='rgba(255,60,40,'+(.3+.2*Math.sin(s*2))+')';g_.beginPath();g_.arc(262,62,22,0,7);g_.fill();raft_(g_,F,90,126,s);man_(g_,90,124,3,0,0,ME)}),
+ T_(10,'Rakitmu menabrak pasir. Di pantai, bangkai kapal besar tersangkut di karang, dan sebuah lentera kecil bergerak di dekatnya. Seseorang masih hidup di pulau ini.',(g_,s,F)=>{gr_(g_,'#0a1224','#243650',110);stars_(g_,F,40);sea_(g_,F,s,100,['#0c2038','#1e4260']);F('#6a5a3c',140,126,180,54);F('#4a3e2a',140,150,180,30);g_.fillStyle='#1a1410';g_.beginPath();g_.moveTo(190,128);g_.lineTo(200,100);g_.lineTo(290,96);g_.lineTo(300,128);g_.fill();F('#2a1c10',240,70,3,30);const lx=252+Math.sin(s)*16;g_.fillStyle='rgba(255,210,120,.35)';g_.beginPath();g_.arc(lx,138,18,0,7);g_.fill();F('#ffd27a',lx-1,136,3,3);raft_(g_,F,80+Math.min(40,s*6),128,s);man_(g_,100+Math.min(40,s*6),126,3,s*4,s<6?1:0,ME)}),
+ T_(13,'Misimu di sini: temukan Dr. Wira, racik penawar dari tiga musim pulau ini, lalu bakar Inang Lumut di Lubang Bor. Seluruh Pulau Rimba menunggumu.',(g_,s,F)=>{gr_(g_,'#050810','#101828',180);stars_(g_,F,60);g_.fillStyle='rgba(255,60,40,'+(.2+.1*Math.sin(s*2))+')';g_.beginPath();g_.arc(160,100,60+s*3,0,7);g_.fill();g_.fillStyle='#ffe9a8';g_.font='bold 20px Georgia';g_.textAlign='center';g_.fillText('PULAU WANARA',160,92);g_.font='11px Georgia';g_.fillStyle='#fff';g_.fillText('Bab 2 · Seberang Lautan',160,112);g_.textAlign='left'})];
+CINES.card=c=>[T_(5.5,'',(g_,s,F)=>{gr_(g_,'#06080f','#1a2236',180);stars_(g_,F,50);g_.textAlign='center';g_.fillStyle='#ffd27a';g_.font='bold 12px Georgia';g_.fillText(c.n,160,72);g_.fillStyle='#fff';g_.font='bold 24px Georgia';g_.fillText(c.t,160,100);g_.fillStyle='#b8c4d8';g_.font='italic 10px Georgia';g_.fillText(c.s,160,120);g_.textAlign='left'})];
+CINES.finale=[
+ T_(10,'Dr. Wira menyebarkan penawar ke seluruh pulau. Satu per satu, orang yang terinfeksi sadar, bingung, lalu menangis lega.',(g_,s,F)=>{gr_(g_,'#c8e0f0','#f4e8c0',110);sea_(g_,F,s,104,['#2c6a9a','#5aa8d8']);F('#6aa84a',0,120,320,60);for(let k=0;k<6;k++)man_(g_,50+k*42,150+(k%2)*4,k%2?2:3,s*2,0,k<3?NPCS[k].pal:CAST[k%2?'wira':'laras'].pal)}),
+ T_(10,'Di atas Lubang Bor, awan merah pecah. Untuk pertama kalinya setelah dua bulan, langit pulau itu biru kembali.',(g_,s,F)=>{const k=Math.min(1,s/8);gr_(g_,'rgb('+Math.round(160-100*k)+','+Math.round(40+120*k)+','+Math.round(40+190*k)+')','rgb('+Math.round(200+30*k)+','+Math.round(80+130*k)+','+Math.round(60+130*k)+')',110);sea_(g_,F,s,104,['#2c6a9a','#5aa8d8']);isl_(g_,F,160,104,90,'#304a3a',1);if(k<1)rain_(g_,F,s,'rgba(255,90,80,'+(1-k)+')',60)}),
+ T_(11,'Rakit pulang membawa penawar. Pak Tarno, Bu Sari, dan Dimas menunggu di pantai. Pulau Rimba akan sembuh, dan kamu adalah alasannya.',(g_,s,F)=>{gr_(g_,'#f0a45a','#f8d8a0',110);g_.fillStyle='#ffe08a';g_.beginPath();g_.arc(80,84-s*2,16,0,7);g_.fill();sea_(g_,F,s,104,['#2c6a9a','#5aa8d8']);F('#e0c27a',180,128,140,52);raft_(g_,F,Math.min(170,40+s*14),126,s);man_(g_,Math.min(170,40+s*14),124,3,0,0,ME);for(let k=0;k<3;k++)man_(g_,200+k*28,152,2,s*2,0,NPCS[k].pal)}),
+ T_(11,'Tetapi di cakrawala, sebuah kapal besar berbendera Argantara mendekat pelan. Mereka datang untuk menghapus bukti. Kisahmu belum selesai.',(g_,s,F)=>{gr_(g_,'#1a2a4a','#e08a5a',110);sea_(g_,F,s,104,['#1c3a58','#2c5a80']);const x=330-s*14;F('#10141c',x-40,84,80,20);F('#10141c',x-20,72,30,14);F('#b02020',x-14,76,10,3);F('#222',x+10,60,2,16);F('#e8e0c0',100,128,120,52)}),
+ T_(10,'TAMAT · Bab 4 selesai. Terima kasih sudah bermain. Pulau Rimba dan Pulau Wanara masih bisa kamu jelajahi.',(g_,s,F)=>{gr_(g_,'#06080f','#1a2236',180);stars_(g_,F,70);g_.textAlign='center';g_.fillStyle='#ffd27a';g_.font='bold 26px Georgia';g_.fillText('RIMBA BERTAHAN',160,86);g_.fillStyle='#fff';g_.font='11px Georgia';g_.fillText('Bersambung...',160,110);g_.textAlign='left'})];
+
+// ---------- bioma musim: efek, musuh, partikel ----------
+Object.assign(EK,{a:{hp:56,sp:48,dm:9,sc:1.05,wd:3,pal:{s:'#c89a5a',sh:'#9a4a1a',p:'#4a2a14',h:'#f0b04a'}},e:{hp:36,sp:52,dm:6,sc:.95,wd:2,pal:{s:'#e8b8c8',sh:'#c070a0',p:'#6a3a5a',h:'#ffd0e0'}},j:{hp:52,sp:40,dm:8,sc:1.05,wd:3,pal:{s:'#60e0c0',sh:'#17806e',p:'#0a3a34',h:'#b8ffe6'}},l:{hp:64,sp:60,dm:11,sc:1.05,wd:4,pal:{s:'#c04a3a',sh:'#7a1410',p:'#2a0808',h:0}},q:{hp:90,sp:44,dm:14,sc:1.15,wd:6,pal:{s:'#a0a0a8',sh:'#e8c030',p:'#3a3e46',h:'#5a5e66'}}});
+Object.assign(EN_NM,{a:'Zombie Gugur',e:'Zombie Kelopak',j:'Zombie Jamur',l:'Zombie Lumut',q:'Penjaga Wanara',B:'Inang Lumut'});
+const vary0=vary;vary=function(e){const b=bmAt(e.x,e.y);if(b>=5&&e.kind!='b'&&e.kind!='B'){const r=Math.random(),k=b==5?(r<.55?'a':null):b==6?(r<.3?'e':null):b==7?(r<.65?'j':null):b==8?(r<.75?'l':null):(r<.55?'q':null);if(!k)return;const K=EK[k];Object.assign(e,K,{kind:k,hp:K.hp,mhp:K.hp});return}vary0(e)};
+const hf0=hitFx;hitFx=function(e){hf0(e);const k=e.kind;if(k=='j'){p.slow=Math.max(p.slow||0,2.5);tx_(p.x,p.y-54,'🍄 Spora!','#8ff0d8')}else if(k=='l'||k=='B'){p.pois=Math.max(p.pois||0,5);tx_(p.x,p.y-54,'☠ Lumut!','#ff8a6a');if(k=='B')SHK=Math.max(SHK,.5)}else if(k=='q')SHK=Math.max(SHK,.3)};
+const ed0=eDrop;eDrop=function(e){ed0(e);const k=e.kind;if(onI2(e.x,e.y))TF.k2=(TF.k2||0)+1;const d={a:['leafg',1,1],e:['petal',1,1],j:['spore',1,2],l:['ember',1,1],q:['ember',1,2]}[k];if(d&&Math.random()<(k=='l'||k=='q'?.5:.6)){const n=RI(d[1],d[2]);add(d[0],n);tx_(e.x,e.y-44,'+'+n+' '+NM[d[0]].toLowerCase(),'#fc8')}if(e.boss){TF.boss=1;bossDead(e)}};
+const bioUpd0=bioUpd;bioUpd=function(dt){bioUpd0(dt);const b=BIO.cur;
+ if(b==6&&p.hp<MH())p.hp=Math.min(MH(),p.hp+.35*dt);
+ if(b==7)p.en=Math.max(0,p.en-.6*dt);
+ if(b==8&&en.length<10&&Math.random()<dt*.2)spawn(Math.random()<.2?'r':'w');
+ if(b==9&&en.length<6&&Math.random()<dt*.06)spawn('w');
+ if(b==5&&en.length<8&&Math.random()<dt*.08)spawn('w');
+ if(b!=BIOL){BIOL=b;if(b>=5&&!TF['e'+b]){TF['e'+b]=1;msg(BIO_NEW[b],5400)}}};
+const AMB=[];
+const rd11=render;render=function(){rd11();if(!started||p.dead||IN)return;const b=BIO.cur,spec={5:['#d9822a','#f0b04a','#b8501c'],6:['#ffb0d0','#fff','#ff8ab8'],7:['#48f0c8','#b8ffe6'],8:['#ff4a2a','#4a1410','#ff9a60']}[b];
+ if(spec&&AMB.length<70&&Math.random()<.5)AMB.push({x:R(0,W),y:b==7?H+6:-6,vx:R(-20,20),vy:b==7?R(-30,-8):R(25,60),l:R(4,9),c:spec[RI(0,spec.length-1)],s:RI(2,4)});
+ cx.setTransform(1,0,0,1,0,0);for(let i=AMB.length-1;i>=0;i--){const a=AMB[i];a.x+=(a.vx+Math.sin(t*2+i)*14)*.016;a.y+=a.vy*.016;a.l-=.016;if(a.l<=0||a.y>H+10||a.y<-10){AMB.splice(i,1);continue}cx.fillStyle=a.c;cx.fillRect(a.x,a.y,a.s,a.s)}
+ if(b==8){cx.fillStyle='rgba(120,10,10,'+(.1+.04*Math.sin(t*2))+')';cx.fillRect(0,0,W,H)}else if(b==7){cx.fillStyle='rgba(20,160,140,.07)';cx.fillRect(0,0,W,H)}};
+// ---------- craft & blueprint baru ----------
+Object.assign(BP,{rakit:{n:'Rakit Besar',t:'Craft',d:'Rakit untuk menyeberang ke Pulau Seberang.',req:'Ambil Peta Laut di Dermaga Timur (Bab 2)',ok:()=>false,pg:()=>[Math.max(0,Math.min(2,storyI-6)),2]},
+ penawar:{n:'Penawar Lumut',t:'Craft',d:'Obat dari spora, kelopak, dan daun tiga musim.',req:'Temui Dr. Wira di Stasiun Wanara (Bab 3)',ok:()=>false,pg:()=>[storyI>=14?1:0,1]},
+ bara:{n:'Pedang Bara',t:'Craft',d:'Upgrade pedang dengan Inti Merah (+18 damage).',req:'Kumpulkan Inti Merah untuk Dr. Wira (Bab 4)',ok:()=>false,pg:()=>[storyI>=17?1:0,1]}});
+BP.baja.ok=()=>rep[0]>=40||storyI>=11;BP.baja.req='Reputasi Pak Tarno 40+ atau selesaikan Bab 2';
+CR.push({n:'Penawar Lumut',c:{spore:4,petal:4,leafg:4,fiber:4},b:1,bp:'penawar',f:()=>{inv.cureL=(inv.cureL||0)+1;ss.cureL=(ss.cureL||0)+1},h:()=>0},
+ {n:'Pedang Bara (upgrade)',c:{iron:20,stone:10,ember:6},b:1,bp:'bara',r:()=>inv.isword&&!inv.isw5,f:()=>inv.isw5=1,h:()=>inv.isw5});
+WI_MAP['Pedang Bara (upgrade)']={l:20,c:'#ff6a3a'};CIC.push('🧴',wImg(WI_MAP['Pedang Bara (upgrade)']));
+const ui11=window.useI;window.useI=k=>{if(k=='cureL'){if(!(inv.cureL>0))return;inv.cureL--;p.hp=MH();p.pois=0;p.chill=0;p.slow=0;tx_(p.x,p.y-44,'+Pulih penuh','#9f9');burst(p.x,p.y-20,['#9f9','#fff'],14,80);if($('pan').dataset.m=='i')panel('i');return}ui11(k)};
+const uq11=window.useQ;window.useQ=i=>{if(qs[i]=='cureL')useI('cureL');else uq11(i)};
+const bag11=bagHTML;bagHTML=function(){let h=bag11();if(selB=='cureL')h=h.replace('<button onclick="panel(null)">Tutup</button>','<button onclick="useI(\'cureL\')">🧴 Minum Penawar Lumut</button><button onclick="panel(null)">Tutup</button>');return h};
+// ---------- jurnal, penunjuk arah, peta ----------
+NP.st=()=>{let h='<h3>📖 Jurnal Cerita (J = tutup)</h3><div class="row"><b>Prolog</b><small>Kapal riset Kirana karam di karang utara Pulau Rimba. Kamu terdampar di pulau yang diserang wabah zombie. Apa penyebabnya? Tanyakan pada para penduduk.</small></div>';
+ for(let c_=1;c_<=4;c_++){const ix=STORY.map((c,j)=>[c,j]).filter(([c])=>c.ch==c_),open_=ix.some(([,j])=>j<=storyI);h+='<h4>Bab '+c_+': '+(open_?CHN[c_]:'???')+'</h4>';
+  ix.forEach(([c,j])=>{if(j<storyI)h+=`<div class="row dn"><b>✔ ${c.n}</b><small>${c.txt}</small></div>`;else if(j==storyI){const pr=Math.min(c.m,c.f()),rdy=pr>=c.m,nm=whoName(c.who);h+=`<div class="row"><b>${c.n}</b><small>Tujuan: ${c.g} (${pr}/${c.m})<br>${c.who=='auto'?(rdy?'➡ Lanjutkan, cerita akan berlanjut':'Ikuti penunjuk arah (G)'):rdy?'➡ Bicara dengan <b>'+nm+'</b> (tekan E)':'Setelah selesai, bicara dengan '+nm}</small></div>`}else if(open_)h+='<div class="row dn"><b>???</b></div>'})}
+ if(storyI>=STORY.length)h+='<div class="row">🎉 Kisah utama tamat! Pulau Rimba dan Pulau Wanara masih bisa dijelajahi.</div>';return h+'<button onclick="panel(null)">Tutup</button>'};
+const nav11=navTarget;navTarget=function(){if(tuti<TUT.length)return nav11();const c=STORY[storyI];if(c){const rdy=c.f()>=c.m;if(!rdy&&c.pt){NAV.lb=c.n;return c.pt()}if(rdy&&typeof c.who=='string'&&c.who!='auto'){const f=FIG.find(q=>q.id==c.who);NAV.lb=CAST[c.who].n;return f?{x:f.x(),y:f.y()}:null}if(rdy&&c.who=='auto')return null}return nav11()};
+const db11=drawBig;drawBig=function(){db11();const c=$('bmv');if(!c)return;const g_=c.getContext('2d'),k=c.width/N;g_.textAlign='center';g_.font='15px sans-serif';[['🏭',SX,SY],['🕳',CRX,CRY],['🚢',WRX,WRY],['🗼',POSX,POSY],['📦',DMX,DMY]].forEach(([e,x,y])=>{if(ex[y*N+x]){g_.fillStyle='#fff';g_.fillText(e,x*k,y*k+5)}})};
+// ---------- bar bos ----------
+const hud11=hud;hud=function(){hud11();const b=$('bossb');if(!b)return;const on=BOSS&&en.includes(BOSS)&&BOSS.hp>0;b.style.display=on?'block':'none';if(on)b.querySelector('i').style.width=Math.max(0,BOSS.hp/BOSS.mhp*100)+'%'};
+// ---------- simpan & muat: peta baru, simpanan lama dipindahkan ----------
+const snap11=snap;snap=function(){const s=snap11();s.mv=2;return s};
+function ensureLM(){[[POSX,POSY,KR],[DMX,DMY,KCT]].forEach(([x,y,k])=>{const i=y*N+x;if(!o[i]){o[i]=k;oh[i]=HP[k]}pm(x,y)})}
+const apply11=applySave;applySave=function(s,boot){
+ try{if(s&&s.o&&dec(s.o).length===352*352){const O=352,cp8=(str,fr)=>{const od=dec(str),a=fr.slice();for(let y=0;y<O;y++)for(let x=0;x<O;x++)if(Math.hypot(x-C,y-C)<MR1+16)a[y*N+x]=od[y*O+x];return a},ex_=new Uint8Array(N*N),oe=dec(s.ex);for(let y=0;y<O;y++)for(let x=0;x<O;x++)ex_[y*N+x]=oe[y*O+x];
+  const oa=cp8(s.o,O0),fa=cp8(s.fl,FL0);for(let i=0;i<N*N;i++)if(!g[i]&&oa[i]&&oa[i]<60)oa[i]=0;
+  const ohOld=new Uint16Array(dec(s.oh).buffer),oh16=Uint16Array.from(OH0,v=>Math.round(v*8));for(let y=0;y<O;y++)for(let x=0;x<O;x++)if(Math.hypot(x-C,y-C)<MR1+16)oh16[y*N+x]=ohOld[y*O+x];
+  s={...s,o:enc(oa),fl:enc(fa),ex:enc(ex_),oh:enc(new Uint8Array(oh16.buffer))}}}catch(e){msg('Gagal memindahkan simpanan lama');return false}
+ const r=apply11(s,boot);if(r){ensureLM();BOSS=null;BIOL=-1;const q=g[Math.floor((p.y-6)/T)*N+Math.floor(p.x/T)];if(!q&&!p.raft){p.x=HOME.x;p.y=HOME.y+70}bpSync()}return r};window.applySave=applySave;
 
 let last=0,fr=0;function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(started)update(dt);render();if(++fr%4==0)hud();requestAnimationFrame(loop)}requestAnimationFrame(loop);

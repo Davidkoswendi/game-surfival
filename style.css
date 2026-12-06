@@ -204,3 +204,10 @@ body.hudmin #qd,body.hudmin #mmk{display:none!important}
 @media(max-width:700px){#bars{width:176px;padding:8px 10px}#qd{width:176px;max-width:176px}.sl{width:40px;height:44px;line-height:42px;font-size:20px}#hb{gap:5px;padding:6px 8px}#mm{width:96px;height:96px}#mmk,#clk{width:108px}}
 .sl .du{position:absolute;left:5px;right:5px;bottom:4px;height:5px;background:#000b;border:1px solid #000;border-radius:3px;overflow:hidden;line-height:0}.sl .du i{display:block;height:100%;transition:width .15s}
 .sl img.wi{position:absolute;left:50%;top:50%;width:36px;height:36px;transform:translate(-50%,-54%);image-rendering:pixelated;pointer-events:none}.pv img.wi{width:76px;height:76px}
+/* V11: barang yang belum bisa dibeli/dibuat tampil gelap dan tidak bisa diklik */
+#pan .cards button.no,#pan .cards button:disabled,#pan .row.mk button:disabled,#pan .tabs2 button:disabled{filter:brightness(.34) grayscale(.8);opacity:1;pointer-events:none;cursor:not-allowed;transform:none}
+#pan button:disabled{filter:brightness(.4) grayscale(.7);pointer-events:none;cursor:not-allowed}
+#pan h4{margin:12px 0 4px;color:#ffd27a;font-size:13px}
+#bossb{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);width:min(420px,70vw);text-align:center;font:bold 13px sans-serif;color:#ffdad0;z-index:6;pointer-events:none}
+#bossb span{display:block;height:12px;margin-top:4px;background:#2a0808;border:2px solid #000;border-radius:7px;overflow:hidden}
+#bossb i{display:block;height:100%;width:100%;background:linear-gradient(#ff6a4a,#a01810)}
