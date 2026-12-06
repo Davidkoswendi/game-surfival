@@ -2531,4 +2531,21 @@ const apply14=applySave;applySave=function(s,boot){let moved=0;
  'Pedang Bara (upgrade)':{ok:()=>!!inv.isword,t:'Syarat: buat Pedang Besi dulu'},
  'Rakit (menyeberang pulau)':{ok:()=>lv>=3,t:'Syarat: upgrade rumah ke Benteng (Lv 3)'}};
  CR.forEach(r=>{if(P[r.n])r.pre=P[r.n]})})();
+// =================== V16: ZOOM & GESER PETA ===================
+const MZ={c:null,z:1,tx:0,ty:0,drag:null};
+function mzClamp(S){MZ.z=Math.max(1,Math.min(8,MZ.z));MZ.tx=Math.min(0,Math.max(S-S*MZ.z,MZ.tx));MZ.ty=Math.min(0,Math.max(S-S*MZ.z,MZ.ty))}
+const bg16=drawBig;drawBig=function(){const c=$('bmv');if(!c)return;const g_=c.getContext('2d'),S=c.width;
+ if(MZ.c!==c){MZ.c=c;MZ.z=2;const k=S/N;MZ.tx=S/2-p.x/T*k*MZ.z;MZ.ty=S/2-p.y/T*k*MZ.z;MZ.drag=null;
+  c.style.touchAction='none';c.style.cursor='grab';
+  c.addEventListener('wheel',e=>{e.preventDefault();const r=c.getBoundingClientRect(),mx=(e.clientX-r.left)*S/r.width,my=(e.clientY-r.top)*S/r.height,wx=(mx-MZ.tx)/MZ.z,wy=(my-MZ.ty)/MZ.z;
+   MZ.z*=Math.exp(-e.deltaY*(e.deltaMode==1?.05:.0016));MZ.z=Math.max(1,Math.min(8,MZ.z));MZ.tx=mx-wx*MZ.z;MZ.ty=my-wy*MZ.z;mzClamp(S);drawBig()},{passive:false});
+  c.addEventListener('pointerdown',e=>{MZ.drag={x:e.clientX,y:e.clientY,tx:MZ.tx,ty:MZ.ty};c.setPointerCapture(e.pointerId);c.style.cursor='grabbing'});
+  c.addEventListener('pointermove',e=>{if(!MZ.drag)return;const r=c.getBoundingClientRect(),f=S/r.width;MZ.tx=MZ.drag.tx+(e.clientX-MZ.drag.x)*f;MZ.ty=MZ.drag.ty+(e.clientY-MZ.drag.y)*f;mzClamp(S);drawBig()});
+  const up_=()=>{MZ.drag=null;c.style.cursor='grab'};c.addEventListener('pointerup',up_);c.addEventListener('pointercancel',up_);
+  c.addEventListener('dblclick',()=>{MZ.z=1;MZ.tx=MZ.ty=0;drawBig()})}
+ mzClamp(S);g_.setTransform(1,0,0,1,0,0);g_.clearRect(0,0,S,S);g_.setTransform(MZ.z,0,0,MZ.z,MZ.tx,MZ.ty);
+ const ft=CanvasRenderingContext2D.prototype.fillText;g_.fillText=function(t_,x,y){this.save();this.translate(x,y);this.scale(1/MZ.z,1/MZ.z);ft.call(this,t_,0,0);this.restore()};
+ try{bg16()}finally{delete g_.fillText}g_.setTransform(1,0,0,1,0,0);
+ g_.strokeStyle='#ffd27a';g_.lineWidth=4;g_.strokeRect(2,2,S-4,S-4);g_.fillStyle='rgba(8,24,40,.75)';g_.fillRect(8,8,64,22);g_.fillStyle='#ffe9b0';g_.font='bold 12px sans-serif';g_.textAlign='left';g_.fillText('🔍 '+MZ.z.toFixed(1)+'x',14,24)};
+const mp16=NP.mp;NP.mp=()=>mp16().replace('hanya area yang sudah','scroll mouse = zoom · seret = geser · klik 2x = reset · hanya area yang sudah');
 let last=0,fr=0;function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(started)update(dt);render();if(++fr%4==0)hud();requestAnimationFrame(loop)}requestAnimationFrame(loop);
