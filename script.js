@@ -2308,4 +2308,20 @@ const asR=applySave;applySave=function(s,boot){const r=asR(s,boot);
  }catch(err){}}
  return r};window.applySave=applySave;
 
+// ================= V12: bangunan baru selalu mulus (tanpa bekas retak/goresan lama) =================
+// Penyebab: HP bangunan baru diisi dari HP[k] tetap, padahal tampilan retak dihitung dari mxh(k)
+// (contoh: Dinding Batu di level Benteng maks 150, tapi dibangun dengan HP 70 sehingga langsung tampak retak).
+function freshTile(i){const k=o[i];if(!k)return;oh[i]=mxh(k);HM.delete(i);if(k==8)DR.set(i,{v:0,t:0,c:0})}
+function clearTile(i){oh[i]=0;HM.delete(i)}
+const placeV12=place;place=function(){const[a,b]=front(),tx=Math.floor(a/T),ty=Math.floor(b/T);
+ if(tx<0||ty<0||tx>=N||ty>=N){placeV12();return}
+ const i=ty*N+tx,was=o[i];placeV12();
+ if(o[i]&&o[i]!=was)freshTile(i)};
+// Bongkar (X): sisa data kerusakan ikut dihapus
+const demoV12=demoGo;demoGo=function(){const d=dropTarget(),i=d&&typeof d.i=='number'?d.i:-1,k=i>=0?o[i]:0;demoV12();if(i>=0&&k&&!o[i])clearTile(i)};
+// Hancur diserang zombie: data kerusakan dihapus
+const bBreakV12=bBreak;bBreak=function(ti,k){bBreakV12(ti,k);clearTile(ti)};
+// Upgrade rumah: bangunan hasil upgrade juga mulus
+const upV12=window.up;window.up=function(){const l=lv;upV12();if(lv>l)for(let i=0;i<N*N;i++)if(o[i]==14||o[i]==7)freshTile(i)};
+
 let last=0,fr=0;function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(started)update(dt);render();if(++fr%4==0)hud();requestAnimationFrame(loop)}requestAnimationFrame(loop);
