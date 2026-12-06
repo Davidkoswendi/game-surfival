@@ -2172,4 +2172,140 @@ function ensureWell(){
 ensureWell();
 const as9=applySave;applySave=function(s,boot){const r=as9(s,boot);if(r){try{ensureWell()}catch(e){}}return r};window.applySave=applySave;
 
+// ================= V11: RUMAH WARGA & NPC BISA DIBONGKAR + DIBANGUN ULANG, PENJAGA BERJAGA DI SEKELILING RUMAH =================
+// 1) Rumah NPC (Pak Tarno, Bu Sari, Dimas), pondok warga, sumur/tungku/lumbung/balai desa kini bisa dibongkar (X).
+// 2) Pondok Warga bisa dibangun sendiri (menu Bangun). Warga tanpa pondok pindah ke pondok kosong terdekat.
+// 3) NPC yang rumahnya hilang akan pindah ke rumah baru buatanmu (dinding + Pintu + Kasur di luar rumah utamamu).
+// 4) Warga bertugas "Penjaga" tidak pernah masuk rumah: mereka berpatroli di sekeliling pondoknya.
+NPCH.length=0;
+[23,24,25,26,28,29,30,31].forEach(k=>DROPK.add(k));
+NEWK.add(28);
+BL.push({n:'Pondok Warga',k:28,c:{wood:10,fiber:2},ds:'Rumah kecil untuk warga yang kamu selamatkan'});
+RDESC.jaga='Berjaga di sekeliling rumah, lawan zombie';
+
+const RMH={dirty:1,st:-9,doors:[],huts:[],seen:new Map(),orig:new Map(),first:1},
+ RMH_REFUND={30:{n:'Lumbung',c:{wood:10,stone:4}},31:{n:'Balai Desa',c:{wood:14,stone:8}}},
+ rmhNow=()=>performance.now()/1000,
+ rmhRegion=(x,y)=>x>=hx-1&&x<=hx+7&&y>=hy-1&&y<=hy+5;
+
+// kasur terdekat (radius 5 petak) dari sebuah pintu
+function rmhBed(x,y){let b=null,bd=1e9;for(let yy=y-5;yy<=y+5;yy++)for(let xx=x-5;xx<=x+5;xx++){if(!inMap(xx,yy)||o[yy*N+xx]!=11)continue;const d=(xx-x)*(xx-x)+(yy-y)*(yy-y);if(d<bd){bd=d;b={x:xx,y:yy}}}return b}
+// rumah yang sah = ada Pintu + Kasur di dekatnya
+const rmhValid=d=>d>=0&&o[d]==8&&!!rmhBed(d%N,(d/N)|0);
+
+// cari semua rumah (pintu+kasur) dan pondok kosong di peta
+function rmhScan(){const now=rmhFirst(),doors=[],huts=[],cur=new Set();
+ for(let i=0;i<N*N;i++){const k=o[i];if(k!=8&&k!=28)continue;if(REACH&&!REACH[i])continue;
+  if(k==28){huts.push(i);continue}
+  const x=i%N,y=(i/N)|0;if(rmhRegion(x,y)||!rmhBed(x,y))continue;
+  doors.push(i);cur.add(i);if(!RMH.seen.has(i))RMH.seen.set(i,now)}
+ [...RMH.seen.keys()].forEach(k=>{if(!cur.has(k))RMH.seen.delete(k)});
+ RMH.doors=doors;RMH.huts=huts;RMH.dirty=0;RMH.st=rmhNow()}
+function rmhFirst(){const f=RMH.first;RMH.first=0;return f?0:rmhNow()}
+const rmhFresh=()=>{if(RMH.dirty||rmhNow()-RMH.st>2)rmhScan()};
+
+// susun data rumah (pintu, depan, dalam, halaman) dari sebuah pintu buatan pemain
+function rmhMakeHS(d){
+ const o_=RMH.orig.get(d);if(o_)return JSON.parse(JSON.stringify(o_));
+ const tx=d%N,ty=(d/N)|0,sol=(x,y)=>{if(!inMap(x,y))return 1;const k=o[y*N+x];return k&&k!=8&&SOL.has(k)?1:0};
+ const hz=sol(tx-1,ty)&&sol(tx+1,ty),vt=sol(tx,ty-1)&&sol(tx,ty+1),b=rmhBed(tx,ty);
+ const ax=hz&&!vt?'v':vt&&!hz?'h':(b&&Math.abs(b.x-tx)>Math.abs(b.y-ty)?'h':'v');
+ let ux=0,uy=0;
+ if(ax=='v')uy=(b&&b.y!=ty)?Math.sign(b.y-ty):(fl[(ty-1)*N+tx]?-1:fl[(ty+1)*N+tx]?1:-1);
+ else ux=(b&&b.x!=tx)?Math.sign(b.x-tx):(fl[ty*N+tx-1]?-1:fl[ty*N+tx+1]?1:-1);
+ const dx=(tx+.5)*T,dy=(ty+.5)*T,fx=dx-ux*1.2*T,fy=dy-uy*1.2*T,ix=dx+ux*.9*T,iy=dy+uy*.9*T,c0x=fx-ux*.8*T,c0y=fy-uy*.8*T;
+ return{door:{x:dx,y:dy},front:{x:fx,y:fy},in:{x:ix,y:iy},yx0:c0x-2.2*T,yx1:c0x+2.2*T,yy0:c0y-1.5*T,yy1:c0y+1.8*T}}
+
+// awal: catat pintu rumah asli tiap NPC
+NPCS.forEach(n=>{n.hd=Math.floor(n.hs.door.y/T)*N+Math.floor(n.hs.door.x/T);n.hbad=0;n.hless=0;n.hct=0;RMH.orig.set(n.hd,JSON.parse(JSON.stringify(n.hs)))});
+try{rmhScan()}catch(e){}
+
+function rmhSetHS(n,hs){const keep=n.hs;Object.keys(hs).forEach(k=>keep[k]=hs[k]);if(!HS.includes(keep))HS.push(keep)}
+function rmhLose(n,quiet){
+ const old=n.hs,inside=n.st=='in'||n.st=='goin',c=inside?{x:old.front.x,y:old.front.y}:{x:n.x,y:n.y};
+ n.hless=1;n.hbad=0;n.hct=.5;RMH.dirty=1;
+ const camp={door:{x:c.x,y:c.y},front:{x:c.x,y:c.y},in:{x:c.x,y:c.y},yx0:c.x-70,yx1:c.x+70,yy0:c.y-50,yy1:c.y+50};
+ Object.keys(camp).forEach(k=>old[k]=camp[k]);
+ const j=HS.indexOf(old);if(j>=0)HS.splice(j,1);
+ if(inside){n.st='out';n.wp=[];n.w=1}
+ n.ac='';
+ if(!quiet){msg('🏚 '+n.n+' kehilangan rumahnya.\nBangun rumah baru (dinding, Pintu, dan Kasur di luar rumah utamamu), lalu ia pindah ke sana.',5200);if(Math.hypot(n.x-p.x,n.y-p.y)<320)sayB(n,'Rumahku... hilang. Semoga ada tempat baru.',4)}}
+function rmhMove(n,d){
+ rmhSetHS(n,rmhMakeHS(d));n.hd=d;n.hless=0;n.hbad=0;n.st='out';n.wp=[];n.w=1;n.ac='';
+ msg('🏡 '+n.n+' pindah ke rumah barumu!',3800);sayB(n,'Rumah baru! Terima kasih, Nak.',4);try{SF.build(11)}catch(e){}}
+function rmhFindDoor(n){rmhFresh();let best=-1,bt=-1,bd=1e9;
+ for(const d of RMH.doors){if(!rmhValid(d)||NPCS.some(m=>m!==n&&!m.hless&&m.hd==d))continue;const tt=RMH.seen.get(d)||0,q={x:(d%N)*T+16,y:((d/N)|0)*T+16},ds=Math.hypot(q.x-n.x,q.y-n.y);
+  if(tt>bt||(tt==bt&&ds<bd)){bt=tt;bd=ds;best=d}}
+ return best}
+
+// pondok kosong terdekat untuk seorang warga
+function rmhFreeHut(v){rmhFresh();let best=-1,bd=1e9;
+ for(const i of RMH.huts){if(o[i]!=28||VIL.some(w=>w!==v&&w.hut==i))continue;const q=tcen(i),d=Math.hypot(q.x-v.x,q.y-v.y);if(d<bd){bd=d;best=i}}
+ return best}
+function rmhVilHome(v,dt){
+ if(v.st=='travel')return;
+ if(v.hut>=0&&o[v.hut]!=28){
+  v.hut=-1;v.hr=-1;v.hf=null;v.tg=null;v.ac='';v.lostT=R(6,14);
+  if(v.st=='in'||v.st=='goin'){v.st='out';v.wp=[];v.w=1}
+  msg('🏚 Pondok '+v.name+' hilang.\nBangun Pondok Warga baru lewat menu Bangun agar ia punya tempat tinggal.',4600);RMH.dirty=1}
+ if(v.hut<0){
+  v.hct=(v.hct||0)-dt;
+  if(v.hct<=0){v.hct=1.5;const f=rmhFreeHut(v);if(f>=0){v.hut=f;v.hr=f;v.hf=hutFront(f);msg('🏠 '+v.name+' pindah ke pondok baru',3200);vsay(v,'Terima kasih, pondok baru!',3.6);return}}
+  v.lostT=(v.lostT||R(10,25))-dt;
+  if(v.lostT<=0&&Math.hypot(v.x-p.x,v.y-p.y)<260&&v.bt<=0){v.lostT=R(45,80);vsay(v,pick(['Aku belum punya pondok...','Kalau ada pondok kosong, aku mau tinggal.']),4)}}}
+function rmhTick(dt){
+ if(!started)return;
+ NPCS.forEach(n=>{
+  if(!n.hless){if(!rmhValid(n.hd)){n.hbad+=dt;if(n.hbad>2.5)rmhLose(n)}else n.hbad=0}
+  else{n.hct-=dt;if(n.hct<=0){n.hct=1.5;const d=rmhFindDoor(n);if(d>=0)rmhMove(n,d)}}});
+ VIL.forEach(v=>rmhVilHome(v,dt))}
+const vilUpdR=vilUpd;vilUpd=function(dt){rmhTick(dt);vilUpdR(dt)};
+
+// pondok baru dari pemain: warga tanpa pondok langsung dapat tempat
+const placeHutR=placeHut;placeHut=function(v){const f=v.hr<0?rmhFreeHut(v):-1;if(f>=0){v.hut=f;v.hr=f;v.hf=hutFront(f);return}placeHutR(v)};
+const plR=place;place=function(){const b=ss.built;plR();if(ss.built>b)RMH.dirty=1};
+
+// ---------- bongkar: rumah NPC, pondok & bangunan desa ----------
+function rmhSpill(i,c){const x=(i%N)*T+16,y=Math.floor(i/N)*T+20;
+ Object.entries(c).forEach(([m,n])=>{const k=Math.min(n,6);for(let q=0;q<k;q++)DROPS.push({x,y,vx:R(-70,70),vy:R(-40,50),z:4,vz:R(90,170),a:0,m,n:Math.floor(n/k)+(q<n%k?1:0)})});
+ burst(x,y-12,['#c89458','#e8d2a8','#7a4a26'],16,90)}
+const demoR=demoGo;demoGo=function(){
+ const d=dropTarget(),i=d?d.i:-1,k=d?d.k:0;
+ if(d&&Date.now()-DEMO>=300&&RMH_REFUND[k]){
+  o[i]=0;oh[i]=0;HM.delete(i);pm(i%N,(i/N)|0);rmhSpill(i,RMH_REFUND[k].c);msg('📦 '+RMH_REFUND[k].n+' di-drop, bahan kembali');
+  TF.demo=1;RMH.dirty=1;try{objScan()}catch(e){}setDemo(0);SF.demo();return}
+ demoR();
+ if(i>=0&&typeof k=='number'&&o[i]!=k){
+  if(k==23&&FARM)delete FARM[i];
+  if(k==25&&TRAPS)delete TRAPS[i];
+  try{objScan()}catch(e){}RMH.dirty=1}};
+
+// ---------- penjaga: tidak pernah masuk rumah, berpatroli di sekeliling rumahnya ----------
+const restVR=restV;restV=function(v){if(v.role=='jaga')return false;return restVR(v)};
+const vPickR=vPick;vPick=function(v){
+ if(v.role!='jaga'){vPickR(v);return}
+ v.tg=null;const h=hr(),night=h>=19||h<6.5,home=v.hut>=0&&o[v.hut]==28;
+ let ox,oy,r0,r1;
+ if(home){const q=tcen(v.hut);ox=q.x;oy=q.y+10;r0=44;r1=night?96:70}
+ else{ox=HOME.x;oy=HOME.y+70;r0=110;r1=170}
+ for(let tr=0;tr<8;tr++){
+  const a=R(0,6.28),rr=R(r0,r1),x=ox+Math.cos(a)*rr,y=oy+Math.sin(a)*rr*(home?.8:.7),tx=Math.floor(x/T),ty=Math.floor((y-6)/T);
+  if(!walk(tx,ty)||(home&&ty*N+tx==v.hut))continue;
+  v.wp=rt(v,[{x,y}]);break}
+ v.w=night?R(2.5,5):R(6,11)};
+
+// ---------- panduan ----------
+try{GP[4][2].push('Bongkar rumah NPC, pondok warga, atau bangunan desa: tekan <b>X</b>, lalu pilih bangunan bertanda putus-putus','NPC yang rumahnya hilang pindah ke rumah baru buatanmu: dinding + <b>Pintu</b> + <b>Kasur</b> (di luar rumah utamamu)','Menu Bangun, tab Dasar: <b>Pondok Warga</b> untuk warga yang kamu selamatkan','Warga bertugas <b>Penjaga</b> tidak masuk rumah, mereka berpatroli di sekeliling pondoknya')}catch(e){}
+
+// ---------- simpan & muat ----------
+const snapR=snap;snap=function(){const s=snapR();s.nh=NPCS.map(n=>({hd:n.hd,hl:n.hless?1:0,hs:n.hless?JSON.parse(JSON.stringify(n.hs)):null}));return s};
+const asR=applySave;applySave=function(s,boot){const r=asR(s,boot);
+ if(r){try{
+  rmhScan();
+  (s.nh||[]).forEach((e,i)=>{const n=NPCS[i];if(!n||!e)return;
+   if(e.hl&&e.hs){n.hless=1;n.hd=e.hd;n.hbad=0;n.hct=.5;Object.keys(e.hs).forEach(k=>n.hs[k]=e.hs[k]);const j=HS.indexOf(n.hs);if(j>=0)HS.splice(j,1);if(n.st=='in'||n.st=='goin'){n.st='out';n.wp=[]}}
+   else if(e.hd!=null){n.hless=0;n.hbad=0;n.hd=e.hd;rmhSetHS(n,rmhMakeHS(e.hd))}});
+ }catch(err){}}
+ return r};window.applySave=applySave;
+
 let last=0,fr=0;function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(started)update(dt);render();if(++fr%4==0)hud();requestAnimationFrame(loop)}requestAnimationFrame(loop);
