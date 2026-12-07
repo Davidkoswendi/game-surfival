@@ -3077,9 +3077,8 @@ function wlThreat(x,y,r){let b=null,bd=r;wl.forEach(e=>{if(!isThreat(e))return;c
 const vMhp=v=>(v.role=='jaga'?90:60)+(VLG.lv-1)*10;
 function hurtV(v,n,e,kb){n=Math.max(1,Math.round(n*(v.role=='jaga'?.85:1)));v.hp-=n;tx_(v.x,v.y-44,'-'+n,'#f88');sfx('hit');fx(v.x,v.y-18,'#a33',4);
  if(kb&&e){const a=Math.atan2(v.y-e.y,v.x-e.x);mv(v,Math.cos(a)*kb,Math.sin(a)*kb,5)}
- v.fear=6;if(v.ac){v.ac='';v.tg=null;v.wp=[]}
  if(v.hp<=0){v.hp=0;v.hurt=1;v.ac='';v.tg=null;v.wp=[];if(v.st!='travel')v.st='in';msg('🩹 '+v.name+' terluka parah dan dibawa ke pondoknya\nIa beristirahat sampai pulih sebelum bekerja lagi.',4600)}
- else if(!v.hurt&&v.hp<v.mhp*(v.role=='jaga'?.3:.5)){v.hurt=1;vsay(v,'Aduh! Aku mundur dulu!',3)}}
+ else if(!v.hurt&&v.hp<=v.mhp*.5){v.hurt=1;v.ac='';v.tg=null;v.wp=[];v.fe=0;vsay(v,'Darahku tinggal separuh! Mundur dulu!',3)}}
 
 // ---------- tick NPC: darah, takut, penyembuhan, menambang ----------
 const vlX=vilUpd;let oreT=0,ORE=[];
@@ -3088,8 +3087,8 @@ vilUpd=function(dt){
  VIL.forEach(v=>{const m=vMhp(v);if(v.hp==null){v.hp=m;v.hurt=0;v.fear=0}v.mhp=m;if(v.hp>m)v.hp=m;
   if(v.fear>0)v.fear-=dt;
   if(v.hp<v.mhp){v.hp=Math.min(v.mhp,v.hp+dt*(v.st=='in'?4:.35))}
-  if(v.hurt&&v.hp>=v.mhp*.85){v.hurt=0;if(v.st!='in')vsay(v,'Sudah pulih, siap kerja lagi!',3)}
-  if(v.st!='in'&&v.st!='travel'&&v.role!='jaga'&&v.fear<=0){if(wlThreat(v.x,v.y,230)){v.fear=6;vsay(v,'Hewan buas! Lari!',3)}else if(enemyNear(v.x,v.y,200)){v.fear=6;vsay(v,'Zombie! Lari!',3)}}
+  if(v.hurt&&v.hp>=v.mhp*.7){v.hurt=0;if(v.st!='in')vsay(v,'Sudah pulih, siap kerja lagi!',3)}
+  
   if(v.ac=='mine'){const sx=(t*3.2)|0;if(sx!=v.cs){v.cs=sx;const q=tcen(v.tg?v.tg.i:0);if(v.tg){SF.chop(q.x,q.y);fx(q.x,q.y-6,'#ccd',3);HM.set(v.tg.i,{s:.3,b:2})}}}});
  vlX(dt)};
 const rsX=restV;restV=function(v){if(v.hurt||v.fear>0)return true;return rsX(v)};
