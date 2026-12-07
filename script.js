@@ -1129,6 +1129,10 @@ NP.tw=()=>{const cur=TWT[twSel],w=TW[cur||0];return'<div class="hd"><h3>'+w.i+' 
 window.twUp=k=>{const u=TW[k];if(o[twSel]!=15||TWT[twSel]==k)return;if(!can(u.c)){msg('Bahan kurang untuk '+u.n);return}pay(u.c);TWT[twSel]=k;SF.up();msg('✔ Menara di-upgrade: '+u.n);panel('tw')};
 PZ.add('tw');
 const dov5=drawOverlay;drawOverlay=function(){dov5();if(!started||build||DEMO||p.dead)return;const i=$('pan').dataset.m=='tw'?twSel:facedTower();if(i<0||o[i]!=15)return;cx.strokeStyle='rgba(255,210,122,.55)';cx.lineWidth=1.5;cx.setLineDash([6,6]);cx.beginPath();cx.arc((i%N)*T+16,Math.floor(i/N)*T,TW[TWT[i]||0].r,0,7);cx.stroke();cx.setLineDash([]);cx.lineWidth=1};
+/* Lingkaran jangkauan Menara Balista saat didekati / dihadapi (sama seperti pemanah) */
+{const dovB=drawOverlay;drawOverlay=function(){dovB();if(!started||build||DEMO||p.dead)return;const f=front();let i=Math.floor(f[1]/T)*N+Math.floor(f[0]/T);if(!(i>=0&&i<N*N&&o[i]==22))i=scan(q=>q==22);
+ if(i<0||o[i]!=22){i=-1;const a=Math.floor(p.x/T),b=Math.floor(p.y/T);for(let y=b-3;y<=b+3&&i<0;y++)for(let x=a-3;x<=a+3;x++)if(x>=0&&y>=0&&x<N&&y<N&&o[y*N+x]==22){i=y*N+x;break}}
+ if(i<0)return;const X=(i%N)*T+16,Y=Math.floor(i/N)*T+16;cx.save();cx.fillStyle='rgba(255,210,122,.09)';cx.beginPath();cx.arc(X,Y,340,0,7);cx.fill();cx.setLineDash([8,7]);cx.strokeStyle='rgba(20,28,40,.45)';cx.lineWidth=4;cx.beginPath();cx.arc(X,Y,340,0,7);cx.stroke();cx.strokeStyle='rgba(255,214,120,.95)';cx.lineWidth=2;cx.stroke();cx.restore()}}
 const ctxHint5=ctxHint;ctxHint=function(){const h=ctxHint5();if(started&&!build&&!(h&&h.startsWith('[E] Bicara'))&&facedTower()>=0)return'[E] Upgrade menara';return h};
 // ---------- misi tutorial untuk semua fitur ----------
 let TF={};
@@ -3173,6 +3177,10 @@ const vgX=vGuard;vGuard=function(v,dt){
 
 // ---------- menara & pertahanan menembak hewan buas ----------
 const twX=towerUpd;towerUpd=function(dt){const thr=wl.filter(isThreat);if(!thr.length)return twX(dt);const hp0=thr.map(e=>e.hp);en.push(...thr);try{twX(dt)}finally{en.splice(en.length-thr.length,thr.length)}
+ thr.forEach((e,i)=>{if(e.hp<hp0[i]-.01){e.agro=Math.max(e.agro,10);e.gh='t'}})};
+
+// Menara Balista & jebakan juga menyerang hewan buas yang mengancam
+const dfX=defUpd;defUpd=function(dt){const thr=wl.filter(isThreat);if(!thr.length)return dfX(dt);const hp0=thr.map(e=>e.hp);en.push(...thr);try{dfX(dt)}finally{en.splice(en.length-thr.length,thr.length)}
  thr.forEach((e,i)=>{if(e.hp<hp0[i]-.01){e.agro=Math.max(e.agro,10);e.gh='t'}})};
 
 // ---------- role Penambang ----------
