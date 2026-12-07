@@ -2567,4 +2567,504 @@ function mapRuler(g_,S){const z=MZ.z,k=S/N;g_.save();g_.font='10px sans-serif';g
  if(z>=2){const step=z>=6?10:20;g_.textAlign='center';for(let t_=0;t_<=N;t_+=step){const px=t_*k*z+MZ.tx,py=t_*k*z+MZ.ty;if(px>14&&px<S-14){g_.fillText(t_,px,S-6);g_.beginPath();g_.moveTo(px,S-4);g_.lineTo(px,S);g_.stroke()}if(py>14&&py<S-14){g_.textAlign='left';g_.fillText(t_,5,py+3);g_.textAlign='center'}}}
  const len=(z>=6?10:z>=2.5?20:50),w=len*k*z;g_.fillStyle='rgba(8,24,40,.75)';g_.fillRect(S-w-26,S-44,w+18,20);g_.fillStyle='#ffe9b0';g_.fillRect(S-w-17,S-28,w,3);g_.textAlign='center';g_.fillText('≈ '+len+' m',S-w/2-17,S-33);g_.restore()}
 const mp16=NP.mp;NP.mp=()=>mp16().replace('hanya area yang sudah','scroll mouse = zoom · seret = geser · klik 2x = reset · hanya area yang sudah');
+
+// =====================================================================
+// EKSPLORASI DUNIA: hewan liar sesuai wilayah & musim, gua / bunker /
+// reruntuhan / kamp terbengkalai, penemuan lokasi (jurnal + minimap),
+// sumber daya langka khusus lokasi.
+// =====================================================================
+(function(){
+const TAU=Math.PI*2,PO=CanvasRenderingContext2D.prototype;
+const mulb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let q=Math.imul(a^a>>>15,1|a);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296};
+const hstr=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+const $$=id=>document.getElementById(id);
+
+// ---------- item baru ----------
+const NEWI={pelt:['🧣','Kulit Binatang',8],fang:['🦷','Taring & Cakar',10],sting:['🦂','Sengat Kalajengking',9],gcrys:['💎','Kristal Gua',40],chip:['💾','Chip Elektronik',55],relic:['🏺','Relik Kuno',90],lens:['🔭','Lensa Teropong',25]};
+Object.keys(NEWI).forEach(k=>{EM[k]=NEWI[k][0];NM[k]=NEWI[k][1];SELLP[k]=NEWI[k][2];if(!IK.includes(k))IK.push(k);if(inv[k]==null)inv[k]=0;if(chestInv[k]==null)chestInv[k]=0;prevC[k]=0});
+['zk','zt','kmp'].forEach(k=>{if(inv[k]==null)inv[k]=0});
+IORD.splice(IORD.indexOf('shard')+1,0,'pelt','fang','sting','gcrys','chip','relic','lens');
+
+// ---------- musim (kalender: tiap 2 hari ganti musim) ----------
+const SEAS=[{n:'Musim Semi',e:'🌸'},{n:'Musim Panas',e:'☀️'},{n:'Musim Gugur',e:'🍂'},{n:'Musim Dingin',e:'❄️'}];
+const seasonI=()=>Math.floor(dayN()/2)%4;
+const SEAS_MSG=['🌸 Musim Semi tiba\nBabi hutan beranak dan menjaga wilayahnya. Hati-hati di padang dan hutan.','☀️ Musim Panas tiba\nKalajengking dan buaya lebih aktif. Bawa air dan jauhi tepi rawa.','🍂 Musim Gugur tiba\nBeruang mencari makan sebelum musim dingin dan jauh lebih agresif.','❄️ Musim Dingin tiba\nSerigala turun berkelompok dari wilayah salju. Beruang mulai tidur di gua.'];
+
+// ---------- hewan liar ----------
+const SP={
+ wolf:{n:'Serigala',e:'🐺',hp:38,sp:104,dm:7,sc:1,reach:30,cd:.95,ag:250,cap:6,
+  hab:'Hutan Salju, hutan biasa, Hutan Gelap, Hutan Musim Gugur',
+  bhv:'Berburu berkelompok dan mengepung dari samping. Menyerang lalu mundur. Kabur kalau sendirian dan terluka parah.',
+  sea:'Paling ganas malam hari dan saat Musim Dingin, ketika kawanan turun ke hutan biasa.',drop:'Daging, Kulit Binatang, Taring'},
+ bear:{n:'Beruang',e:'🐻',hp:140,sp:58,dm:18,sc:1.4,reach:46,cd:1.7,ag:165,cap:2,
+  hab:'Hutan biasa, Hutan Gelap, Hutan Musim Gugur',
+  bhv:'Lambat tetapi berbahaya. Berdiri mengaum sebentar lalu menyeruduk lurus. Punya sarang di gua.',
+  sea:'Sangat agresif saat Musim Gugur. Saat Musim Dingin ia cenderung tidur di sarang.',drop:'Banyak Daging, Kulit Binatang, Taring & Cakar'},
+ croc:{n:'Buaya Rawa',e:'🐊',hp:95,sp:96,dm:15,sc:1.2,reach:42,cd:2,ag:125,cap:3,
+  hab:'Kolam di Rawa Beracun dan Rawa Jamur Cahaya',
+  bhv:'Mengintai di bawah air, hanya mata yang terlihat. Menerkam sangat cepat dari air lalu mundur. Lambat di darat.',
+  sea:'Lebih aktif saat Musim Panas dan saat hujan.',drop:'Daging, Kulit Binatang, Taring'},
+ scorp:{n:'Kalajengking Gurun',e:'🦂',hp:22,sp:78,dm:5,sc:.75,reach:24,cd:1.1,ag:105,cap:4,
+  hab:'Gurun Pasir',
+  bhv:'Bersembunyi di bawah pasir, lalu muncul tiba-tiba. Sengatnya meracuni.',
+  sea:'Berkeliaran lebih banyak saat Musim Panas dan malam hari.',drop:'Sengat Kalajengking'},
+ boar:{n:'Babi Hutan',e:'🐗',hp:58,sp:72,dm:11,sc:1.05,reach:32,cd:1.4,ag:95,cap:3,
+  hab:'Hutan, Padang Musim Semi, Hutan Musim Gugur, Hutan Gelap',
+  bhv:'Merumput tenang sampai kamu mendekat atau menyerangnya. Menyeruduk lurus lalu kelelahan sebentar.',
+  sea:'Paling galak saat Musim Semi karena menjaga anaknya.',drop:'Daging, Kulit Binatang, kadang Taring'}
+};
+
+// ---------- jenis lokasi ----------
+const TP={
+ gua:{e:'⛰️',n:'Gua',hz:'Gelap pekat dan dihuni hewan buas',rare:'gcrys',rn:'Kristal Gua'},
+ bunker:{e:'🛡️',n:'Bunker',hz:'Udara beracun dan alarm yang memanggil zombie',rare:'chip',rn:'Chip Elektronik'},
+ ruins:{e:'🏚️',n:'Reruntuhan',hz:'Lantai rapuh yang bisa runtuh',rare:'relic',rn:'Relik Kuno'},
+ camp:{e:'⛺',n:'Kamp Terbengkalai',hz:'Jerat beruang tersembunyi dan hewan liar',rare:'lens',rn:'Lensa Teropong'}
+};
+// ---------- daftar lokasi + catatan cerita ----------
+const SD=[
+ {id:'gua_beruang',tp:'gua',n:'Gua Beruang Sunyi',isl:1,bio:[4,0],gd:[['bear',1]],nt:[
+  {t:'Catatan Pemburu Hendra',x:'Hari ke-9. Beruang itu tidak tidur seperti biasanya. Ada lumut merah di bulunya dan matanya tak lagi mengenali jejak manusia. Kristal di dinding belakang gua berpendar setiap ia mengaum. Aku tidak berani mengambilnya.',h:'camp_pemburu'},
+  {t:'Goresan di Dinding',x:'Seseorang menggores batu dengan pisau: "Yang masuk lewat mulut gua jarang keluar lewat jalan yang sama. Jangan percaya gelap, percayalah pada cahaya kristal."'}]},
+ {id:'gua_es',tp:'gua',n:'Gua Es Berbisik',isl:1,bio:[1],gd:[['wolf',3]],nt:[
+  {t:'Buku Lapangan Dr. Sekar',x:'Kristal di gua es ini bergetar mengikuti suara. Kami menyebutnya kristal gema. Serigala di sini berburu berkelompok dan baru turun ke hutan ketika musim dingin tiba. Aku mencatat ini sebelum badai datang.',h:'bunker_7'},
+  {t:'Jejak Terakhir',x:'Sisa tenda dan satu sepatu bot membeku dekat mulut gua. Tidak ada tubuh, hanya jejak cakar yang berputar mengelilingi tempat ini.'}]},
+ {id:'bunker_7',tp:'bunker',n:'Bunker Argantara 7',isl:1,bio:[2,0],gd:[],nt:[
+  {t:'Memo Internal Argantara',x:'KEPADA SELURUH STAF: Pulau Rimba resmi berstatus karantina. Jangan menyebut kata "lumut" dalam komunikasi radio. Semua sampel dipindahkan ke Stasiun Wanara. Bunker ini disegel mulai pukul 02.00.',h:'ruin_menara'},
+  {t:'Log Alarm Brankas',x:'Membuka brankas akan membunyikan alarm yang memanggil unit di permukaan. Penjaga terakhir menulis: "Kalau kau membaca ini, ambil chipnya lalu lari. Jangan menunggu alarm selesai."'}]},
+ {id:'ruin_kuil',tp:'ruins',n:'Reruntuhan Kuil Penjaga',isl:1,bio:[0,4],gd:[['boar',2]],nt:[
+  {t:'Prasasti Lapuk',x:'Pulau ini dahulu bernama Rimba Sakti. Para penjaga menaruh relik di altar tiap musim gugur supaya hutan tetap tenang. Setelah altar ditinggalkan, hutan mulai gelisah.',h:'camp_karavan'},
+  {t:'Peringatan Pemburu',x:'Lantai bagian tengah retak dan rapuh. Injak hanya batu yang ditumbuhi lumut tebal, dan perhatikan retakan di bawah kakimu.'}]},
+ {id:'ruin_menara',tp:'ruins',n:'Reruntuhan Menara Radio Tua',isl:1,bio:[2],gd:[['scorp',3]],nt:[
+  {t:'Catatan Operator Radio',x:'Tiga minggu aku mengirim SOS ke daratan, tetapi hanya statis yang menjawab. Suatu malam ada balasan, suara perempuan menyebut nama kapal Kirana. Setelah itu radioku mati selamanya.',h:'camp_kirana'}]},
+ {id:'camp_pemburu',tp:'camp',n:'Kamp Pemburu Hendra',isl:1,bio:[0,1],gd:[['wolf',2]],nt:[
+  {t:'Surat untuk Istri',x:'Aku tidak pulang bulan ini. Hutan terlalu ramai oleh sesuatu yang bukan hewan. Kalau surat ini sampai, jual perangkapku dan jangan cari aku di gua beruang.',h:'gua_beruang'}]},
+ {id:'camp_kirana',tp:'camp',n:'Kamp Survei Kirana',isl:1,bio:[3],gd:[],nt:[
+  {t:'Jurnal Dewi, Botanis Kirana',x:'Kami membuka kamp survei di tepi rawa sementara kapten memperbaiki lambung kapal. Buaya di sini jauh lebih besar daripada yang tercatat. Lumut rawa menyerap suara radio. Jika ada yang membaca ini, Dr. Wira mungkin masih hidup di Pulau Seberang.',h:'bunker_b2'}]},
+ {id:'camp_karavan',tp:'camp',n:'Kamp Karavan Gurun',isl:1,bio:[2],gd:[['scorp',2]],nt:[
+  {t:'Peta Pedagang',x:'Kami berhenti karena unta kehabisan air. Pedagang tua bercerita tentang kuil di hutan tempat orang menaruh benda berharga untuk dewa hutan. Kami tidak berani mendekat sebelum Musim Gugur.',h:'ruin_kuil'}]},
+ {id:'gua_kristal',tp:'gua',n:'Gua Kristal Wanara',isl:2,bio:[5,6,7],gd:[['bear',1]],nt:[
+  {t:'Catatan Dr. Wira',x:'Kristal gua ini memantulkan cahaya jamur rawa hingga spora tampak seperti bintang. Aku curiga Lumut Merah tidak menyukai cahaya kristal. Aku menyimpan sampel di sini sebelum mereka mengejarku.',h:'bunker_b2'}]},
+ {id:'bunker_b2',tp:'bunker',n:'Bunker Karantina B-2',isl:2,bio:[6,5],gd:[],nt:[
+  {t:'Rekaman Teks Argantara',x:'Pulau Wanara dipakai sebagai laboratorium terbuka. Setiap musim punya spora berbeda, dan itulah alasan mereka memilih tempat ini. Penawarnya sudah ada. Kami hanya terlambat merilisnya.',h:'ruin_dermaga'}]},
+ {id:'ruin_dermaga',tp:'ruins',n:'Reruntuhan Dermaga Lama',isl:2,bio:[5,6,7],gd:[['wolf',2]],nt:[
+  {t:'Papan Nama Retak',x:'Dermaga ini dibangun untuk kapal pengangkut spora. Tidak ada yang pernah menurunkan muatannya. Di bawah papan lantai ada pondasi batu yang jauh lebih tua daripada Argantara.',h:'camp_penyintas'}]},
+ {id:'camp_penyintas',tp:'camp',n:'Kamp Penyintas Pulau',isl:2,bio:[6,5],gd:[['boar',2]],nt:[
+  {t:'Catatan Laras',x:'Kami menandai pohon dengan pita merah supaya tidak tersesat. Babi hutan di padang semi menyerang siapa pun yang lewat saat musim ini. Jangan lari lurus. Lari menyamping dan mereka akan kehabisan tenaga.',h:'gua_kristal'}]}
+];
+
+// ---------- sprite tile lokasi ----------
+const K={};
+function defK(id,w,h,draw,solid,light,floor){const k=lmDef(id,w,h,draw,light?{light}:{});if(!solid){SOL.delete(k);HP[k]=1}if(floor)FLK.add(k);return k}
+K.rock=defK('x_rock',32,40,x=>{sh(x,[16,14],37);x.fillStyle='#3b3731';x.beginPath();x.moveTo(1,37);x.lineTo(3,18);x.lineTo(9,8);x.lineTo(18,3);x.lineTo(26,9);x.lineTo(31,22);x.lineTo(30,37);x.closePath();x.fill();
+ x.fillStyle='#4d4740';x.beginPath();x.moveTo(4,34);x.lineTo(6,19);x.lineTo(12,10);x.lineTo(19,7);x.lineTo(17,20);x.lineTo(12,30);x.closePath();x.fill();
+ x.fillStyle='#625b51';x.beginPath();x.moveTo(10,12);x.lineTo(18,5);x.lineTo(21,9);x.lineTo(14,14);x.closePath();x.fill();
+ rc(x,'#2a2723',22,20,2,12);rc(x,'#2a2723',14,24,6,2);rc(x,'#5f7f3a',3,32,6,3);rc(x,'#5f7f3a',22,33,5,2)},1);
+K.rwall=defK('x_rwall',32,36,x=>{sh(x,[16,14],33);rc(x,'#85806f',0,12,32,22);rc(x,'#6a6656',0,33,32,1);
+ [[0,7],[7,4],[14,9],[20,5],[27,10]].forEach(([a,b])=>{rc(x,'#85806f',a,b,6,13-b+3);rc(x,'#a59f8c',a,b,6,2)});
+ for(let r=0;r<4;r++){rc(x,'#6a6656',0,16+r*5,32,1);for(let c=0;c<4;c++)rc(x,'#6a6656',(c*8+(r%2?4:0))%32,16+r*5,1,5)}
+ rc(x,'#5f7f3a',2,10,7,3);rc(x,'#4f6f30',20,28,9,5);rc(x,'#5f7f3a',12,32,6,2)},1);
+K.rpill=defK('x_rpill',32,46,x=>{sh(x,[16,12],43);rc(x,'#7d7968',7,39,18,5);rc(x,'#9a9686',10,14,12,26);rc(x,'#b3ae9b',10,14,3,26);rc(x,'#7d7968',19,14,3,26);
+ x.fillStyle='#9a9686';x.beginPath();x.moveTo(9,14);x.lineTo(12,6);x.lineTo(16,11);x.lineTo(20,4);x.lineTo(23,14);x.closePath();x.fill();rc(x,'#b3ae9b',12,6,4,5);
+ rc(x,'#5f7f3a',9,24,3,12);rc(x,'#4f6f30',20,18,3,10);rc(x,'#5f7f3a',12,32,8,2)},1);
+K.bwall=defK('x_bwall',32,36,x=>{sh(x,[16,14],33);rc(x,'#7b838d',0,10,32,24);rc(x,'#9aa3ad',0,6,32,5);rc(x,'#5a626c',0,10,32,1);rc(x,'#686f79',0,22,32,1);rc(x,'#686f79',16,11,1,11);rc(x,'#686f79',8,23,1,10);rc(x,'#686f79',24,23,1,10);
+ for(let i=0;i<4;i++){rc(x,i%2?'#20242a':'#d8b020',i*8,30,4,4);rc(x,i%2?'#d8b020':'#20242a',i*8+4,30,4,4)}rc(x,'#8a5a3a',5,12,2,10);rc(x,'#8a5a3a',22,12,3,8)},1);
+K.lamp=defK('x_lamp',16,38,x=>{sh(x,[8,6],35);rc(x,'#4a4f58',7,12,2,23);rc(x,'#2a2f36',4,34,8,2);rc(x,'#3a3f48',3,6,10,8);rc(x,'#ff3a2a',4,7,8,6);rc(x,'#ffb0a0',5,8,3,3)},0,[-26,95]);
+K.tent=defK('x_tent',32,36,x=>{sh(x,[16,14],33);x.fillStyle='#8f8056';x.beginPath();x.moveTo(1,33);x.lineTo(16,5);x.lineTo(31,33);x.closePath();x.fill();x.fillStyle='#a9996a';x.beginPath();x.moveTo(16,5);x.lineTo(31,33);x.lineTo(20,33);x.closePath();x.fill();
+ x.fillStyle='#1b150c';x.beginPath();x.moveTo(12,33);x.lineTo(16,17);x.lineTo(20,33);x.closePath();x.fill();rc(x,'#6a5a3a',15,2,2,5);rc(x,'#3a2e1c',3,31,2,4);rc(x,'#3a2e1c',27,31,2,4);rc(x,'#6a6a54',6,24,4,1);rc(x,'#6a6a54',22,18,4,1)},1);
+K.crate=defK('x_crate',32,30,x=>{sh(x,[16,13],27);rc(x,'#8a6a3a',3,10,16,16);rc(x,'#a98a52',3,10,16,3);rc(x,'#5a4224',3,17,16,1);rc(x,'#5a4224',10,10,1,16);rc(x,'#7a5a30',16,16,13,10);rc(x,'#a98a52',16,16,13,3);rc(x,'#5a4224',22,16,1,10);rc(x,'#6a4a2a',8,6,10,4);rc(x,'#3a2a14',20,24,6,2)},1);
+K.crys=defK('x_crys',28,38,x=>{sh(x,[14,11],35);[[8,34,6,18,'#38c8d8','#8af0ff'],[16,35,7,26,'#5a8af0','#a8c4ff'],[22,34,5,14,'#38c8d8','#8af0ff'],[3,33,4,10,'#9a5af0','#d0a8ff']].forEach(([a,b,w,h,c1,c2])=>{x.fillStyle=c1;x.beginPath();x.moveTo(a-w/2,b);x.lineTo(a,b-h);x.lineTo(a+w/2,b);x.closePath();x.fill();x.fillStyle=c2;x.beginPath();x.moveTo(a-w/2,b);x.lineTo(a,b-h);x.lineTo(a,b);x.closePath();x.fill()})},1,[-20,85]);
+K.stal=defK('x_stal',24,34,x=>{sh(x,[12,9],31);x.fillStyle='#4a443c';x.beginPath();x.moveTo(3,31);x.lineTo(9,7);x.lineTo(12,2);x.lineTo(15,8);x.lineTo(21,31);x.closePath();x.fill();x.fillStyle='#66604f';x.beginPath();x.moveTo(3,31);x.lineTo(9,7);x.lineTo(12,2);x.lineTo(11,31);x.closePath();x.fill()},1);
+K.crack=defK('x_crack',32,32,x=>{rc(x,'#8d877a',2,2,28,28);rc(x,'#a39d8d',2,2,28,2);rc(x,'#6e685b',2,28,28,2);x.strokeStyle='#2b2620';x.lineWidth=1.6;x.beginPath();x.moveTo(16,2);x.lineTo(14,9);x.lineTo(19,15);x.lineTo(13,21);x.lineTo(17,30);x.moveTo(14,9);x.lineTo(5,12);x.moveTo(19,15);x.lineTo(29,14);x.stroke();rc(x,'#5f7f3a',22,22,5,4)},0,null,1);
+K.pit=defK('x_pit',32,32,x=>{x.fillStyle='#6a6456';x.beginPath();x.ellipse(16,17,14,11,0,0,7);x.fill();x.fillStyle='#14110d';x.beginPath();x.ellipse(16,18,11,8,0,0,7);x.fill();rc(x,'#3a342a',9,15,5,2);rc(x,'#3a342a',18,19,6,2)},0,null,1);
+K.trap=defK('x_trap',32,32,x=>{[[6,8],[11,22],[22,10],[20,24],[14,14],[25,17],[8,16]].forEach(([a,b],i)=>{x.fillStyle=i%2?'#6a7a3a':'#8a6a3a';x.beginPath();x.ellipse(a+2,b+2,4,2.4,i,0,7);x.fill()});rc(x,'#9aa0a8',12,16,8,1.5);rc(x,'#9aa0a8',13,13,1,3);rc(x,'#9aa0a8',17,13,1,3)},0,null,1);
+K.trapx=defK('x_trapx',32,32,x=>{rc(x,'#5a6068',9,15,14,3);rc(x,'#9aa0a8',9,14,14,1.5);for(let i=0;i<5;i++)rc(x,'#c8ced6',10+i*3,17,1.5,3);x.strokeStyle='#4a4f58';x.lineWidth=1.5;x.beginPath();x.moveTo(23,17);x.lineTo(29,23);x.stroke()},0,null,1);
+K.bones=defK('x_bones',32,32,x=>{x.fillStyle='#e8e0c8';x.beginPath();x.ellipse(11,19,4,3.5,0,0,7);x.fill();rc(x,'#2a2418',9,18,2,2);rc(x,'#2a2418',12,18,2,2);for(let i=0;i<4;i++)rc(x,'#d8d0b8',16+i*3,14+i,1.6,9);rc(x,'#d8d0b8',15,19,13,1.4)},0,null,1);
+K.ash=defK('x_ash',32,32,x=>{x.fillStyle='#2a2622';x.beginPath();x.ellipse(16,18,12,8,0,0,7);x.fill();x.fillStyle='#4a443c';x.beginPath();x.ellipse(16,17,8,5,0,0,7);x.fill();x.strokeStyle='#3a2a18';x.lineWidth=3;x.beginPath();x.moveTo(8,22);x.lineTo(23,13);x.moveTo(9,13);x.lineTo(24,22);x.stroke()},0,null,1);
+K.hatch=defK('x_hatch',32,32,x=>{rc(x,'#59616b',2,6,28,20);rc(x,'#7b838d',2,6,28,3);for(let i=0;i<4;i++){rc(x,'#d8b020',3+i*7,24,3,2)}[[4,9],[26,9],[4,20],[26,20]].forEach(([a,b])=>rc(x,'#2a2f36',a,b,2,2));rc(x,'#2a2f36',8,13,16,1)},0,null,1);
+const GROUND_K=new Set([K.crack,K.pit,K.trap,K.trapx,K.bones,K.ash,K.hatch]);
+
+// ---------- sprite benda lokasi (peti, loker, catatan, dll) ----------
+const SOS={};
+(function(){
+ const dk='#1a0f06';
+ SOS.chest=[mk(30,26,x=>{sh(x,[15,12],24);rc(x,'#7a5230',3,11,24,12);rc(x,'#8d6238',2,6,26,6);rc(x,'#3d3d46',8,6,3,17);rc(x,'#3d3d46',19,6,3,17);rc(x,'#e0b040',13,12,4,4);rc(x,'#5a3a1c',3,21,24,2)}),
+  mk(30,26,x=>{sh(x,[15,12],24);rc(x,'#7a5230',3,11,24,12);rc(x,dk,4,11,22,4);rc(x,'#8d6238',2,0,26,5);rc(x,'#3d3d46',8,0,3,5);rc(x,'#3d3d46',19,0,3,5);rc(x,'#5a3a1c',3,21,24,2)})];
+ SOS.locker=[mk(22,34,x=>{sh(x,[11,9],32);rc(x,'#7c8794',2,2,18,29);rc(x,'#9aa5b1',2,2,18,3);rc(x,'#5a6470',10,3,1,28);rc(x,'#3a4048',4,10,4,1);rc(x,'#3a4048',4,13,4,1);rc(x,'#3a4048',13,10,4,1);rc(x,'#3a4048',13,13,4,1);rc(x,'#d8d0b0',8,18,2,4);rc(x,'#d8d0b0',13,18,2,4);rc(x,'#8a5a3a',4,24,4,5)}),
+  mk(22,34,x=>{sh(x,[11,9],32);rc(x,'#7c8794',2,2,18,29);rc(x,dk,4,5,14,24);rc(x,'#5a6470',2,2,3,29);rc(x,'#9aa5b1',-4,4,6,26);rc(x,'#7c8794',-4,4,2,26)})];
+ SOS.pack=[mk(24,24,x=>{sh(x,[12,10],22);rc(x,'#5a6a3a',3,6,18,15);rc(x,'#6e8046',3,6,18,6);rc(x,'#3a4424',3,13,18,1);rc(x,'#d8b040',10,10,4,3);rc(x,'#3a3020',2,10,2,10);rc(x,'#3a3020',20,10,2,10)}),
+  mk(24,24,x=>{sh(x,[12,10],22);rc(x,'#5a6a3a',3,10,18,11);rc(x,dk,5,10,14,4);rc(x,'#6e8046',3,4,18,5);rc(x,'#3a3020',2,10,2,10)})];
+ SOS.safe=[mk(30,32,x=>{sh(x,[15,12],30);rc(x,'#4a5058',2,3,26,26);rc(x,'#6a727c',2,3,26,3);rc(x,'#363b42',5,8,20,18);x.fillStyle='#c8ced6';x.beginPath();x.arc(15,17,5,0,7);x.fill();x.fillStyle='#363b42';x.beginPath();x.arc(15,17,2.5,0,7);x.fill();rc(x,'#d8b020',14,10,2,3);rc(x,'#2a2f36',3,28,5,3);rc(x,'#2a2f36',22,28,5,3)}),
+  mk(30,32,x=>{sh(x,[15,12],30);rc(x,'#4a5058',2,3,26,26);rc(x,dk,5,8,20,18);rc(x,'#6a727c',2,3,26,3);rc(x,'#5a6068',-6,8,10,18);rc(x,'#2a2f36',3,28,5,3);rc(x,'#2a2f36',22,28,5,3)})];
+ SOS.altar=[mk(30,38,x=>{sh(x,[15,12],36);rc(x,'#85806f',4,22,22,13);rc(x,'#a59f8c',3,20,24,4);rc(x,'#6a6656',4,33,22,2);x.fillStyle='#ffd24a';x.beginPath();x.ellipse(15,14,6,7,0,0,7);x.fill();rc(x,'#b8861e',11,8,8,3);rc(x,'#fff0a0',11,11,3,6)}),
+  mk(30,38,x=>{sh(x,[15,12],36);rc(x,'#85806f',4,22,22,13);rc(x,'#a59f8c',3,20,24,4);rc(x,'#6a6656',4,33,22,2);rc(x,'#4a463a',10,17,10,3)})];
+ SOS.note=[mk(20,22,x=>{sh(x,[10,7],20);rc(x,'#e8dcb8',3,5,14,14);rc(x,'#f4ead0',3,5,14,3);for(let i=0;i<4;i++)rc(x,'#5a4a30',5,10+i*2,10,1);rc(x,'#b04a3a',13,14,3,3)}),
+  mk(20,22,x=>{sh(x,[10,7],20);rc(x,'#b0a584',3,6,14,13);for(let i=0;i<3;i++)rc(x,'#6a5a40',5,10+i*2,10,1)})];
+ SOS.term=[mk(24,34,x=>{sh(x,[12,9],32);rc(x,'#4a5058',3,16,18,15);rc(x,'#363b42',5,5,14,13);rc(x,'#1e3a2a',6,6,12,10);rc(x,'#4aff8a',7,8,6,1);rc(x,'#4aff8a',7,11,9,1);rc(x,'#4aff8a',7,14,4,1);rc(x,'#6a727c',6,20,12,4)}),
+  mk(24,34,x=>{sh(x,[12,9],32);rc(x,'#4a5058',3,16,18,15);rc(x,'#363b42',5,5,14,13);rc(x,'#14201a',6,6,12,10);rc(x,'#6a727c',6,20,12,4)})];
+})();
+const SOT={chest:'Peti Usang',locker:'Loker Besi',pack:'Ransel Tertinggal',safe:'Brankas Bunker',altar:'Altar Relik',note:'Catatan',term:'Terminal Rusak'};
+
+// ---------- penempatan lokasi ----------
+const S2=[],XS={ds:{},bst:{},kill:{},trk:null,rd:0,sg:0,cl:{}};
+const dsOf=s=>XS.ds[s.id]||(XS.ds[s.id]={d:0,r:0,op:[],n:[],c:0,al:0});
+const FOOT={gua:[7,6],bunker:[7,6],ruins:[8,6],camp:[6,6]};
+const idx_=(x,y)=>y*N+x;
+function landOK(cx0,cy0,hw,hh){for(let y=cy0-hh;y<=cy0+hh;y++)for(let x=cx0-hw;x<=cx0+hw;x++){if(x<3||y<3||x>=N-3||y>=N-3)return 0;const i=idx_(x,y);if((g[i]!=2&&g[i]!=3)||SITE_AT[i])return 0;const k=o[i];if((k>=7&&k<=15)||k>=60)return 0}return 1}
+function pickSpot(sd){
+ const R_=mulb(hstr(sd.id)^1337),lm=[[SX,SY],[CRX,CRY],[RNX,RNY],[GTX,GTY],[WRX,WRY],[POSX,POSY],[DMX,DMY],[C,C],[HOME.x/T,HOME.y/T]],[hw,hh]=FOOT[sd.tp];
+ for(let pass=0;pass<2;pass++)for(let n=0;n<6000;n++){
+  let tx,ty;
+  if(sd.isl==1){const a=R_()*TAU,r=24+R_()*(MR1-36);tx=Math.round(C+Math.cos(a)*r);ty=Math.round(C+Math.sin(a)*r);if(onI2(tx*T,ty*T))continue}
+  else{tx=Math.round(I2X+(R_()-.5)*200);ty=Math.round(I2Y+(R_()-.5)*200);if(tx<4||ty<4||tx>=N-4||ty>=N-4||!onI2(tx*T,ty*T))continue}
+  const b=bm[idx_(tx,ty)];if(pass==0&&!sd.bio.includes(b))continue;if(pass==1&&(sd.isl==2?b<5||b>7:b>4))continue;
+  if(!landOK(tx,ty,hw,hh))continue;if(lm.some(q=>Math.hypot(tx-q[0],ty-q[1])<(sd.isl==1&&q[0]==C?27:22)))continue;if(S2.some(s=>Math.hypot(tx-s.tx,ty-s.ty)<26))continue;
+  return[tx,ty]}
+ return null}
+function addSO(s,type,x,y,lt){s.so.push({type,tx:x,ty:y,x:(x+.5)*T,y:(y+1)*T-5,lt:lt||'min',i:s.so.length})}
+function buildSite(s){
+ const cx0=s.tx,cy0=s.ty,[hw,hh]=FOOT[s.tp],put_=(x,y,k)=>{const i=idx_(x,y);o[i]=k;oh[i]=HP[k]||1;fl[i]=0},flr=(x,y)=>{g[idx_(x,y)]=3};
+ for(let y=cy0-hh;y<=cy0+hh;y++)for(let x=cx0-hw;x<=cx0+hw;x++){const i=idx_(x,y);o[i]=0;oh[i]=0;fl[i]=0}
+ s.so=[];s.zone=null;
+ if(s.tp=='gua'){const rx=6,ry=4.6;
+  for(let y=cy0-6;y<=cy0+6;y++)for(let x=cx0-8;x<=cx0+8;x++){const dx=(x-cx0)/rx,dy=(y-cy0)/ry,d=dx*dx+dy*dy;if(d<=.62)flr(x,y);else if(d<=1.25){if(y>cy0+1&&Math.abs(x-cx0)<=1)flr(x,y);else put_(x,y,K.rock)}}
+  [[-3,-2],[3,-2],[1,-3]].forEach(([a,b])=>put_(cx0+a,cy0+b,K.crys));[[-4,0],[4,1],[-3,2]].forEach(([a,b])=>put_(cx0+a,cy0+b,K.stal));
+  addSO(s,'chest',cx0,cy0-2,'vault');addSO(s,'pack',cx0-3,cy0+1,'min');addSO(s,'note',cx0+3,cy0+1,'note');
+  s.zone={k:'e',rx,ry};
+ }else if(s.tp=='bunker'){
+  const x0=cx0-5,x1=cx0+5,y0=cy0-4,y1=cy0+3;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const wall=y==y0||y==y1||x==x0||x==x1;if(wall&&!(y==y1&&x==cx0))put_(x,y,K.bwall);else flr(x,y)}
+  for(let y=cy0-3;y<=cy0-1;y++)put_(cx0+2,y,K.bwall);
+  put_(cx0,cy0+4,K.hatch);flr(cx0,cy0+4);put_(cx0,cy0+4,K.hatch);
+  [[-4,-3],[-4,2],[4,2]].forEach(([a,b])=>put_(cx0+a,cy0+b,K.lamp));[[-3,1],[1,1]].forEach(([a,b])=>put_(cx0+a,cy0+b,K.crate));
+  addSO(s,'locker',cx0-3,cy0-3,'min');addSO(s,'locker',cx0-1,cy0-3,'min');addSO(s,'safe',cx0+3,cy0-2,'vault');addSO(s,'term',cx0-4,cy0,'note');
+  s.zone={k:'r',x0:x0+1,x1:x1-1,y0:y0+1,y1:y1-1};
+ }else if(s.tp=='ruins'){
+  const x0=cx0-7,x1=cx0+7,y0=cy0-5,y1=cy0+4;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const wall=y==y0||y==y1||x==x0||x==x1;if(wall){if(!(y==y1&&Math.abs(x-cx0)<=1)&&hs(x*7+s.tx,y*13+s.ty)>.34)put_(x,y,K.rwall);else flr(x,y)}else flr(x,y)}
+  [[-4,-2],[4,-2],[-4,1],[4,1]].forEach(([a,b])=>put_(cx0+a,cy0+b,K.rpill));
+  [[0,1],[-1,-1],[2,-1],[-3,2]].forEach(([a,b])=>put_(cx0+a,cy0+b,K.crack));
+  addSO(s,'altar',cx0,cy0-3,'vault');addSO(s,'chest',cx0-6,cy0-3,'min');addSO(s,'chest',cx0+6,cy0-3,'min');addSO(s,'note',cx0+5,cy0+2,'note');
+  s.zone={k:'r',x0:x0+1,x1:x1-1,y0:y0+1,y1:y1-1};
+ }else{
+  for(let y=cy0-5;y<=cy0+5;y++)for(let x=cx0-6;x<=cx0+6;x++)if((x-cx0)**2+(y-cy0)**2<=17)flr(x,y);
+  put_(cx0-3,cy0-2,K.tent);put_(cx0+3,cy0-2,K.tent);put_(cx0,cy0,K.ash);put_(cx0-4,cy0+2,K.crate);put_(cx0+4,cy0+2,K.crate);put_(cx0-1,cy0+2,K.bones);
+  [[-2,3],[2,3],[5,0],[-5,-1]].forEach(([a,b])=>put_(cx0+a,cy0+b,K.trap));
+  addSO(s,'chest',cx0+3,cy0-1,'min');addSO(s,'pack',cx0-3,cy0-1,'min');addSO(s,'pack',cx0,cy0-2,'rare');addSO(s,'note',cx0+1,cy0+2,'note');
+  s.zone={k:'c',r:5.5};
+ }
+ // catatan: satu objek 'note' per catatan; objek lain tetap seperti semula
+}
+SD.forEach(sd=>{const p_=pickSpot(sd);if(!p_)return;const s={...sd,tx:p_[0],ty:p_[1],x:(p_[0]+.5)*T,y:(p_[1]+.5)*T,so:[],zone:null,bio_:bm[idx_(p_[0],p_[1])]};S2.push(s);buildSite(s)});
+
+// ---------- suara ----------
+function sfx(k){try{
+ if(k=='growl'){tn(92,.55,.2,{w:'sawtooth',lp:600});nz(320,.35,.1,{f2:900,q:1})}
+ else if(k=='howl'){tn(380,1.1,.09,{w:'sine',s:560,a:.3})}
+ else if(k=='splash'){nz(800,.4,.16,{f2:220,q:.5})}
+ else if(k=='hit'){tn(140,.16,.14,{w:'square',lp:500})}
+ else if(k=='found'){tn(660,.12,.1);tn(880,.16,.1,{d:.11});tn(1320,.3,.09,{d:.24})}
+ else if(k=='open'){nz(900,.2,.12,{f2:2600,q:.7})}
+ else if(k=='alarm'){for(let i=0;i<6;i++)tn(i%2?620:880,.22,.12,{w:'square',lp:2200,d:i*.24})}
+ else if(k=='crack'){nz(500,.3,.16,{f2:120,q:.4})}
+}catch(e){}}
+
+// ---------- hewan liar ----------
+const wl=[];let PKID=0;
+const cntSp=sp=>{let n=0;for(const e of wl)if(e.sp==sp)n++;return n};
+const seenSp=sp=>{if(!XS.bst[sp]){XS.bst[sp]=1;msg('🐾 Catatan hewan baru: '+SP[sp].n+'\nLihat sifat dan kelemahannya di Jurnal Penjelajah (L)',4200)}};
+const wat=(tx,ty)=>tx>=0&&ty>=0&&tx<N&&ty<N&&!g[ty*N+tx];
+function nearWater(x,y,r){const tx=Math.floor(x/T),ty=Math.floor(y/T);for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(wat(tx+i,ty+j))return 1;return 0}
+const pond=(tx,ty)=>{let c=0;for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const x=tx+i,y=ty+j;if(x>=0&&y>=0&&x<N&&y<N&&g[y*N+x])c++}return c>=34};
+function mkWl(sp,x,y,o_){const D=SP[sp],e={sp,x,y,d:Math.random()<.5?2:3,ph:R(0,6),hp:D.hp,mhp:D.hp,lastHp:D.hp,sc:D.sc,fl:0,mv:0,st:'idle',cd:R(0,1.2),at:0,pend:0,tx:x,ty:y,w:R(.5,3),agro:0,pk:0,ang:R(0,TAU),pl:sp=='croc'?7:0,sub:sp=='croc'||sp=='scorp'?1:0,t1:0,t2:R(0,3),back:0,home:null,lair:null,cx:x,cy:y,sdir:0};if(sp=='scorp')e.st='hide';if(sp=='croc')e.st='lurk';Object.assign(e,o_||{});wl.push(e);return e}
+function armorF(){return inv.zt?.4:inv.zk?.22:0}
+function hurtP(n,e,kb){n=Math.max(1,Math.round(n*(1-armorF())));p.hp-=n;flash=.25;tx_(p.x,p.y-40,'-'+n,'#f55');SHK=Math.max(SHK,.35);sfx('hit');if(kb){const a=Math.atan2(p.y-e.y,p.x-e.x);mv(p,Math.cos(a)*kb,Math.sin(a)*kb,6)}}
+function crocOK(e,dx,dy){const nx=e.x+dx,ny=e.y+dy,tx=Math.floor(nx/T),ty=Math.floor(ny/T);if(tx<1||ty<1||tx>=N-1||ty>=N-1)return 0;return !g[ty*N+tx]||nearWater(nx,ny,2)}
+function wMove(e,tx,ty,spd,dt){
+ const dx=tx-e.x,dy=ty-e.y,dl=Math.hypot(dx,dy);if(dl<2){e.mv=0;return 0}
+ const ux=dx/dl,uy=dy/dl,s_=spd*dt,r=6*e.sc;let m=0;
+ if(e.sp!='croc'||crocOK(e,ux*s_,uy*s_))m=mv(e,ux*s_,uy*s_,r);
+ if(!m){const sd=e.sdir||(e.sdir=Math.random()<.5?1:-1),ax=ux*.35-uy*sd,ay=uy*.35+ux*sd;if(e.sp!='croc'||crocOK(e,ax*s_,ay*s_))m=mv(e,ax*s_,ay*s_,r);if(!m)e.sdir=-sd}
+ e.mv=m;if(m){e.ph+=spd*dt*.11;if(Math.abs(dx)>3)e.d=dx<0?2:3}return m}
+function idleW(e,dt,f){e.w-=dt;if(e.w<=0){e.w=R(2,5);const hx=e.home?e.home.x:e.x,hy=e.home?e.home.y:e.y,rr=e.home?150:130;e.tx=hx+R(-rr,rr);e.ty=hy+R(-rr,rr);if(Math.random()<.35){e.tx=e.x;e.ty=e.y}}
+ if(Math.hypot(e.tx-e.x,e.ty-e.y)>8)wMove(e,e.tx,e.ty,SP[e.sp].sp*f,dt);else e.mv=0}
+const faceP=e=>{e.d=p.x<e.x?2:3};
+function startAtk(e){e.at=.001;e.pend=1;e.cd=SP[e.sp].cd;faceP(e)}
+function dealBite(e){const D=SP[e.sp];
+ if(e.sp=='wolf'){hurtP(D.dm,e,0);e.back=.6}
+ else if(e.sp=='bear'){hurtP(D.dm,e,46);SHK=Math.max(SHK,.6)}
+ else if(e.sp=='croc'){hurtP(D.dm,e,0);e.st='back';e.t1=1.5;sfx('splash')}
+ else if(e.sp=='scorp'){hurtP(D.dm,e,0);p.pois=Math.max(p.pois||0,6);tx_(p.x,p.y-54,'☠ Sengatan!','#9d4');e.back=.7}
+ else{hurtP(D.dm,e,36)}}
+function wake(e){if(e.sp=='scorp'){e.sub=0;e.st='chase';fx(e.x,e.y-4,'#d8b878',8)}else if(e.sp=='croc'){if(e.st=='lurk')e.st='stalk'}else if(e.st=='sleep'||e.st=='idle')e.st=e.sp=='bear'?'rear':'chase';if(e.st=='rear'){e.t1=.55}}
+
+function wolfAI(e,dt,dp,hunt){const D=SP.wolf,nt=night(),grp=e.pk?wl.filter(q=>q.pk==e.pk).length:1;
+ if(e.st=='flee'){e.t1-=dt;const a=Math.atan2(e.y-p.y,e.x-p.x);wMove(e,e.x+Math.cos(a)*100,e.y+Math.sin(a)*100,D.sp*1.1,dt);if(e.t1<=0||dp>620){e.st='idle';e.agro=0}return}
+ if(hunt){
+  if(e.hp<e.mhp*(grp>1?.18:.35)){e.st='flee';e.t1=6;tx_(e.x,e.y-34,'🐺 kabur','#cde');return}
+  e.st='chase';
+  if(e.back>0){const a=Math.atan2(e.y-p.y,e.x-p.x);wMove(e,e.x+Math.cos(a)*80,e.y+Math.sin(a)*80,D.sp*.9,dt);return}
+  let tx=p.x,ty=p.y;if(dp>175){tx=p.x+Math.cos(e.ang)*125;ty=p.y+Math.sin(e.ang)*125}
+  if(dp>D.reach*e.sc*.8)wMove(e,tx,ty,D.sp*(nt?1.08:1),dt);else e.mv=0;
+  if(dp<D.reach*e.sc&&e.cd<=0&&!e.at)startAtk(e);
+ }else{e.st='idle';idleW(e,dt,.35)}}
+function bearAI(e,dt,dp,hunt){const D=SP.bear,S=seasonI();e.t2-=dt;
+ if(e.st=='sleep'){e.mv=0;if(dp<125||e.agro>0){e.st='rear';e.t1=.55;faceP(e);tx_(e.x,e.y-52,'🐻 GRAAAH!','#f96');sfx('growl')}return}
+ if(e.st=='rear'){e.t1-=dt;e.mv=0;faceP(e);if(e.t1<=0){e.st='charge';e.t1=.85;e.cx=p.x;e.cy=p.y;e.t2=S==2?3:4.5}return}
+ if(e.st=='charge'){e.t1-=dt;const a=Math.atan2(e.cy-e.y,e.cx-e.x);wMove(e,e.x+Math.cos(a)*100,e.y+Math.sin(a)*100,D.sp*2.3,dt);if(dp<D.reach*e.sc&&e.cd<=0&&!e.at){startAtk(e);e.t1=0}if(e.t1<=0){e.st='chase';e.back=.4}return}
+ if(hunt){
+  if(e.home&&Math.hypot(e.x-e.home.x,e.y-e.home.y)>440){e.agro=0;e.st='idle';return}
+  e.st='chase';
+  if(dp<240&&dp>85&&e.t2<=0){e.st='rear';e.t1=.55;faceP(e);tx_(e.x,e.y-52,'🐻 GRAAAH!','#f96');sfx('growl');return}
+  if(dp>D.reach*e.sc*.8&&e.back<=0)wMove(e,p.x,p.y,D.sp*(S==2?1.15:1),dt);else e.mv=0;
+  if(dp<D.reach*e.sc&&e.cd<=0&&!e.at)startAtk(e);
+ }else{
+  if(e.home){const dh=Math.hypot(e.x-e.home.x,e.y-e.home.y);if(dh<26){e.st='sleep';e.mv=0;return}else{e.st='idle';wMove(e,e.home.x,e.home.y,D.sp*.7,dt);return}}
+  e.st='idle';idleW(e,dt,S==3?.15:.4)}}
+function crocAI(e,dt,dp,hunt){const D=SP.croc;
+ if(e.st=='lunge'){e.t1-=dt;const a=Math.atan2(e.cy-e.y,e.cx-e.x);e.sub=0;wMove(e,e.x+Math.cos(a)*100,e.y+Math.sin(a)*100,D.sp*2.1,dt);if(dp<D.reach*e.sc&&e.cd<=0&&!e.at)startAtk(e);if(e.t1<=0){e.st='back';e.t1=1.4}return}
+ if(e.st=='back'){e.t1-=dt;e.sub=0;const a=Math.atan2(e.y-p.y,e.x-p.x);wMove(e,e.x+Math.cos(a)*80,e.y+Math.sin(a)*80,D.sp*.8,dt);if(e.t1<=0){e.st='lurk';e.sub=1}return}
+ e.sub=1;
+ if(hunt){
+  if(dp>D.ag*2.4&&e.agro<=0){e.st='lurk';idleW(e,dt,.25);return}
+  e.st='stalk';
+  if(dp<D.ag*.62&&e.cd<=0){e.st='lunge';e.t1=.42;e.cx=p.x;e.cy=p.y;e.sub=0;sfx('splash');tx_(e.x,e.y-34,'🐊 !','#fd8');return}
+  wMove(e,p.x,p.y,D.sp*.6,dt);
+ }else{e.st='lurk';idleW(e,dt,.22)}}
+function scorpAI(e,dt,dp,hunt){const D=SP.scorp;
+ if(e.st=='hide'){e.mv=0;e.sub=1;if(hunt){wake(e)}return}
+ if(e.back>0){const a=Math.atan2(e.y-p.y,e.x-p.x);wMove(e,e.x+Math.cos(a)*60,e.y+Math.sin(a)*60,D.sp*.8,dt);return}
+ if(hunt){e.st='chase';e.sub=0;if(dp>D.reach*e.sc*.8)wMove(e,p.x,p.y,D.sp,dt);else e.mv=0;if(dp<D.reach*e.sc&&e.cd<=0&&!e.at)startAtk(e)}
+ else{e.agro=0;if(dp>260){e.st='hide';e.sub=1;e.mv=0;fx(e.x,e.y-2,'#d8b878',4)}else idleW(e,dt,.5)}}
+function boarAI(e,dt,dp,hunt){const D=SP.boar;
+ if(e.st=='tired'){e.t1-=dt;e.mv=0;if(e.t1<=0)e.st=e.agro>0?'chase':'idle';return}
+ if(e.st=='paw'){e.t1-=dt;e.mv=0;faceP(e);if(e.t1<=0){e.st='charge';e.t1=.9;e.cx=p.x;e.cy=p.y}return}
+ if(e.st=='charge'){e.t1-=dt;const a=Math.atan2(e.cy-e.y,e.cx-e.x);wMove(e,e.x+Math.cos(a)*100,e.y+Math.sin(a)*100,D.sp*2.3,dt);if(dp<D.reach*e.sc&&e.cd<=0&&!e.at)startAtk(e);if(e.t1<=0){e.st='tired';e.t1=1.4}return}
+ if(hunt){faceP(e);if(e.cd<=0){e.st='paw';e.t1=.5;tx_(e.x,e.y-38,'🐗 !','#fd8')}else{e.st='chase';e.mv=0}}
+ else{e.st='idle';idleW(e,dt,.3)}}
+
+function wlThink(e,dt,dp){
+ const D=SP[e.sp],S=seasonI(),nt=night();
+ e.cd-=dt;if(e.agro>0)e.agro-=dt;if(e.back>0)e.back-=dt;
+ if(e.hp<e.lastHp-.01){e.agro=14;e.hit=.4;if(e.st=='sleep'||e.st=='lurk'||e.st=='hide')wake(e)}
+ e.lastHp=e.hp;if(dp<460)seenSp(e.sp);
+ let ag=D.ag;
+ if(e.sp=='wolf')ag*=(nt?1.35:1)*(S==3?1.25:1);else if(e.sp=='bear')ag*=(S==2?1.45:S==3?.7:1);else if(e.sp=='croc')ag*=(S==1?1.3:1)*(rain?1.25:1);else if(e.sp=='scorp')ag*=(S==1?1.35:1)*(nt?1.2:1);else if(e.sp=='boar')ag*=(S==0?1.45:1);
+ let hunt=e.agro>0||dp<ag;if(e.home&&e.sp!='bear'&&Math.hypot(e.x-e.home.x,e.y-e.home.y)>560){e.agro=0;hunt=false}
+ if(e.sp=='wolf'&&e.agro>0&&e.pk)wl.forEach(q=>{if(q.pk==e.pk&&q.agro<4)q.agro=8});
+ if(e.at>0){e.at+=dt;if(e.at>.2&&e.pend){e.pend=0;if(Math.hypot(p.x-e.x,p.y-e.y)<D.reach*e.sc*1.35)dealBite(e)}if(e.at>.42)e.at=0}
+ if(e.sp=='wolf')wolfAI(e,dt,dp,hunt);else if(e.sp=='bear')bearAI(e,dt,dp,hunt);else if(e.sp=='croc')crocAI(e,dt,dp,hunt);else if(e.sp=='scorp')scorpAI(e,dt,dp,hunt);else boarAI(e,dt,dp,hunt);
+ if(e.sp=='wolf'&&!e.howl&&dp<520&&dp>260&&nt&&Math.random()<dt*.05){e.howl=1;sfx('howl');tx_(e.x,e.y-34,'🐺 Auuu…','#cde')}
+}
+function wlDie(e){const D=SP[e.sp];XS.kill[e.sp]=(XS.kill[e.sp]||0)+1;
+ const dr={wolf:[['meat',1,2],['pelt',1,1,.8],['fang',1,2,.45]],bear:[['meat',3,5],['pelt',2,3],['fang',1,3,.7]],croc:[['meat',2,3],['pelt',1,2,.8],['fang',1,2,.5]],scorp:[['sting',1,2,.8]],boar:[['meat',2,3],['pelt',1,1,.7],['fang',1,1,.35]]}[e.sp],got=[];
+ dr.forEach(([k,a,b,pr])=>{if(pr&&Math.random()>pr)return;const n=RI(a,b);add(k,n);got.push('+'+n+' '+NM[k].toLowerCase())});
+ tx_(e.x,e.y-34,got.join(' · ')||'—','#fc8');gainXp({bear:35,croc:30,wolf:14,boar:12,scorp:8}[e.sp]);fx(e.x,e.y-12,'#a33',8);
+ if(e.lair){const s=S2.find(q=>q.id==e.lair);if(s&&!wl.some(q=>q!==e&&q.lair==e.lair)){const d=dsOf(s);if(!d.c){d.c=1;msg('🏁 Penghuni '+s.n+' sudah tumbang\nSekarang tempat ini lebih aman untuk dijarah.',4200);gainXp(30)}}}}
+
+// ---------- spawn dinamis sesuai wilayah, musim, waktu ----------
+function wWeight(sp,b,gt,ok,tx,ty){const S=seasonI(),nt=night();
+ if(sp=='croc'){if((b!=3&&b!=7)||gt!=0||!pond(tx,ty))return 0;return (S==1?1.4:1)*(rain?1.3:1)}
+ if(gt!=2||ok)return 0;
+ if(sp=='wolf'){const base={1:1,0:.45,4:.7,5:.6,6:.2}[b]||0;if(!base&&S==3&&(b==2))return 0;return base*(nt?1.6:.7)*(S==3?1.8:1)}
+ if(sp=='bear'){const base={0:.35,4:.5,5:.7}[b]||0;return base*(S==0?1:S==1?.7:S==2?1.7:.2)*(nt?.6:1)}
+ if(sp=='scorp'){return b==2?.8*(nt?1.3:1)*(S==1?1.6:1):0}
+ if(sp=='boar'){const base={0:.5,6:.9,5:.4,4:.3}[b]||0;return base*(S==0?1.3:1)}
+ return 0}
+const nearSite=(x,y,r)=>S2.some(s=>Math.hypot(x-s.x,y-s.y)<r);
+let spT=0;
+function wlSpawnTick(dt){spT-=dt;if(spT>0)return;spT=1.5;
+ const dyn=wl.filter(e=>!e.lair).length;if(dyn>=(night()?10:8))return;
+ for(let n=0;n<16;n++){const a=R(0,TAU),d=R(340,560),x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d,tx=Math.floor(x/T),ty=Math.floor(y/T);
+  if(tx<3||ty<3||tx>=N-3||ty>=N-3||Math.hypot(x-HOME.x,y-HOME.y)<560||nearSite(x,y,260))continue;
+  const i=ty*N+tx,b=bm[i],c=[];let tot=0;
+  Object.keys(SP).forEach(sp=>{if(cntSp(sp)>=SP[sp].cap)return;const w=wWeight(sp,b,g[i],o[i],tx,ty);if(w>0){c.push([sp,w]);tot+=w}});
+  if(!c.length)continue;let r=Math.random()*tot,sp=c[0][0];for(const q of c){r-=q[1];if(r<=0){sp=q[0];break}}
+  if(sp=='wolf'){const nn=Math.min(SP.wolf.cap-cntSp('wolf'),seasonI()==3?RI(3,4):RI(2,3)),pk=++PKID;for(let j=0;j<nn;j++){const px=x+R(-40,40),py=y+R(-40,40);if(!bx(px,py,7,0))mkWl('wolf',px,py,{pk})}}
+  else if(!bx(x,y,7,sp=='croc'?7:0))mkWl(sp,x,y);
+  return}}
+function guardSpawn(s){const d=dsOf(s);if(d.c||wl.some(e=>e.lair==s.id))return;
+ s.gd.forEach(([sp,n])=>{const pk=sp=='wolf'?++PKID:0;for(let j=0;j<n;j++){
+  let x=s.x,y=s.y;for(let t_=0;t_<30;t_++){const a=R(0,TAU),rr=sp=='bear'&&s.tp=='gua'?R(0,40):R(90,200);x=s.x+Math.cos(a)*rr;y=s.y+Math.sin(a)*rr;if(sp=='bear'&&s.tp=='gua'){y=s.y-T*1.3+R(-10,10);x=s.x+R(-30,30)}if(!bx(x,y,8,0)&&g[Math.floor(y/T)*N+Math.floor(x/T)]==2)break}
+  mkWl(sp,x,y,{lair:s.id,home:{x:s.x,y:s.y+(sp=='bear'&&s.tp=='gua'?-T*1.3:0)},pk,st:sp=='bear'?'sleep':sp=='scorp'?'hide':'idle'})}})}
+
+// ---------- gambar hewan ----------
+const ART={
+ wolf(F,e,lg){const gr='#80858f',gl='#a6abb5',gd='#5d616a';F(gd,-9-lg*.5,-7,2.5,7);F(gd,-5+lg*.5,-7,2.5,7);F(gd,4-lg*.5,-7,2.5,7);F(gd,8+lg*.5,-7,2.5,7);F(gr,-15,-17-(e.st=='chase'?1:0),6,3);F(gd,-17,-16,3,2);F(gr,-10,-17,21,9);F(gl,-9,-18,19,3);F('#c9ccd2',-8,-10,17,2);F(gr,9,-21,7,8);F(gl,10,-22,5,2);F(gr,14,-19,7,5);F('#222',20,-19,2,2);F(gd,10,-25,2,4);F(gd,13,-25,2,4);F(e.agro>0||e.st=='chase'?'#ff4a3a':'#f0d060',14,-19,1.4,1.4);if(e.at>0){F('#fff',17,-14,1,2);F('#fff',19,-14,1,2)}},
+ bear(F,e,lg){const br='#5b3d26',bl='#7a5535',bd='#3b2616',up=e.st=='rear'?-5:0,sl=e.st=='sleep';if(sl){F(br,-14,-16,30,13);F(bl,-13,-17,27,3);F(br,13,-14,10,9);F('#8a6a4a',21,-11,5,4);F('#1b1b1b',25,-11,2,2);F(bd,13,-17,3,3);F('#3a2a1a',17,-10,3,1);return}
+  F(bd,-12-lg*.4,-9,6,9);F(bd,-4+lg*.4,-9,6,9);F(bd,5-lg*.4,-9,6,9);F(bd,11+lg*.4,-9,5,9);F(br,-15,-27+(up?2:0),31,19);F(bl,-14,-28+(up?2:0),28,4);F(br,-5,-32,16,6);F(bl,-4,-33,13,2);F(br,11,-31+up,11,12);F(bl,12,-32+up,9,2);F('#8a6a4a',20,-26+up,6,6);F('#1b1b1b',25,-26+up,2,2);F(bd,12,-35+up,3,4);F(bd,18,-35+up,3,4);F(e.agro>0||e.st!='idle'?'#ff4a3a':'#e0c060',17,-29+up,1.6,1.6);if(e.at>0||e.st=='rear'){F('#eee',24,-21+up,1.4,3);F('#eee',21,-21+up,1.4,3);F('#eee',17,-15,1.5,3);F('#eee',20,-15,1.5,3)}},
+ croc(F,e,lg){if(e.sub){cx.strokeStyle='rgba(210,235,255,.55)';cx.lineWidth=1;const r=(Math.sin(t*3+e.x)*.5+.5)*4;cx.beginPath();cx.ellipse(6,-2,10+r,3+r*.3,0,0,7);cx.stroke();cx.beginPath();cx.ellipse(6,-2,16+r,5+r*.4,0,0,7);cx.stroke();F('#2f4a1f',3,-6,4,3);F('#2f4a1f',10,-6,4,3);F('#ffe060',4,-5,1.5,1.5);F('#ffe060',11,-5,1.5,1.5);return}
+  F('#3a5224',-8+lg*.3,-3,4,4);F('#3a5224',5-lg*.3,-3,4,4);F('#4d6b2e',-17,-8,30,7);F('#5f8038',-17,-9,30,2);for(let i=0;i<6;i++)F('#2f4a1f',-14+i*4.5,-11,2,3);F('#46602a',-27,-6,11,4);F('#46602a',-31,-5,5,2);F('#4d6b2e',12,-9,15,6);F('#5f8038',12,-10,15,2);if(e.at>0||e.st=='lunge'){F('#c04040',14,-5,12,2);F('#fff',15,-6,1,2);F('#fff',18,-6,1,2);F('#fff',21,-6,1,2);F('#fff',24,-6,1,2)}else F('#3a5224',13,-4,13,2);F('#ffe060',14,-11,2,2)},
+ scorp(F,e,lg){if(e.sub){F('#d8b878',-6,-3,12,3);F('#c8a868',-4,-5,8,3);F('#a88848',-2,-6,4,1);return}
+  const c='#c28a3c',d='#8a5a22';F(d,-6,-2,2,2);F(d,-2,-2,2,2);F(d,3,-2,2,2);F(c,-5,-5,10,4);F('#d9a050',-5,-5,10,1.4);F(c,5,-6,4,2);F(c,8,-8,3,3);F(d,10,-6,2,2);F(c,-7,-7,2,3);F(c,-9,-10,2,3);F(c,-9,-13,2,3);F(c,-6,-15,3,2);F('#e03a2a',-4,-15,1.5,3);F('#2a1a0a',4,-5,1,1)},
+ boar(F,e,lg){const br='#6b5440',bd='#3a2c20',pw=e.st=='paw'?1:0;F(bd,-8-lg*.5,-6,3,6);F(bd,-3+lg*.5,-6,3,6);F(bd,4-lg*.5,-6,3,6);F(bd,8+lg*.5-(pw?2:0),-6-(pw?2:0),3,6);F(br,-11,-15,22,10);F(bd,-9,-17,16,3);F('#8a7058',-10,-15,20,2);F(br,10,-15+(e.st=='tired'?3:0),8,8);F('#a08060',17,-11+(e.st=='tired'?3:0),4,4);F('#222',20,-11,1.5,1.5);F('#f4efe0',17,-9+(e.st=='tired'?3:0),1.4,3);F(bd,11,-18+(e.st=='tired'?3:0),3,3);F(bd,-13,-13,2,4);F(e.agro>0||e.st=='charge'?'#ff4a3a':'#f0d060',14,-13,1.4,1.4)}
+};
+function drawWl(e){const D=SP[e.sp];cx.save();cx.translate(Math.round(e.x),Math.round(e.y));const f=e.d==2?-1:1;
+ cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.ellipse(0,1,e.sp=='bear'?14:e.sp=='croc'?(e.sub?5:14):e.sp=='scorp'?5:9,3,0,0,7);if(!(e.sub&&e.sp=='croc'))cx.fill();
+ cx.scale(f,1);const lg=e.mv?Math.sin(e.ph)*3:0,F=(c,a,b,w,h)=>{cx.fillStyle=e.fl>0?'#fff':c;cx.fillRect(a,b,w,h)};
+ cx.translate(0,e.mv&&!e.sub?-Math.abs(Math.sin(e.ph))*1.5:0);ART[e.sp](F,e,lg);cx.restore();
+ if(e.hp<e.mhp&&!(e.sub&&e.sp!='scorp')){const w=Math.max(18,22*e.sc),y=e.y-(e.sp=='bear'?42:e.sp=='croc'?18:30)*e.sc;cx.fillStyle='#000';cx.fillRect(e.x-w/2,y,w,4);cx.fillStyle='#d33';cx.fillRect(e.x-w/2+1,y+1,(w-2)*Math.max(0,e.hp/e.mhp),2)}
+ if(e.st=='rear'||e.st=='paw'){cx.font='bold 14px sans-serif';cx.textAlign='center';cx.fillStyle='#000';cx.fillText('!',e.x+1,e.y-48*e.sc+1);cx.fillStyle='#ff5a3a';cx.fillText('!',e.x,e.y-48*e.sc)}}
+
+// ---------- catatan, loot, alarm ----------
+function finishSite(s){
+ let ni=0;s.so.forEach(q=>{if(q.type=='note'||q.type=='term')q.ni=ni++});
+ const off={gua:[-2,0],bunker:[2,1],ruins:[-5,2],camp:[-2,1]}[s.tp];
+ while(ni<s.nt.length){addSO(s,'note',s.tx+off[0],s.ty+off[1]+(ni-1),'note');s.so[s.so.length-1].ni=ni++}
+ s.so=s.so.filter(q=>!(q.ni>=s.nt.length));s.so.forEach((q,i)=>q.i=i)}
+S2.forEach(finishSite);
+const isBox=q=>q.type!='note'&&q.type!='term';
+const lootedAll=s=>{const d=dsOf(s);return s.so.every(q=>!isBox(q)||d.op[q.i])};
+const notesRead=s=>{const d=dsOf(s);return s.nt.filter((_,i)=>d.n[i]).length};
+const siteDone=s=>{const d=dsOf(s);return d.d&&lootedAll(s)&&notesRead(s)>=s.nt.length};
+function revealArea(s,r){r=r||11;for(let y=s.ty-r;y<=s.ty+r;y++)for(let x=s.tx-r;x<=s.tx+r;x++){if(x<0||y<0||x>=N||y>=N||(x-s.tx)**2+(y-s.ty)**2>r*r)continue;const i=y*N+x;if(!ex[i]){ex[i]=1;pm(x,y)}else pm(x,y)}}
+function discover(s){const d=dsOf(s);if(d.d)return;d.d=1;revealArea(s);const T_=TP[s.tp];
+ msg('📍 Lokasi ditemukan: '+s.n+'\n'+T_.n+' · '+BMN[s.bio_]+'\nBahaya: '+T_.hz+'\nHadiah langka: '+T_.rn+' · tercatat di Jurnal (L) dan peta',6500);sfx('found');gainXp(25);}
+function readNote(s,so){const d=dsOf(s),nt=s.nt[so.ni];if(!nt)return;const first=!d.n[so.ni];d.n[so.ni]=1;
+ const lines=[[-1,'📜 '+nt.t],[-1,nt.x]];
+ if(first){gainXp(15);if(nt.h){const hs_=S2.find(q=>q.id==nt.h);if(hs_){const e2=dsOf(hs_);if(!e2.d&&!e2.r){e2.r=1;lines.push([-1,'(Catatan ini menyebut sebuah tempat di wilayah '+BMN[hs_.bio_]+'. Tanda tanya muncul di petamu.)'])}}}}
+ say(lines)}
+function alarm(s){const d=dsOf(s);if(d.al)return;d.al=1;sfx('alarm');msg('⚠ ALARM BUNKER BERBUNYI!\nZombie dan hewan buas tertarik oleh bunyinya. Bersiaplah atau lari!',5200);
+ for(let i=0;i<3;i++){const n=en.length;spawn(Math.random()<.35?'r':'w',0);if(en.length>n){const e=en[en.length-1];e.wx=p.x;e.wy=p.y;e.wt=10}}
+ wl.forEach(e=>{if(e.sp!='croc'&&Math.hypot(e.x-p.x,e.y-p.y)<760){e.agro=12;if(e.st=='sleep'||e.st=='hide')wake(e)}})}
+function lootSO(s,so){const tp=s.tp,got=[];
+ const g_=(k,a,b)=>{const n=RI(a,b);if(n>0){add(k,n);got.push(EM[k]+' +'+n+' '+NM[k])}};
+ const coin=(a,b)=>{const n=RI(a,b);inv.coin=(inv.coin|0)+n;got.push('🪙 +'+n+' koin');try{SF.coin()}catch(e){}};
+ if(so.lt=='vault'){
+  if(tp=='gua'){g_('gcrys',2,3);g_('iron',4,8);coin(25,55)}
+  else if(tp=='bunker'){g_('chip',1,2);g_('med',1,2);g_('iron',6,12);coin(40,80)}
+  else{g_('relic',1,1);if(Math.random()<.33)g_('relic',1,1);g_('iron',5,10);coin(40,90)}
+  if(tp!='camp'){const lk=Object.keys(BP).filter(k=>!bpU[k]);if(lk.length&&Math.random()<.4){const id=lk[RI(0,lk.length-1)];bpU[id]=1;setTimeout(()=>msg('📘 Blueprint ditemukan: '+BP[id].n+'!',3800),1800)}}
+  gainXp(45)}
+ else if(so.lt=='rare'){g_('lens',1,1);g_('cooked',1,2);g_('fiber',2,4);coin(10,20);gainXp(25)}
+ else{
+  if(tp=='gua'){g_('stone',3,6);g_('iron',2,5);g_('fiber',2,4)}
+  else if(tp=='bunker'){g_('med',1,2);g_('iron',3,6);g_('cooked',1,2);coin(8,20)}
+  else if(tp=='ruins'){g_('stone',4,8);g_('iron',3,6);g_('fiber',2,3);coin(10,25)}
+  else{g_('cooked',1,3);g_('berry',2,4);g_('fiber',3,5);if(Math.random()<.6)g_('med',1,1);g_('iron',1,4);coin(6,14)}
+  gainXp(10)}
+ if(got.some(x=>x.indexOf(NM.relic)>0))XS.rl=(XS.rl||0)+(parseInt((got.find(x=>x.indexOf(NM.relic)>0).match(/\+(\d+)/)||[0,1])[1])||1);
+ msg('🧰 '+SOT[so.type]+' dibuka\nHadiah: '+got.join(' '),4200);
+ if(so.type=='safe')alarm(s)}
+function nearSO(){let best=null,bd=1e9;S2.forEach(s=>{if(Math.abs(p.x-s.x)>420||Math.abs(p.y-s.y)>420)return;s.so.forEach(q=>{const d=Math.hypot(p.x-q.x,p.y-q.y+12);if(d<46&&d<bd){bd=d;best=[s,q]}})});return best}
+function useSO(s,so){const d=dsOf(s);if(so.type=='note'||so.type=='term'){readNote(s,so);return}if(d.op[so.i]){msg('Sudah kosong.',1400);return}d.op[so.i]=1;sfx('open');lootSO(s,so)}
+function drawSO(s,so,d){const done=isBox(so)?!!d.op[so.i]:!!d.n[so.ni],sp=SOS[so.type][done?1:0];
+ cx.drawImage(sp,Math.round(so.x-sp.width/2),Math.round(so.y-sp.height+2));
+ if(!done){const a=Math.sin(t*3+so.x*.1)*.5+.5;cx.fillStyle='rgba(255,240,160,'+(.3+.6*a)+')';const gx=so.x+sp.width/2-6,gy=so.y-sp.height+6;cx.fillRect(gx-1,gy-3,2,6);cx.fillRect(gx-3,gy-1,6,2)}}
+
+// ---------- zona & bahaya ----------
+function zoneD(s){const z=s.zone;if(!z)return 0;const px=p.x/T,py=p.y/T;
+ if(z.k=='e'){const d=((px-s.tx-.5)/z.rx)**2+((py-s.ty-.5)/z.ry)**2;return d>1.15?0:d<.65?1:(1.15-d)/.5}
+ if(z.k=='r')return px>=z.x0&&px<z.x1+1&&py>=z.y0&&py<z.y1+1?1:0;
+ return Math.hypot(px-s.tx-.5,py-s.ty-.5)<z.r?1:0}
+let cave=0,gas=0,gasMsgT=0;
+function siteTick(dt){let caveT=0,gasT=0;
+ S2.forEach(s=>{const d=dsOf(s),dist=Math.hypot(p.x-s.x,p.y-s.y);if(!d.d&&dist<330)discover(s);if(dist>520)return;const z=zoneD(s);if(s.tp=='gua'&&z>caveT)caveT=z;if(s.tp=='bunker'&&z>0)gasT=1});
+ cave+=(caveT-cave)*Math.min(1,dt*3);gas+=(gasT-gas)*Math.min(1,dt*2.5);gasMsgT-=dt;
+ if(gasT){p.hp-=1.4*dt;p.en=Math.max(0,p.en-1.2*dt);if(Math.random()<dt*6)fx(p.x+R(-60,60),p.y-R(10,60),'#9c4',1);if(gasMsgT<=0){gasMsgT=25;msg('⚠ Udara bunker beracun\nAmbil barang lalu segera keluar.',3800)}}
+ const ti=Math.floor(p.y/T)*N+Math.floor(p.x/T),k=o[ti];
+ if(k==K.crack){o[ti]=K.pit;oh[ti]=1;pm(ti%N,Math.floor(ti/N));hurtP(12,p,0);p.slow=Math.max(p.slow||0,2.5);sfx('crack');SHK=Math.max(SHK,.6);fx(p.x,p.y-8,'#8d877a',10);msg('⚠ Lantai runtuh!\nLantai rapuh retak dan jatuh di bawah kakimu.',3400)}
+ else if(k==K.trap){o[ti]=K.trapx;oh[ti]=1;hurtP(9,p,0);p.slow=Math.max(p.slow||0,4);sfx('hit');SHK=Math.max(SHK,.5);msg('⚠ Terjepit jerat beruang!\nGerakmu melambat beberapa saat.',3400)}}
+
+// ---------- kerangka update ----------
+const upX=update;let lastSeason=-1;
+update=function(dt){const h0=p.hp;upX(dt);if(!started||p.dead)return;
+ const pz=PZ.has($$('pan').dataset.m)||DLG||IN||(typeof CINBUSY!='undefined'&&CINBUSY)||sleeping>0;if(pz)return;
+ const ar=armorF();if(ar>0&&p.hp<h0-2.4&&p.hp>0)p.hp+=(h0-p.hp)*ar;
+ if(p.raft){return}
+ const S=seasonI();if(lastSeason<0)lastSeason=S;else if(S!=lastSeason){lastSeason=S;msg(SEAS_MSG[S],5600)}
+ wlSpawnTick(dt);S2.forEach(s=>{if(s.gd.length&&Math.hypot(p.x-s.x,p.y-s.y)<720)guardSpawn(s)});
+ for(let i=wl.length-1;i>=0;i--){const e=wl[i];if(e.hp<=0){wl.splice(i,1);wlDie(e);continue}const dp=Math.hypot(p.x-e.x,p.y-e.y);if((!e.lair&&dp>1000)||(e.lair&&dp>1500)){wl.splice(i,1);continue}wlThink(e,dt,dp)}
+ siteTick(dt)};
+const atX=attack;attack=function(){const n=wl.length;if(n)an.push(...wl);try{return atX()}finally{if(n)an.splice(an.length-n,n)}};
+const dieX=die;die=function(){dieX();wl.forEach(e=>{e.agro=0;if(e.st=='chase'||e.st=='stalk'||e.st=='charge'||e.st=='rear')e.st='idle'})};
+const itX=interact;interact=function(){if(started&&!p.dead&&!DLG&&!sleeping&&!build&&!DEMO&&!$$('pan').dataset.m){const q=nearSO();if(q){useSO(q[0],q[1]);return}}itX()};
+const chX=ctxHint;ctxHint=function(){if(started&&!build&&!p.dead&&!DLG&&!IN){const q=nearSO();if(q){const[s,so]=q,d=dsOf(s);if(so.type=='note'||so.type=='term')return'E: '+(d.n[so.ni]?'Baca lagi ':'Baca ')+SOT[so.type].toLowerCase();return d.op[so.i]?SOT[so.type]+' · sudah kosong':'E: Buka '+SOT[so.type]}}return chX()};
+
+// ---------- gambar: hewan, benda lokasi, overlay ----------
+const vpX=vilPush;vilPush=function(L){vpX(L);const x0=camx-60,x1=camx+W/Z+60,y0=camy-80,y1=camy+H/Z+80;
+ S2.forEach(s=>{if(s.x<x0-320||s.x>x1+320||s.y<y0-320||s.y>y1+320)return;const d=dsOf(s);s.so.forEach(q=>{if(q.x<x0||q.x>x1||q.y<y0||q.y>y1+60)return;L.push({y:q.y,f:()=>drawSO(s,q,d)})})});
+ wl.forEach(e=>{if(e.x<x0||e.x>x1||e.y<y0||e.y>y1)return;L.push({y:e.y,f:()=>drawWl(e)})})};
+const rdX=render;render=function(){rdX();if(!started||p.dead)return;const S=seasonI();cx.setTransform(1,0,0,1,0,0);
+ cx.fillStyle=['rgba(255,170,200,.035)','rgba(255,210,90,.04)','rgba(220,120,40,.06)','rgba(150,190,255,.07)'][S];cx.fillRect(0,0,W,H);
+ if(cave>.02){const sx=(p.x-camx)*Z,sy=(p.y-14-camy)*Z,gr=cx.createRadialGradient(sx,sy,45*Z,sx,sy,190*Z);gr.addColorStop(0,'rgba(3,4,12,0)');gr.addColorStop(1,'rgba(3,4,12,'+(.92*cave)+')');cx.fillStyle=gr;cx.fillRect(0,0,W,H);
+  cx.globalCompositeOperation='lighter';S2.forEach(s=>{if(s.tp!='gua'||Math.hypot(p.x-s.x,p.y-s.y)>520)return;[[-3,-2],[3,-2],[1,-3]].forEach(([a,b])=>{const gx=(((s.tx+a+.5)*T)-camx)*Z,gy=(((s.ty+b+1)*T-20)-camy)*Z,g2=cx.createRadialGradient(gx,gy,0,gx,gy,80*Z);g2.addColorStop(0,'rgba(80,200,255,'+(.32*cave)+')');g2.addColorStop(1,'rgba(80,200,255,0)');cx.fillStyle=g2;cx.fillRect(gx-80*Z,gy-80*Z,160*Z,160*Z)})});cx.globalCompositeOperation='source-over'}
+ if(gas>.02){cx.fillStyle='rgba(110,190,50,'+(.15*gas)+')';cx.fillRect(0,0,W,H);const sx=(p.x-camx)*Z,sy=(p.y-14-camy)*Z,g3=cx.createRadialGradient(sx,sy,90*Z,sx,sy,360*Z);g3.addColorStop(0,'rgba(60,110,20,0)');g3.addColorStop(1,'rgba(60,110,20,'+(.35*gas)+')');cx.fillStyle=g3;cx.fillRect(0,0,W,H)}};
+const hdX=hud;hud=function(){hdX();if(!started)return;const c=$$('clk');if(c){const S=seasonI();c.innerHTML+='<br><small>'+SEAS[S].e+' '+SEAS[S].n+'</small>'}};
+const pmX=pm;const PMC={[K.rock]:'#5a544c',[K.rwall]:'#8a8574',[K.rpill]:'#a39e8c',[K.bwall]:'#7b838d',[K.tent]:'#b3a373',[K.crate]:'#8a6a3a',[K.crys]:'#38c8d8',[K.stal]:'#66604f'};
+pm=function(x,y){pmX(x,y);const i=y*N+x;if(!ex[i])return;const c=PMC[o[i]];if(c){mx.fillStyle=c;mx.fillRect(x,y,1,1)}};
+
+// ---------- minimap & peta besar ----------
+function mapMark(s){const d=dsOf(s);
+ if(d.d)return{x:s.tx+.5,y:s.ty+.5,e:TP[s.tp].e,st:lootedAll(s)?'done':'new'};
+ if(inv.kmp&&Math.hypot(p.x/T-s.tx,p.y/T-s.ty)<85)return{x:s.tx+.5,y:s.ty+.5,e:'❓',st:'comp'};
+ if(d.r){if(s.jx==null){const R_=mulb(hstr(s.id)+7);s.jx=(R_()*2-1)*7;s.jy=(R_()*2-1)*7}return{x:s.tx+.5+s.jx,y:s.ty+.5+s.jy,e:'❓',st:'rumor'}}
+ return null}
+const stCol={done:'rgba(170,170,170,.85)',new:'rgba(255,210,100,.98)',rumor:'rgba(120,220,255,.9)',comp:'rgba(190,150,255,.95)'};
+const mmX=mmOver;mmOver=function(){mmX();if(!started)return;const px=p.x/T,py=p.y/T;
+ S2.forEach(s=>{const m=mapMark(s);if(!m)return;const dx=(m.x-px)*4,dy=(m.y-py)*4;if(Math.abs(dx)>71||Math.abs(dy)>71)return;
+  mm.save();mm.fillStyle='rgba(8,24,40,.85)';mm.strokeStyle=stCol[m.st];mm.lineWidth=1.6;mm.beginPath();mm.arc(80+dx,80+dy,7,0,7);mm.fill();mm.stroke();mm.font='9px sans-serif';mm.textAlign='center';mm.textBaseline='middle';mm.fillStyle='#fff';mm.fillText(m.e,80+dx,80+dy+.5);mm.restore()});
+ const tr=XS.trk&&S2.find(q=>q.id==XS.trk);if(tr){let dx=(tr.tx+.5-px)*4,dy=(tr.ty+.5-py)*4;const d=Math.hypot(dx,dy);if(d>66){dx*=66/d;dy*=66/d}const pu=Math.sin(t*4)*.5+.5;
+  mm.save();mm.strokeStyle='rgba(255,226,140,'+(.95-pu*.4)+')';mm.lineWidth=2;mm.beginPath();mm.arc(80+dx,80+dy,9+pu*2,0,7);mm.stroke();mm.restore()}};
+const mlX=mapLabels;mapLabels=function(g_,S){mlX(g_,S);const z=MZ.z,k=S/N;g_.save();g_.setTransform(1,0,0,1,0,0);
+ S2.forEach(s=>{const m=mapMark(s);if(!m)return;const px=m.x*k*z+MZ.tx,py=m.y*k*z+MZ.ty;if(px<-20||py<-20||px>S+20||py>S+20)return;
+  g_.fillStyle='rgba(8,24,40,.88)';g_.strokeStyle=stCol[m.st];g_.lineWidth=2;g_.beginPath();g_.arc(px,py,10,0,7);g_.fill();g_.stroke();
+  g_.font='13px sans-serif';g_.textAlign='center';g_.textBaseline='middle';g_.fillStyle='#fff';PO.fillText.call(g_,m.e,px,py+1);
+  if(z>=1.5&&(m.st=='new'||m.st=='done')){g_.font='bold 11px sans-serif';g_.textBaseline='alphabetic';const w=g_.measureText(s.n).width+10;g_.fillStyle='rgba(8,24,40,.74)';g_.fillRect(px-w/2,py+12,w,16);g_.fillStyle=m.st=='done'?'#bbb':'#ffe9b0';PO.fillText.call(g_,s.n,px,py+24)}});
+ g_.restore()};
+const mpX=NP.mp;NP.mp=()=>mpX().replace('<span>⭐ Tujuan misi</span>','<span>⭐ Tujuan misi</span><span>⛰️🛡️🏚️⛺ Lokasi tersembunyi</span><span>❓ Kabar / kompas</span>');
+
+// ---------- penunjuk arah: lacak lokasi ----------
+const nvX=navTarget;navTarget=function(){const r=nvX();if(started&&XS.trk&&!(typeof tuti!='undefined'&&tuti<TUT.length)){const s=S2.find(q=>q.id==XS.trk);if(s&&!siteDone(s)){NAV.lb=s.n;return{x:s.x,y:s.y}}XS.trk=null}return r};
+window.dsTrack=id=>{XS.trk=XS.trk==id?null:id;if(XS.trk){NAV.on=true;msg('📍 Melacak: '+S2.find(q=>q.id==id).n+'\nIkuti panah di layar dan lingkaran di minimap.',3200)}else msg('📍 Pelacakan dimatikan',1800);panel('dj')};
+
+// ---------- jurnal penjelajah ----------
+const tabsH=cur=>'<div class="tabs2"><button class="'+(cur=='st'?'on':'')+'" onclick="panel(\'st\')">📖 Cerita</button><button class="'+(cur=='dj'?'on':'')+'" onclick="panel(\'dj\')">🧭 Penjelajah</button></div>';
+const stX=NP.st;NP.st=()=>{const h=stX();return tabsH('st')+h};
+function siteRowH(s){const d=dsOf(s),T_=TP[s.tp],bx_=s.so.filter(isBox),op=bx_.filter(q=>d.op[q.i]).length,nr=notesRead(s),guard=s.gd.length?(d.c?'<span class="ok">Penghuni tumbang</span>':'<span class="warn">Dijaga '+s.gd.map(q=>SP[q[0]].n+' ×'+q[1]).join(', ')+'</span>'):'';
+ return'<div class="row dss"><div class="dsh"><b>'+T_.e+' '+s.n+'</b><span>'+T_.n+' · '+BMI[s.bio_]+' '+BMN[s.bio_]+'</span></div><small>Bahaya: '+T_.hz+'<br>Hadiah langka: '+EM[T_.rare]+' '+T_.rn+'</small><div class="dsc">'+guard+'<span class="'+(op>=bx_.length?'ok':'')+'">Kontainer '+op+'/'+bx_.length+'</span><span class="'+(nr>=s.nt.length?'ok':'')+'">Catatan '+nr+'/'+s.nt.length+'</span></div>'+(siteDone(s)?'':'<button onclick="dsTrack(\''+s.id+'\')">'+(XS.trk==s.id?'✖ Berhenti melacak':'📍 Lacak di penunjuk arah (G)')+'</button>')+'</div>'}
+NP.dj=()=>{const S=seasonI(),all=S2.length,dd=S2.filter(s=>dsOf(s).d),nb=dd.reduce((a,s)=>a+s.so.filter(isBox).length,0),ob=dd.reduce((a,s)=>a+s.so.filter(q=>isBox(q)&&dsOf(s).op[q.i]).length,0),nn=S2.reduce((a,s)=>a+s.nt.length,0),nr=S2.reduce((a,s)=>a+notesRead(s),0),bs=Object.keys(SP).filter(k=>XS.bst[k]).length;
+ let h='<div class="hd"><h3>Jurnal Penjelajah</h3><button onclick="panel(null)">Tutup</button></div>'+tabsH('dj')+'<div class="have"><span>📍 Lokasi '+dd.length+'/'+all+'</span><span>🧰 Kontainer '+ob+'/'+nb+'</span><span>📜 Catatan '+nr+'/'+nn+'</span><span>🐾 Hewan '+bs+'/'+Object.keys(SP).length+'</span><span>'+SEAS[S].e+' '+SEAS[S].n+'</span>'+(inv.kmp?'<span>🧭 Kompas aktif</span>':'')+'</div>';
+ h+='<p class="sub">Jelajahi gua, bunker, reruntuhan, dan kamp terbengkalai. Tiap tempat punya bahaya, hadiah langka, dan catatan cerita yang membuka petunjuk lokasi lain. Tekan G untuk panah penunjuk arah.</p>';
+ h+='<h4>Lokasi ditemukan</h4>';if(!dd.length)h+='<p class="sub">Belum ada lokasi yang ditemukan. Jelajahi pulau, jauh dari markas, atau cari petunjuk di catatan para penyintas.</p>';dd.forEach(s=>h+=siteRowH(s));
+ const rm=S2.filter(s=>{const d=dsOf(s);return !d.d&&d.r});h+='<h4>Kabar & petunjuk</h4>';
+ rm.forEach(s=>h+='<div class="row"><b>❓ Kabar tentang '+TP[s.tp].n.toLowerCase()+'</b><small>Ada sebuah '+TP[s.tp].n.toLowerCase()+' di sekitar wilayah '+BMI[s.bio_]+' '+BMN[s.bio_]+' (tanda tanya di peta, posisi kira-kira).</small></div>');
+ const unk=all-dd.length-rm.length;h+='<p class="sub">'+(unk>0?unk+' lokasi lain belum diketahui. Baca catatan di tiap tempat atau racik Kompas Penjelajah di Workbench untuk menampilkan lokasi tersembunyi di dekatmu.':'Semua lokasi sudah kamu ketahui.')+'</p>';
+ h+='<h4>Catatan terkumpul</h4>';let any=0;S2.forEach(s=>{const d=dsOf(s);s.nt.forEach((q,i)=>{if(d.n[i]){any=1;h+='<div class="dsn"><b>'+q.t+' · '+s.n+'</b>'+q.x+'</div>'}})});if(!any)h+='<p class="sub">Belum ada catatan yang dibaca.</p>';
+ h+='<h4>Sumber daya langka</h4>';[['gcrys','Gua','Kompas, Zirah Taring'],['chip','Bunker (brankas)','Kompas'],['relic','Reruntuhan (altar)','dijual mahal, Kolektor Relik'],['lens','Kamp terbengkalai','Kompas'],['pelt','Hewan buas','Mantel & Zirah Kulit'],['fang','Hewan buas','Zirah Taring'],['sting','Kalajengking','dijual / bahan racun']].forEach(([k,w,u])=>h+='<div class="row mk"><span><i>'+EM[k]+'</i> '+NM[k]+' <em>×'+(inv[k]|0)+'</em></span><span class="pr">'+w+' · '+u+'</span></div>');
+ h+='<h4>Hewan buas</h4><div class="dsb">';Object.keys(SP).forEach(k=>{const D=SP[k];if(XS.bst[k])h+='<div class="row"><b>'+D.e+' '+D.n+' <em>dikalahkan '+(XS.kill[k]|0)+'</em></b><small>Habitat: '+D.hab+'<br>Sifat: '+D.bhv+'<br>Musim: '+D.sea+'<br>Hasil: '+D.drop+'</small></div>';else h+='<div class="row dn"><b>❔ Hewan belum dikenal</b><small>Temui di alam liar untuk mencatatnya.</small></div>'});
+ return h+'</div>'};
+PZ.add('dj');MENU.push(['dj','Penjelajah','Lokasi, catatan, hewan buas','L']);
+addEventListener('keydown',e=>{if(!started||e.repeat||DLG||IN||p.dead||e.ctrlKey||e.metaKey)return;if(e.key.toLowerCase()=='l')tg('dj')});
+TYP.unshift([/^📍/,'bio','LOKASI DITEMUKAN'],[/^🏁/,'done','PENGHUNI TUMBANG'],[/^🐾/,'new','CATATAN HEWAN'],[/^🧰/,'new','HADIAH']);
+
+// ---------- resep: hadiah dari berburu & menjelajah ----------
+while(CIC.length<CR.length)CIC.push('🛠️');
+CR.push({n:'Mantel Serigala (anti dingin)',c:{pelt:4,fiber:3},r:()=>!inv.coat,f:()=>inv.coat=1,h:()=>inv.coat},
+ {n:'Zirah Kulit (-22% kerusakan)',c:{pelt:5,fiber:4},r:()=>!inv.zk,f:()=>inv.zk=1,h:()=>inv.zk},
+ {n:'Zirah Taring (upgrade, -40% kerusakan)',c:{pelt:6,fang:4,gcrys:2},b:1,r:()=>inv.zk&&!inv.zt,f:()=>inv.zt=1,h:()=>inv.zt},
+ {n:'Kompas Penjelajah (menampilkan lokasi tersembunyi)',c:{gcrys:2,chip:1,lens:1,iron:4},b:1,r:()=>!inv.kmp,f:()=>inv.kmp=1,h:()=>inv.kmp});
+CIC.push('🧥','🦺','🛡️','🧭');
+
+// ---------- prestasi ----------
+ACH.push({id:'xp_disc3',n:'Penjelajah Pulau',d:'Temukan 3 lokasi tersembunyi',f:()=>S2.filter(s=>dsOf(s).d).length,m:3,r:{iron:6,xp:40}},
+ {id:'xp_discall',n:'Peta Lengkap',d:'Temukan semua lokasi tersembunyi',f:()=>S2.filter(s=>dsOf(s).d).length,m:S2.length,r:{skp:1,xp:120}},
+ {id:'xp_hunt',n:'Pemburu Liar',d:'Kalahkan 10 hewan buas',f:()=>Object.values(XS.kill).reduce((a,b)=>a+b,0),m:10,r:{iron:5,xp:40}},
+ {id:'xp_relic',n:'Kolektor Relik',d:'Dapatkan 3 Relik Kuno',f:()=>XS.rl||0,m:3,r:{iron:10,xp:80}});
+SELLP.sting=SELLP.sting||9;
+
+// ---------- simpan & muat ----------
+const snX=snap;snap=function(){const s=snX();s.xp2={ds:XS.ds,bst:XS.bst,kill:XS.kill,trk:XS.trk,rl:XS.rl||0};return s};
+const apX=applySave;applySave=function(s,boot){const r=apX(s,boot);if(!r)return r;
+ XS.ds={};XS.bst={};XS.kill={};XS.trk=null;XS.rl=0;wl.length=0;lastSeason=-1;cave=gas=0;
+ if(s&&s.xp2){XS.ds=s.xp2.ds||{};XS.bst=s.xp2.bst||{};XS.kill=s.xp2.kill||{};XS.trk=s.xp2.trk||null;XS.rl=s.xp2.rl||0}
+ else{S2.forEach(s2=>{const keep=s2.so;buildSite(s2);finishSite(s2);const[hw,hh]=FOOT[s2.tp];for(let y=s2.ty-hh;y<=s2.ty+hh;y++)for(let x=s2.tx-hw;x<=s2.tx+hw;x++)if(ex[y*N+x])pm(x,y)})}
+ return r};
+
+// ---------- pintu masuk ----------
+{const mk_=$$('mmk');if(mk_)mk_.innerHTML+='<br><kbd>L</kbd> Jurnal penjelajah';
+ ['go','cont'].forEach(id=>{const b=$$(id),old=b&&b.onclick;if(!old)return;b.onclick=function(){const r=old.apply(this,arguments);setTimeout(()=>{if(!TF.xhint){TF.xhint=1;msg('🧭 Pulau ini menyimpan gua, bunker, reruntuhan, dan kamp terbengkalai.\nTekan L untuk Jurnal Penjelajah. Hewan buas berkeliaran sesuai wilayah dan musim.',7500)}},16000);return r}})}
+window.XPL={S2,wl,XS,SP,dsOf,discover,seasonI,K,mkWl,useSO,nearSO,lootSO};
+})();
+
 let last=0,fr=0;function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(started)update(dt);render();if(++fr%4==0)hud();requestAnimationFrame(loop)}requestAnimationFrame(loop);

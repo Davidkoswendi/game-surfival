@@ -211,3 +211,14 @@ body.hudmin #qd,body.hudmin #mmk{display:none!important}
 #bossb{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);width:min(420px,70vw);text-align:center;font:bold 13px sans-serif;color:#ffdad0;z-index:6;pointer-events:none}
 #bossb span{display:block;height:12px;margin-top:4px;background:#2a0808;border:2px solid #000;border-radius:7px;overflow:hidden}
 #bossb i{display:block;height:100%;width:100%;background:linear-gradient(#ff6a4a,#a01810)}
+/* ===== Jurnal Penjelajah (eksplorasi) ===== */
+#pan.dj{width:min(760px,94vw);box-sizing:border-box;max-height:86vh}
+.dss .dsh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.dss .dsh b{font-size:15px}.dss .dsh span{opacity:.7;font-size:12px}
+.dsc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.dsc span{background:#0006;border-radius:20px;padding:3px 10px;font-size:12px}
+.dsc span.ok{background:#3b7a3a55;color:#c9f5c0}.dsc span.warn{background:#a8402a55;color:#ffd0c0}
+.dsn{border-left:3px solid var(--gold,#ffd27a);padding:4px 10px;margin:8px 0;font-size:13px;line-height:1.55;opacity:.95}
+.dsn b{display:block;color:var(--gold,#ffd27a);margin-bottom:2px;font-size:12px}
+.dsb .row em{opacity:.7;font-style:normal;font-size:12px;font-weight:normal}
+.dsb .row small{display:block;line-height:1.55;margin-top:4px}
