@@ -3089,7 +3089,7 @@ vilUpd=function(dt){
   if(v.fear>0)v.fear-=dt;
   if(v.hp<v.mhp){v.hp=Math.min(v.mhp,v.hp+dt*(v.st=='in'?4:.35))}
   if(v.hurt&&v.hp>=v.mhp*.85){v.hurt=0;if(v.st!='in')vsay(v,'Sudah pulih, siap kerja lagi!',3)}
-  if(v.st!='in'&&v.st!='travel'&&v.role!='jaga'&&v.fear<=0&&wlThreat(v.x,v.y,230)){v.fear=6;vsay(v,'Hewan buas! Lari!',3)}
+  if(v.st!='in'&&v.st!='travel'&&v.role!='jaga'&&v.fear<=0){if(wlThreat(v.x,v.y,230)){v.fear=6;vsay(v,'Hewan buas! Lari!',3)}else if(enemyNear(v.x,v.y,200)){v.fear=6;vsay(v,'Zombie! Lari!',3)}}
   if(v.ac=='mine'){const sx=(t*3.2)|0;if(sx!=v.cs){v.cs=sx;const q=tcen(v.tg?v.tg.i:0);if(v.tg){SF.chop(q.x,q.y);fx(q.x,q.y-6,'#ccd',3);HM.set(v.tg.i,{s:.3,b:2})}}}});
  vlX(dt)};
 const rsX=restV;restV=function(v){if(v.hurt||v.fear>0)return true;return rsX(v)};
@@ -3124,6 +3124,19 @@ const vlP=NP.vl;NP.vl=()=>{let h=vlP();VIL.forEach(v=>{if(v.hp==null)return;h=h.
 const vp3=vilPush;vilPush=function(L){vp3(L);VIL.forEach(v=>{if(v.st=='in')return;
  if(v.hp!=null&&(v.hp<v.mhp-.5))L.push({y:v.y+.1,f:()=>{const w=30,r=Math.max(0,v.hp/v.mhp);cx.fillStyle='rgba(0,0,0,.65)';cx.fillRect(v.x-w/2-1,v.y-46,w+2,5);cx.fillStyle=r>.5?'#4ac05a':r>.25?'#e0b030':'#d33';cx.fillRect(v.x-w/2,v.y-45,w*r,3)}});
  if(v.ac=='mine')L.push({y:v.y+.2,f:()=>{const s=v.d==2?-1:1;cx.save();cx.translate(v.x+s*9,v.y-20);cx.rotate(s*(Math.sin(t*12)*.9-.2));cx.fillStyle='#7a5230';cx.fillRect(-1,-13,2,15);cx.fillStyle='#b8bcc4';cx.fillRect(-7,-15,14,3);cx.fillRect(-7,-15,3,5);cx.restore()}})})};
+
+// ---------- zombie juga menyerang NPC ----------
+const upZ=update;update=function(dt){
+ const sn=started?en.map(e=>[e,e.x,e.y]):null;upZ(dt);
+ if(!sn||p.dead||PZ.has($$('pan').dataset.m)||DLG||IN||sleeping>0||(typeof CINBUSY!='undefined'&&CINBUSY))return;
+ const nt=night();
+ sn.forEach(([e,ox,oy])=>{if(e.hp<=0||!(e.sp>0)||en.indexOf(e)<0)return;
+  const dp=Math.hypot(p.x-e.x,p.y-e.y),ag=(e.kind=='r'?330:230)*(nt?1.4:1);if(dp<30*e.sc)return;
+  let V=null,bd=Math.min(ag,dp);VIL.forEach(v=>{if(v.st=='in'||v.st=='travel'||!(v.hp>0))return;const d=Math.hypot(v.x-e.x,v.y-e.y);if(d<bd){bd=d;V=v}});
+  if(!V)return;
+  e.x=ox;e.y=oy;const dx=V.x-e.x,dy=V.y-e.y,dl=Math.hypot(dx,dy)||1;
+  if(dl>26*e.sc){const s_=e.sp*dt;mv(e,dx/dl*s_,dy/dl*s_,7*e.sc);e.ph+=e.sp*dt*.1;e.d=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0)}
+  else if(e.cd<=0){e.cd=1;e.at=.001;e.pend=0;e.d=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);hurtV(V,e.dm||8,e,18)}})};
 
 window.XPL={S2,wl,XS,SP,dsOf,discover,seasonI,K,mkWl,useSO,nearSO,lootSO,wlThreat,hurtV};
 })();
