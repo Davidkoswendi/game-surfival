@@ -383,7 +383,7 @@ function interact(){if(sleeping)return;const nn=NPCS.find(n=>n.st!='in'&&Math.hy
  const[a,b]=front(),tx=Math.floor(a/T),ty=Math.floor(b/T);if(tx<0||ty<0||tx>=N||ty>=N)return;let i=ty*N+tx,k=o[i];
  if(!g[i]){if(!(inv.bucket&&FST&&FST.wat<6))msg('💧 Air sungai/laut tidak bisa diminum.\nMinum di Sumur (dekat rumah, atau bangun lewat B › Kebun).',3400);return}
  if(!k||k==17){const j=scan(q=>q==4||q==5||q==8||q==9||q==10||q==11);if(j>=0){i=j;k=o[i]}}
- if(k==11){if(Math.hypot(HOME.x-p.x,HOME.y-p.y)>400)return;if(en.some(e=>Math.hypot(e.x-p.x,e.y-p.y)<260)){msg('Ada musuh di dekat! Tidak bisa tidur');return}sleeping=2.5;return}
+ if(k==11){if(en.some(e=>Math.hypot(e.x-p.x,e.y-p.y)<260)||(window.wlThreatNear&&window.wlThreatNear(p.x,p.y,260))){msg('Ada musuh di dekat! Tidak bisa tidur');return}sleeping=2.5;return}
  if(k==8){const d=DR.get(i);if(d&&d.t)d.t=0;else openDoor(i,4);return}
  if(k==10){if(inv.meat){inv.cooked+=inv.meat;msg('Memasak '+inv.meat+' daging 🍖');inv.meat=0}else msg('Tidak ada daging untuk dimasak');return}
  if(k==9){tg('k');return}
@@ -3136,6 +3136,7 @@ const upZ=update;update=function(dt){
   e.x=ox;e.y=oy;const dx=V.x-e.x,dy=V.y-e.y,dl=Math.hypot(dx,dy)||1;
   if(dl>26*e.sc){const s_=e.sp*dt;mv(e,dx/dl*s_,dy/dl*s_,7*e.sc);e.ph+=e.sp*dt*.1;e.d=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0)}
   else if(e.cd<=0){e.cd=1;e.at=.001;e.pend=0;e.d=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);hurtV(V,e.dm||8,e,18)}})};
+window.wlThreatNear=(x,y,r)=>!!wlThreat(x,y,r);
 
 window.XPL={S2,wl,XS,SP,dsOf,discover,seasonI,K,mkWl,useSO,nearSO,lootSO,wlThreat,hurtV};
 })();
