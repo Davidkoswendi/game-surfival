@@ -228,3 +228,14 @@ body.hudmin #qd,body.hudmin #mmk{display:none!important}
 .sl .du.wt i{background:linear-gradient(90deg,#8fdcff,#3a9be0);transition:none;background-size:200% 100%;animation:wtw 1.4s linear infinite;box-shadow:0 0 4px #4aa8ff88}
 .sl .du.wt::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(16.66% - 1px),#000a calc(16.66% - 1px),#000a 16.66%)}
 @keyframes wtw{to{background-position:-200% 0}}
+/* ===== Ikon item buatan sendiri (menggantikan emoji) ===== */
+.gi{display:inline-block;width:1.22em;height:1.22em;vertical-align:-.26em;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;image-rendering:auto}
+.pv .gi{width:72px;height:72px;vertical-align:baseline;max-height:none}
+.bag .it i .gi{width:42px;height:42px;vertical-align:middle}
+.sl .gi{width:31px;height:31px;vertical-align:middle}
+.cost .gi,.have .gi{width:1.35em;height:1.35em;vertical-align:-.3em}
+.to .ic .gi{width:24px;height:24px;vertical-align:middle}
+.to .ch .gi{width:1.3em;height:1.3em}
+.b span .gi{width:1.35em;height:1.35em;vertical-align:-.32em}
+.mk i .gi{width:1.5em;height:1.5em}
+.drop .gi,.out .gi{width:34px;height:34px}
