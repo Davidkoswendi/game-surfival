@@ -2845,7 +2845,7 @@ function boarAI(e,dt,dp,hunt){const D=SP.boar;
 
 function wlThink(e,dt,dp){
  const D=SP[e.sp],S=seasonI(),nt=night();
- e.cd-=dt;if(e.agro>0)e.agro-=dt;if(e.back>0)e.back-=dt;
+ e.cd-=dt;if(e.fl>0)e.fl-=dt;if(e.agro>0)e.agro-=dt;if(e.back>0)e.back-=dt;
  if(e.hp<e.lastHp-.01){e.agro=14;e.hit=.4;if(e.st=='sleep'||e.st=='lurk'||e.st=='hide')wake(e)}
  e.lastHp=e.hp;if(dp<460)seenSp(e.sp);
  let ag=D.ag;
