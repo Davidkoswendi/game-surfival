@@ -310,7 +310,7 @@ function hud(){syncQ();const dm=$('pan').dataset.m;document.querySelectorAll('#b
  {const pm_=$('pan').dataset.m;if(pm_=='i'||pm_=='k'){const sg=JSON.stringify([inv,chestInv,qs,selB]);if(hud.sg!=sg){hud.sg=sg;panel(pm_)}if(pm_=='k'&&!nearK(9,3))panel(null)}}
  const q=QS[qi];$('qd').innerHTML=(q?'📜 '+q.t+' ('+Math.min(q.n,st[q.k]-qb)+'/'+q.n+')':'📜 Semua misi utama selesai!')+storyLine();{const pm2=$('pan').dataset.m;if(NP[pm2]){const sg2=JSON.stringify([st,ss,xp,skp,skl,ach,bpU,rep,dq,storyI,plv,lv]);if(hud.s2!=sg2){hud.s2=sg2;panel(pm2)}}}
  const h=hr(),hh=Math.floor(h),mi=Math.floor((h%1)*60);$('clk').innerHTML=(rain?'🌧 ':'')+(hh<10?'0':'')+hh+':'+(mi<10?'0':'')+mi+'<br><small>'+(h>=6&&h<12?'Eksplorasi':h>=12&&h<18?'Gathering & Building':h>=18?'Musuh agresif':'Malam berbahaya')+' · Lv'+lv+'</small>';
- const n=[0,1,2,3].map(slotIcon),has=[1,inv.axe,inv.ssword,inv.isword];{const hh=n.map((e,i)=>`<div class="sl ${sel==i?'s':''}"><small>${i+1}</small>${has[i]?e+durBar(i):''}</div>`).join('')+'<div class="sep"></div>'+qs.map((k,i)=>`<div class="sl q" onclick="useQ(${i})" title="${k?NM[k]:'Slot cepat kosong'}"><small>${i+5}</small>${k?EM[k]+'<b>'+inv[k]+'</b>':''}</div>`).join('')+`<div class="sl bg" onclick="tg('i')" title="Tas (Tab)"><small>Tab</small>⋯</div>`;if(hud.hh!=hh){hud.hh=hh;$('hb').innerHTML=hh}}
+ const n=[0,1,2,3].map(slotIcon),has=[1,inv.axe,inv.ssword,inv.isword];{const hh=n.map((e,i)=>`<div class="sl ${sel==i?'s':''}"><small>${i+1}</small>${has[i]?e+durBar(i):''}</div>`).join('')+'<div class="sep"></div>'+qs.map((k,i)=>`<div class="sl q ${k=='bucket'&&window.bkHold&&window.bkHold()?'s':''}" onclick="useQ(${i})" title="${k?NM[k]:'Slot cepat kosong'}"><small>${i+5}</small>${k?EM[k]+'<b>'+inv[k]+'</b>'+(k=='bucket'&&window.bkBar?window.bkBar():''):''}</div>`).join('')+`<div class="sl bg" onclick="tg('i')" title="Tas (Tab)"><small>Tab</small>⋯</div>`;if(hud.hh!=hh){hud.hh=hh;$('hb').innerHTML=hh}}
  // minimap
  mm.fillStyle='#000';mm.fillRect(0,0,160,160);const px=p.x/T,py=p.y/T;mm.drawImage(mc,px-20,py-20,40,40,0,0,160,160);
  const sx=x=>(x-px+20)*4,sy=y=>(y-py+20)*4;for(let y=Math.floor(py)-20;y<=py+20;y++)for(let x=Math.floor(px)-20;x<=px+20;x++){if(x<0||y<0||x>=N||y>=N)continue;const i=y*N+x;if(!ex[i])continue;const k=o[i];if(k==1&&(x+y)%3==0){mm.fillStyle='#0e3a0e';mm.beginPath();mm.moveTo(sx(x)+2,sy(y)-1);mm.lineTo(sx(x)+5,sy(y)+4);mm.lineTo(sx(x)-1,sy(y)+4);mm.fill()}else if(k==2||k==3){mm.fillStyle=k==3?'#ff9a4a':'#bbb';mm.fillRect(sx(x),sy(y),4,4)}else if(k==4){mm.fillStyle='#ff5a30';mm.beginPath();mm.arc(sx(x)+2,sy(y)+2,2.4,0,7);mm.fill()}}
@@ -381,7 +381,7 @@ function drawObj(i,k,sp,ox,oy,px){const hm=HM.get(i);let s=sp;
 function interact(){if(sleeping)return;const nn=NPCS.find(n=>n.st!='in'&&Math.hypot(n.x-p.x,n.y-p.y)<60)||NPCS.find(n=>Math.hypot(n.x-p.x,n.y-p.y)<50);if(nn){talk(nn);return}
  if(pile&&Math.hypot(pile.x-p.x,pile.y-p.y)<40){Object.entries(pile.inv).forEach(([k,v])=>inv[k]+=v);pile=null;msg('Barang diambil kembali');return}
  const[a,b]=front(),tx=Math.floor(a/T),ty=Math.floor(b/T);if(tx<0||ty<0||tx>=N||ty>=N)return;let i=ty*N+tx,k=o[i];
- if(!g[i]){if(!(inv.bucket&&FST&&FST.wat<6))msg('💧 Air sungai/laut tidak bisa diminum.\nMinum di Sumur (dekat rumah, atau bangun lewat B › Kebun).',3400);return}
+ if(!g[i]){if(!(window.bkt()&&FST&&FST.wat<6))msg('💧 Air sungai/laut tidak bisa diminum.\nMinum di Sumur (dekat rumah, atau bangun lewat B › Kebun).',3400);return}
  if(!k||k==17){const j=scan(q=>q==4||q==5||q==8||q==9||q==10||q==11);if(j>=0){i=j;k=o[i]}}
  if(k==11){if(en.some(e=>Math.hypot(e.x-p.x,e.y-p.y)<260)||(window.wlThreatNear&&window.wlThreatNear(p.x,p.y,260))){msg('Ada musuh di dekat! Tidak bisa tidur');return}sleeping=2.5;return}
  if(k==8){const d=DR.get(i);if(d&&d.t)d.t=0;else openDoor(i,4);return}
@@ -1478,7 +1478,7 @@ GP.push(['','Desa',['Cari tanda <b>SOS</b> di pulau: penyintas terjebak. Hadap k
 // ================= INTERAKSI =================
 function plotUse(i){const f=FARM[i];if(!f||!f.c){FMI=i;if(CK.some(c=>inv[CROP[c].s]>0))panel('fm');else msg('Belum punya bibit. Beli di Bu Sari atau dapatkan dari hasil panen');return}
  if(cropStage(f)>=4){harvestPlot(i);return}if(f.w){const c=CROP[f.c];msg(c.n+': tumbuh '+Math.floor(f.g/c.t*100)+'% · tanah basah',2200);return}
- if(!inv.bucket){msg('Tanaman kering. Butuh Ember untuk menyiram (Craft di Workbench)',3200);return}if(FST.wat<=0){msg('Ember kosong. Isi di air atau sumur: hadap lalu tekan E',3000);return}FST.wat--;waterPlot(i);msg('Disiram · sisa air ember '+FST.wat+'/6',1600)}
+ if(!window.bkt()){msg(inv.bucket?'🪣 Ember belum ada di kotak cepat (hotbar)\nBuka Tas (Tab), pilih Ember lalu klik slot cepat 5-7.':'Tanaman kering. Butuh Ember untuk menyiram (Craft di Workbench)',3600);return}if(FST.wat<=0){msg('Ember kosong. Isi di air atau sumur: hadap lalu tekan E',3000);return}FST.wat--;waterPlot(i);msg('Disiram · sisa air ember '+FST.wat+'/6',1600)}
 const it7=interact;interact=function(){if(!started||p.dead||DLG||IN||sleeping){it7();return}if(FSH.st){fishPress();return}if(build||DEMO){it7();return}
  const nn=NPCS.find(n=>n.st!='in'&&Math.hypot(n.x-p.x,n.y-p.y)<60),vn=nearVil(52);
  if(vn&&(!nn||Math.hypot(vn.x-p.x,vn.y-p.y)<Math.hypot(nn.x-p.x,nn.y-p.y))){VSEL=VIL.indexOf(vn);vn.wp=[];vn.ac='';faceTo(vn,p.x,p.y);vsay(vn,'Ada yang bisa kubantu, '+(PN||'Nak')+'?',3);panel('vl');return}
@@ -1487,16 +1487,16 @@ const it7=interact;interact=function(){if(!started||p.dead||DLG||IN||sleeping){i
  j=facedOf(k=>k==23);if(j>=0){plotUse(j);return}
  j=facedOf(k=>k==10||k==24);if(j>=0){CKS=j;stn(j);panel('ck');return}
  j=facedOf(k=>k==25);if(j>=0){trapUse(j);return}
- j=facedOf(k=>k==29);if(j>=0){p.th=Math.min(100,p.th+30);tx_(p.x,p.y-40,'+Minum','#6cf');if(inv.bucket&&FST.wat<6){FST.wat=6;msg('Ember terisi penuh (6/6)',1800)}SF.water();TF.drink=1;return}
- if(isWaterFront()&&inv.bucket&&FST.wat<6){FST.wat=6;msg('Ember terisi penuh (6/6)',1800);SF.water()}
+ j=facedOf(k=>k==29);if(j>=0){p.th=Math.min(100,p.th+30);tx_(p.x,p.y-40,'+Minum','#6cf');if(window.bkt()&&FST.wat<6){FST.wat=6;msg('Ember terisi penuh (6/6)',1800)}SF.water();TF.drink=1;return}
+ if(isWaterFront()&&window.bkt()&&FST.wat<6){FST.wat=6;msg('Ember terisi penuh (6/6)',1800);SF.water()}
  it7()};
 const ch7=ctxHint;ctxHint=function(){if(!started||build||DEMO)return ch7();if(FSH.st)return FSH.st==1?'Menunggu ikan... · [E] tarik kail':FSH.st==2?'[Spasi] atau [E] sekarang!':'[Spasi] atau [E] di zona hijau';
  const nn=NPCS.find(n=>n.st!='in'&&Math.hypot(n.x-p.x,n.y-p.y)<60),vn=nearVil(52);if(vn&&!nn)return'[E] Bicara dengan '+vn.name+' · atur tugas';if(nn)return ch7();
  let j=facedOf(k=>k==27);if(j>=0&&SITE_AT[j])return'[E] Tolong '+SITE_AT[j].nm;
- j=facedOf(k=>k==23);if(j>=0){const f=FARM[j];return!f||!f.c?'[E] Tanam bibit':cropStage(f)>=4?'[E] Panen '+CROP[f.c].n:f.w?'[E] Cek '+CROP[f.c].n+' (tanah basah)':'[E] Siram '+CROP[f.c].n+(FST.wat?'':' · ember kosong')}
+ j=facedOf(k=>k==23);if(j>=0){const f=FARM[j];return!f||!f.c?'[E] Tanam bibit':cropStage(f)>=4?'[E] Panen '+CROP[f.c].n:f.w?'[E] Cek '+CROP[f.c].n+' (tanah basah)':'[E] Siram '+CROP[f.c].n+(!window.bkt()?' · pasang ember di hotbar':FST.wat?'':' · ember kosong')}
  j=facedOf(k=>k==10||k==24);if(j>=0)return'[E] Masak makanan';j=facedOf(k=>k==25);if(j>=0){const t_=TRAPS[j];return t_&&t_.s==2?'[E] Ambil hasil perangkap':t_&&t_.s==1?'Perangkap siap (sudah diumpan)':'[E] Beri umpan (1 buah beri)'}
  j=facedOf(k=>k==29);if(j>=0)return'[E] Minum & isi ember';
- if(waterAhead()&&inv.fishrod)return'[Spasi] Memancing';if(isWaterFront()&&inv.bucket)return'[E] Isi ember (bukan untuk diminum)';return ch7()};
+ if(waterAhead()&&inv.fishrod)return'[Spasi] Memancing';if(isWaterFront()&&inv.bucket)return window.bkt()?'[E] Isi ember (bukan untuk diminum)':'Pasang Ember ke hotbar dulu (Tab)';return ch7()};
 const talk7=talk;talk=function(n){const i=n.k;if(i<1||i>2||storyReady(i)){talk7(n);return}n.wp=[];n.ac='';n.d=fc(n,p);n.mv=0;if(i==1)TF.sari=1;if(i==2)TF.dimas=1;
  say([[i,i==1?'Halo! Mau tukar kayu, jual hasil kebun, atau beli bibit?':'Butuh sesuatu? Aku beli ikan dan hasil panen, jual besi dan batu.']],{choices:[['Tukar barang',()=>talk7(n)],['Jual / Beli',()=>openMk(i)],close_]})};
 // ================= UPDATE & GAMBAR =================
@@ -3137,6 +3137,47 @@ const upZ=update;update=function(dt){
   if(dl>26*e.sc){const s_=e.sp*dt;mv(e,dx/dl*s_,dy/dl*s_,7*e.sc);e.ph+=e.sp*dt*.1;e.d=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0)}
   else if(e.cd<=0){e.cd=1;e.at=.001;e.pend=0;e.d=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);hurtV(V,e.dm||8,e,18)}})};
 window.wlThreatNear=(x,y,r)=>!!wlThreat(x,y,r);
+
+// =====================================================================
+// EMBER: harus dipasang di hotbar, garis air, dipegang pemain, animasi isi & siram
+// =====================================================================
+const BK={a:null,t:0,dur:1,tx:0,ty:0,hold:false,disp:0,lastSel:0};
+window.bkt=()=>!!(inv.bucket&&qs.includes('bucket'));
+window.bkHold=()=>BK.hold&&window.bkt();
+window.bkBar=()=>{const w=Math.max(0,Math.min(6,BK.disp));return'<span class="du wt"><i style="width:'+(w/6*100).toFixed(1)+'%"></i></span>'};
+BK.disp=FST.wat||0;
+const uqB=window.useQ;window.useQ=i=>{if(qs[i]=='bucket'){BK.hold=!BK.hold;msg('🪣 Ember '+(BK.hold?'dipegang':'disimpan')+' · air '+FST.wat+'/6\nIsi di air atau sumur, siram tanaman dengan E',2200);return}uqB(i)};
+// animasi dipicu dari perubahan air ember setelah E ditekan
+const itB=interact;interact=function(){if(!started||p.dead||sleeping){return itB()}
+ const w0=FST.wat,fr=front(),pj=facedOf(k=>k==23),wj=facedOf(k=>k==29),pt=pj>=0?tcen(pj):wj>=0?tcen(wj):{x:fr[0],y:fr[1]};
+ itB();
+ if(window.bkt()&&FST.wat>w0){BK.a='fill';BK.t=0;BK.dur=1.15;BK.tx=pt.x;BK.ty=pt.y;BK.hold=true}
+ else if(window.bkt()&&FST.wat<w0){BK.a='water';BK.t=0;BK.dur=1.3;BK.tx=pt.x;BK.ty=pt.y;BK.hold=true}};
+const upB=update;update=function(dt){
+ let sv=null;if(BK.a){sv={};['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].forEach(k=>{sv[k]=keys[k];keys[k]=0})}
+ upB(dt);if(sv)for(const k in sv)keys[k]=sv[k];
+ if(!started)return;
+ if(BK.a){BK.t+=dt;if(BK.a=='water'&&BK.t>.35&&BK.t<1.05&&Math.random()<dt*22)fx(BK.tx+R(-8,8),BK.ty+R(-4,6),'#8cf',2);if(BK.a=='fill'&&Math.random()<dt*10)fx(BK.tx+R(-10,10),BK.ty+R(-3,3),'#cdf',1);if(BK.t>=BK.dur)BK.a=null}
+ if(BK.lastSel!==sel){BK.lastSel=sel;BK.hold=false}
+ if(!window.bkt())BK.hold=false;
+ BK.disp+=(FST.wat-BK.disp)*Math.min(1,dt*(BK.a=='fill'?2.2:4))};
+// gambar ember di tangan pemain
+function drawBucketHand(){const d=p.d,s=d==2?-1:1,hx=[[8,-15],[-8,-17],[-9,-15],[9,-15]][d];let ox=hx[0],oy=hx[1],rot=0,pr=BK.a?Math.min(1,BK.t/BK.dur):0;
+ if(BK.a=='fill'){const dip=Math.sin(Math.PI*pr);ox+=DX[d]*dip*15;oy+=DY[d]*dip*9+dip*7;rot=s*dip*.45}
+ else if(BK.a=='water'){const tl=pr<.25?pr/.25:pr<.85?1:(1-pr)/.15;ox+=DX[d]*tl*8;oy+=DY[d]*tl*5;rot=(d>=2?s:1)*tl*(d>=2?1.25:.5)}
+ else oy+=Math.sin(t*3)*.6;
+ const wat=Math.max(0,Math.min(1,BK.disp/6));
+ if(BK.a=='fill'&&pr>.2&&pr<.9){const r=(pr*3)%1;cx.strokeStyle='rgba(170,220,255,'+(.8-r*.7)+')';cx.lineWidth=1;cx.beginPath();cx.ellipse(BK.tx,BK.ty+2,4+r*12,1.5+r*4,0,0,7);cx.stroke()}
+ cx.save();cx.translate(Math.round(p.x+ox),Math.round(p.y+oy));cx.rotate(rot);
+ cx.strokeStyle='#4a525e';cx.lineWidth=1.2;cx.beginPath();cx.arc(0,-6,5,Math.PI,0);cx.stroke();
+ cx.fillStyle='#8a92a0';cx.beginPath();cx.moveTo(-5,-6);cx.lineTo(5,-6);cx.lineTo(3.8,3);cx.lineTo(-3.8,3);cx.closePath();cx.fill();
+ cx.fillStyle='#6a727e';cx.fillRect(-4.6,-2,9.2,1.4);cx.fillStyle='#b4bcc8';cx.fillRect(-5.5,-7,11,2);
+ if(wat>0&&!(BK.a=='water'&&pr>.25&&pr<.85&&FST.wat<=0)){cx.fillStyle='#58b8ff';cx.fillRect(-4.3,-6.2+(1-wat)*4.4,8.6,1.6+wat*2)}
+ cx.restore();
+ if(BK.a=='water'&&pr>.22&&pr<.88){const lx=p.x+ox+DX[d]*(d>=2?6:2),ly=p.y+oy-4,ex=BK.tx,ey=BK.ty+4;for(let i=0;i<10;i++){const f=((i/10)+t*3)%1,x=lx+(ex-lx)*f,y=ly+(ey-ly)*f+Math.sin(Math.PI*f)*-5+f*f*8;cx.fillStyle='rgba(130,210,255,'+(.95-f*.35)+')';cx.fillRect(Math.round(x),Math.round(y),2,3)}
+  cx.strokeStyle='rgba(170,225,255,.7)';cx.lineWidth=1;const r=(t*4)%1;cx.beginPath();cx.ellipse(ex,ey+2,3+r*9,1+r*3,0,0,7);cx.stroke()}}
+const vpB=vilPush;vilPush=function(L){vpB(L);if(started&&!p.dead&&(BK.a||window.bkHold()))L.push({y:p.y+(p.d==1?-.5:.5),f:drawBucketHand})};
+window.BK=BK;
 
 window.XPL={S2,wl,XS,SP,dsOf,discover,seasonI,K,mkWl,useSO,nearSO,lootSO,wlThreat,hurtV};
 })();

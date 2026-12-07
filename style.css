@@ -222,3 +222,9 @@ body.hudmin #qd,body.hudmin #mmk{display:none!important}
 .dsn b{display:block;color:var(--gold,#ffd27a);margin-bottom:2px;font-size:12px}
 .dsb .row em{opacity:.7;font-style:normal;font-size:12px;font-weight:normal}
 .dsb .row small{display:block;line-height:1.55;margin-top:4px}
+
+/* ===== Ember: garis air di slot ===== */
+.sl .du.wt{background:#06121dcc;border-color:#0a2a44}
+.sl .du.wt i{background:linear-gradient(90deg,#8fdcff,#3a9be0);transition:none;background-size:200% 100%;animation:wtw 1.4s linear infinite;box-shadow:0 0 4px #4aa8ff88}
+.sl .du.wt::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(16.66% - 1px),#000a calc(16.66% - 1px),#000a 16.66%)}
+@keyframes wtw{to{background-position:-200% 0}}
