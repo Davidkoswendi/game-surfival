@@ -2788,78 +2788,81 @@ function wMove(e,tx,ty,spd,dt){
  e.mv=m;if(m){e.ph+=spd*dt*.11;if(Math.abs(dx)>3)e.d=dx<0?2:3}return m}
 function idleW(e,dt,f){e.w-=dt;if(e.w<=0){e.w=R(2,5);const hx=e.home?e.home.x:e.x,hy=e.home?e.home.y:e.y,rr=e.home?150:130;e.tx=hx+R(-rr,rr);e.ty=hy+R(-rr,rr);if(Math.random()<.35){e.tx=e.x;e.ty=e.y}}
  if(Math.hypot(e.tx-e.x,e.ty-e.y)>8)wMove(e,e.tx,e.ty,SP[e.sp].sp*f,dt);else e.mv=0}
-const faceP=e=>{e.d=p.x<e.x?2:3};
+const faceP=e=>{e.d=e.T.x<e.x?2:3};
 function startAtk(e){e.at=.001;e.pend=1;e.cd=SP[e.sp].cd;faceP(e)}
-function dealBite(e){const D=SP[e.sp];
- if(e.sp=='wolf'){hurtP(D.dm,e,0);e.back=.6}
- else if(e.sp=='bear'){hurtP(D.dm,e,46);SHK=Math.max(SHK,.6)}
- else if(e.sp=='croc'){hurtP(D.dm,e,0);e.st='back';e.t1=1.5;sfx('splash')}
- else if(e.sp=='scorp'){hurtP(D.dm,e,0);p.pois=Math.max(p.pois||0,6);tx_(p.x,p.y-54,'☠ Sengatan!','#9d4');e.back=.7}
- else{hurtP(D.dm,e,36)}}
+function dealBite(e){const D=SP[e.sp],T_=e.T,hit=(n,kb)=>T_===p?hurtP(n,e,kb):hurtV(T_,n,e,kb);
+ if(e.sp=='wolf'){hit(D.dm,0);e.back=.6}
+ else if(e.sp=='bear'){hit(D.dm,46);SHK=Math.max(SHK,.3)}
+ else if(e.sp=='croc'){hit(D.dm,0);e.st='back';e.t1=1.5;sfx('splash')}
+ else if(e.sp=='scorp'){hit(D.dm,0);if(T_===p){p.pois=Math.max(p.pois||0,6);tx_(p.x,p.y-54,'☠ Sengatan!','#9d4')}e.back=.7}
+ else{hit(D.dm,36)}}
 function wake(e){if(e.sp=='scorp'){e.sub=0;e.st='chase';fx(e.x,e.y-4,'#d8b878',8)}else if(e.sp=='croc'){if(e.st=='lurk')e.st='stalk'}else if(e.st=='sleep'||e.st=='idle')e.st=e.sp=='bear'?'rear':'chase';if(e.st=='rear'){e.t1=.55}}
 
 function wolfAI(e,dt,dp,hunt){const D=SP.wolf,nt=night(),grp=e.pk?wl.filter(q=>q.pk==e.pk).length:1;
- if(e.st=='flee'){e.t1-=dt;const a=Math.atan2(e.y-p.y,e.x-p.x);wMove(e,e.x+Math.cos(a)*100,e.y+Math.sin(a)*100,D.sp*1.1,dt);if(e.t1<=0||dp>620){e.st='idle';e.agro=0}return}
+ if(e.st=='flee'){e.t1-=dt;const a=Math.atan2(e.y-e.T.y,e.x-e.T.x);wMove(e,e.x+Math.cos(a)*100,e.y+Math.sin(a)*100,D.sp*1.1,dt);if(e.t1<=0||dp>620){e.st='idle';e.agro=0}return}
  if(hunt){
   if(e.hp<e.mhp*(grp>1?.18:.35)){e.st='flee';e.t1=6;tx_(e.x,e.y-34,'🐺 kabur','#cde');return}
   e.st='chase';
-  if(e.back>0){const a=Math.atan2(e.y-p.y,e.x-p.x);wMove(e,e.x+Math.cos(a)*80,e.y+Math.sin(a)*80,D.sp*.9,dt);return}
-  let tx=p.x,ty=p.y;if(dp>175){tx=p.x+Math.cos(e.ang)*125;ty=p.y+Math.sin(e.ang)*125}
+  if(e.back>0){const a=Math.atan2(e.y-e.T.y,e.x-e.T.x);wMove(e,e.x+Math.cos(a)*80,e.y+Math.sin(a)*80,D.sp*.9,dt);return}
+  let tx=e.T.x,ty=e.T.y;if(dp>175){tx=e.T.x+Math.cos(e.ang)*125;ty=e.T.y+Math.sin(e.ang)*125}
   if(dp>D.reach*e.sc*.8)wMove(e,tx,ty,D.sp*(nt?1.08:1),dt);else e.mv=0;
   if(dp<D.reach*e.sc&&e.cd<=0&&!e.at)startAtk(e);
  }else{e.st='idle';idleW(e,dt,.35)}}
 function bearAI(e,dt,dp,hunt){const D=SP.bear,S=seasonI();e.t2-=dt;
  if(e.st=='sleep'){e.mv=0;if(dp<125||e.agro>0){e.st='rear';e.t1=.55;faceP(e);tx_(e.x,e.y-52,'🐻 GRAAAH!','#f96');sfx('growl')}return}
- if(e.st=='rear'){e.t1-=dt;e.mv=0;faceP(e);if(e.t1<=0){e.st='charge';e.t1=.85;e.cx=p.x;e.cy=p.y;e.t2=S==2?3:4.5}return}
+ if(e.st=='rear'){e.t1-=dt;e.mv=0;faceP(e);if(e.t1<=0){e.st='charge';e.t1=.85;e.cx=e.T.x;e.cy=e.T.y;e.t2=S==2?3:4.5}return}
  if(e.st=='charge'){e.t1-=dt;const a=Math.atan2(e.cy-e.y,e.cx-e.x);wMove(e,e.x+Math.cos(a)*100,e.y+Math.sin(a)*100,D.sp*2.3,dt);if(dp<D.reach*e.sc&&e.cd<=0&&!e.at){startAtk(e);e.t1=0}if(e.t1<=0){e.st='chase';e.back=.4}return}
  if(hunt){
   if(e.home&&Math.hypot(e.x-e.home.x,e.y-e.home.y)>440){e.agro=0;e.st='idle';return}
   e.st='chase';
   if(dp<240&&dp>85&&e.t2<=0){e.st='rear';e.t1=.55;faceP(e);tx_(e.x,e.y-52,'🐻 GRAAAH!','#f96');sfx('growl');return}
-  if(dp>D.reach*e.sc*.8&&e.back<=0)wMove(e,p.x,p.y,D.sp*(S==2?1.15:1),dt);else e.mv=0;
+  if(dp>D.reach*e.sc*.8&&e.back<=0)wMove(e,e.T.x,e.T.y,D.sp*(S==2?1.15:1),dt);else e.mv=0;
   if(dp<D.reach*e.sc&&e.cd<=0&&!e.at)startAtk(e);
  }else{
   if(e.home){const dh=Math.hypot(e.x-e.home.x,e.y-e.home.y);if(dh<26){e.st='sleep';e.mv=0;return}else{e.st='idle';wMove(e,e.home.x,e.home.y,D.sp*.7,dt);return}}
   e.st='idle';idleW(e,dt,S==3?.15:.4)}}
 function crocAI(e,dt,dp,hunt){const D=SP.croc;
  if(e.st=='lunge'){e.t1-=dt;const a=Math.atan2(e.cy-e.y,e.cx-e.x);e.sub=0;wMove(e,e.x+Math.cos(a)*100,e.y+Math.sin(a)*100,D.sp*2.1,dt);if(dp<D.reach*e.sc&&e.cd<=0&&!e.at)startAtk(e);if(e.t1<=0){e.st='back';e.t1=1.4}return}
- if(e.st=='back'){e.t1-=dt;e.sub=0;const a=Math.atan2(e.y-p.y,e.x-p.x);wMove(e,e.x+Math.cos(a)*80,e.y+Math.sin(a)*80,D.sp*.8,dt);if(e.t1<=0){e.st='lurk';e.sub=1}return}
+ if(e.st=='back'){e.t1-=dt;e.sub=0;const a=Math.atan2(e.y-e.T.y,e.x-e.T.x);wMove(e,e.x+Math.cos(a)*80,e.y+Math.sin(a)*80,D.sp*.8,dt);if(e.t1<=0){e.st='lurk';e.sub=1}return}
  e.sub=1;
  if(hunt){
   if(dp>D.ag*2.4&&e.agro<=0){e.st='lurk';idleW(e,dt,.25);return}
   e.st='stalk';
-  if(dp<D.ag*.62&&e.cd<=0){e.st='lunge';e.t1=.42;e.cx=p.x;e.cy=p.y;e.sub=0;sfx('splash');tx_(e.x,e.y-34,'🐊 !','#fd8');return}
-  wMove(e,p.x,p.y,D.sp*.6,dt);
+  if(dp<D.ag*.62&&e.cd<=0){e.st='lunge';e.t1=.42;e.cx=e.T.x;e.cy=e.T.y;e.sub=0;sfx('splash');tx_(e.x,e.y-34,'🐊 !','#fd8');return}
+  wMove(e,e.T.x,e.T.y,D.sp*.6,dt);
  }else{e.st='lurk';idleW(e,dt,.22)}}
 function scorpAI(e,dt,dp,hunt){const D=SP.scorp;
  if(e.st=='hide'){e.mv=0;e.sub=1;if(hunt){wake(e)}return}
- if(e.back>0){const a=Math.atan2(e.y-p.y,e.x-p.x);wMove(e,e.x+Math.cos(a)*60,e.y+Math.sin(a)*60,D.sp*.8,dt);return}
- if(hunt){e.st='chase';e.sub=0;if(dp>D.reach*e.sc*.8)wMove(e,p.x,p.y,D.sp,dt);else e.mv=0;if(dp<D.reach*e.sc&&e.cd<=0&&!e.at)startAtk(e)}
+ if(e.back>0){const a=Math.atan2(e.y-e.T.y,e.x-e.T.x);wMove(e,e.x+Math.cos(a)*60,e.y+Math.sin(a)*60,D.sp*.8,dt);return}
+ if(hunt){e.st='chase';e.sub=0;if(dp>D.reach*e.sc*.8)wMove(e,e.T.x,e.T.y,D.sp,dt);else e.mv=0;if(dp<D.reach*e.sc&&e.cd<=0&&!e.at)startAtk(e)}
  else{e.agro=0;if(dp>260){e.st='hide';e.sub=1;e.mv=0;fx(e.x,e.y-2,'#d8b878',4)}else idleW(e,dt,.5)}}
 function boarAI(e,dt,dp,hunt){const D=SP.boar;
  if(e.st=='tired'){e.t1-=dt;e.mv=0;if(e.t1<=0)e.st=e.agro>0?'chase':'idle';return}
- if(e.st=='paw'){e.t1-=dt;e.mv=0;faceP(e);if(e.t1<=0){e.st='charge';e.t1=.9;e.cx=p.x;e.cy=p.y}return}
+ if(e.st=='paw'){e.t1-=dt;e.mv=0;faceP(e);if(e.t1<=0){e.st='charge';e.t1=.9;e.cx=e.T.x;e.cy=e.T.y}return}
  if(e.st=='charge'){e.t1-=dt;const a=Math.atan2(e.cy-e.y,e.cx-e.x);wMove(e,e.x+Math.cos(a)*100,e.y+Math.sin(a)*100,D.sp*2.3,dt);if(dp<D.reach*e.sc&&e.cd<=0&&!e.at)startAtk(e);if(e.t1<=0){e.st='tired';e.t1=1.4}return}
  if(hunt){faceP(e);if(e.cd<=0){e.st='paw';e.t1=.5;tx_(e.x,e.y-38,'🐗 !','#fd8')}else{e.st='chase';e.mv=0}}
  else{e.st='idle';idleW(e,dt,.3)}}
 
+function pickT(e){const L=e.lock;if(L&&L.t>0&&L.o&&(L.o===p||(L.o.hp>0&&L.o.st!='in')))return L.o;let T_=p,best=Math.hypot(p.x-e.x,p.y-e.y);
+ VIL.forEach(v=>{if(v.st=='in'||!(v.hp>0))return;const d=Math.hypot(v.x-e.x,v.y-e.y);if(d<best){best=d;T_=v}});return T_}
 function wlThink(e,dt,dp){
- const D=SP[e.sp],S=seasonI(),nt=night();
+ const D=SP[e.sp],S=seasonI(),nt=night(),dpP=dp;
  e.cd-=dt;if(e.fl>0)e.fl-=dt;if(e.agro>0)e.agro-=dt;if(e.back>0)e.back-=dt;
- if(e.hp<e.lastHp-.01){e.agro=14;e.hit=.4;if(e.st=='sleep'||e.st=='lurk'||e.st=='hide')wake(e)}
- e.lastHp=e.hp;if(dp<460)seenSp(e.sp);
+ if(e.hp<e.lastHp-.01){e.agro=14;e.hit=.4;if(e.gh==='t'){}else if(e.gh)e.lock={o:e.gh,t:10};else e.lock={o:p,t:10};e.gh=null;if(e.st=='sleep'||e.st=='lurk'||e.st=='hide')wake(e)}
+ e.lastHp=e.hp;if(e.lock)e.lock.t-=dt;if(dpP<460)seenSp(e.sp);
+ e.T=pickT(e);dp=e.T===p?dpP:Math.hypot(e.T.x-e.x,e.T.y-e.y);
  let ag=D.ag;
  if(e.sp=='wolf')ag*=(nt?1.35:1)*(S==3?1.25:1);else if(e.sp=='bear')ag*=(S==2?1.45:S==3?.7:1);else if(e.sp=='croc')ag*=(S==1?1.3:1)*(rain?1.25:1);else if(e.sp=='scorp')ag*=(S==1?1.35:1)*(nt?1.2:1);else if(e.sp=='boar')ag*=(S==0?1.45:1);
  let hunt=e.agro>0||dp<ag;if(e.home&&e.sp!='bear'&&Math.hypot(e.x-e.home.x,e.y-e.home.y)>560){e.agro=0;hunt=false}
  if(e.sp=='wolf'&&e.agro>0&&e.pk)wl.forEach(q=>{if(q.pk==e.pk&&q.agro<4)q.agro=8});
- if(e.at>0){e.at+=dt;if(e.at>.2&&e.pend){e.pend=0;if(Math.hypot(p.x-e.x,p.y-e.y)<D.reach*e.sc*1.35)dealBite(e)}if(e.at>.42)e.at=0}
+ if(e.at>0){e.at+=dt;if(e.at>.2&&e.pend){e.pend=0;if(Math.hypot(e.T.x-e.x,e.T.y-e.y)<D.reach*e.sc*1.35)dealBite(e)}if(e.at>.42)e.at=0}
  if(e.sp=='wolf')wolfAI(e,dt,dp,hunt);else if(e.sp=='bear')bearAI(e,dt,dp,hunt);else if(e.sp=='croc')crocAI(e,dt,dp,hunt);else if(e.sp=='scorp')scorpAI(e,dt,dp,hunt);else boarAI(e,dt,dp,hunt);
  if(e.sp=='wolf'&&!e.howl&&dp<520&&dp>260&&nt&&Math.random()<dt*.05){e.howl=1;sfx('howl');tx_(e.x,e.y-34,'🐺 Auuu…','#cde')}
 }
 function wlDie(e){const D=SP[e.sp];XS.kill[e.sp]=(XS.kill[e.sp]||0)+1;
  const dr={wolf:[['meat',1,2],['pelt',1,1,.8],['fang',1,2,.45]],bear:[['meat',3,5],['pelt',2,3],['fang',1,3,.7]],croc:[['meat',2,3],['pelt',1,2,.8],['fang',1,2,.5]],scorp:[['sting',1,2,.8]],boar:[['meat',2,3],['pelt',1,1,.7],['fang',1,1,.35]]}[e.sp],got=[];
- dr.forEach(([k,a,b,pr])=>{if(pr&&Math.random()>pr)return;const n=RI(a,b);add(k,n);got.push('+'+n+' '+NM[k].toLowerCase())});
- tx_(e.x,e.y-34,got.join(' · ')||'—','#fc8');gainXp({bear:35,croc:30,wolf:14,boar:12,scorp:8}[e.sp]);fx(e.x,e.y-12,'#a33',8);
+ const far=Math.hypot(p.x-e.x,p.y-e.y)>520;dr.forEach(([k,a,b,pr])=>{if(pr&&Math.random()>pr)return;const n=RI(a,b);if(far)chestInv[k]=(chestInv[k]|0)+n;else add(k,n);got.push('+'+n+' '+NM[k].toLowerCase())});
+ tx_(e.x,e.y-34,got.join(' · ')||'—','#fc8');if(!far)gainXp({bear:35,croc:30,wolf:14,boar:12,scorp:8}[e.sp]);fx(e.x,e.y-12,'#a33',8);
  if(e.lair){const s=S2.find(q=>q.id==e.lair);if(s&&!wl.some(q=>q!==e&&q.lair==e.lair)){const d=dsOf(s);if(!d.c){d.c=1;msg('🏁 Penghuni '+s.n+' sudah tumbang\nSekarang tempat ini lebih aman untuk dijarah.',4200);gainXp(30)}}}}
 
 // ---------- spawn dinamis sesuai wilayah, musim, waktu ----------
@@ -3064,7 +3067,65 @@ const apX=applySave;applySave=function(s,boot){const r=apX(s,boot);if(!r)return 
 // ---------- pintu masuk ----------
 {const mk_=$$('mmk');if(mk_)mk_.innerHTML+='<br><kbd>L</kbd> Jurnal penjelajah';
  ['go','cont'].forEach(id=>{const b=$$(id),old=b&&b.onclick;if(!old)return;b.onclick=function(){const r=old.apply(this,arguments);setTimeout(()=>{if(!TF.xhint){TF.xhint=1;msg('🧭 Pulau ini menyimpan gua, bunker, reruntuhan, dan kamp terbengkalai.\nTekan L untuk Jurnal Penjelajah. Hewan buas berkeliaran sesuai wilayah dan musim.',7500)}},16000);return r}})}
-window.XPL={S2,wl,XS,SP,dsOf,discover,seasonI,K,mkWl,useSO,nearSO,lootSO};
+
+// =====================================================================
+// NPC: darah, diserang hewan buas, penjaga & menara melawan hewan, role Penambang
+// =====================================================================
+const THR=['chase','stalk','charge','rear','lunge','paw'];
+const isThreat=e=>e.hp>0&&(e.agro>0||THR.includes(e.st));
+function wlThreat(x,y,r){let b=null,bd=r;wl.forEach(e=>{if(!isThreat(e))return;const d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;b=e}});return b}
+const vMhp=v=>(v.role=='jaga'?90:60)+(VLG.lv-1)*10;
+function hurtV(v,n,e,kb){n=Math.max(1,Math.round(n*(v.role=='jaga'?.85:1)));v.hp-=n;tx_(v.x,v.y-44,'-'+n,'#f88');sfx('hit');fx(v.x,v.y-18,'#a33',4);
+ if(kb&&e){const a=Math.atan2(v.y-e.y,v.x-e.x);mv(v,Math.cos(a)*kb,Math.sin(a)*kb,5)}
+ v.fear=6;if(v.ac){v.ac='';v.tg=null;v.wp=[]}
+ if(v.hp<=0){v.hp=0;v.hurt=1;v.ac='';v.tg=null;v.wp=[];if(v.st!='travel')v.st='in';msg('🩹 '+v.name+' terluka parah dan dibawa ke pondoknya\nIa beristirahat sampai pulih sebelum bekerja lagi.',4600)}
+ else if(!v.hurt&&v.hp<v.mhp*(v.role=='jaga'?.3:.5)){v.hurt=1;vsay(v,'Aduh! Aku mundur dulu!',3)}}
+
+// ---------- tick NPC: darah, takut, penyembuhan, menambang ----------
+const vlX=vilUpd;let oreT=0,ORE=[];
+function oreScan(){if(t<oreT)return ORE;oreT=t+4;const L=[],hx=Math.floor(HOME.x/T),hy=Math.floor(HOME.y/T);for(let y=hy-32;y<=hy+32;y++)for(let x=hx-32;x<=hx+32;x++){if(x<2||y<2||x>=N-2||y>=N-2)continue;const i=y*N+x,k=o[i];if(k==2||k==3)L.push(i)}ORE=L;return L}
+vilUpd=function(dt){
+ VIL.forEach(v=>{const m=vMhp(v);if(v.hp==null){v.hp=m;v.hurt=0;v.fear=0}v.mhp=m;if(v.hp>m)v.hp=m;
+  if(v.fear>0)v.fear-=dt;
+  if(v.hp<v.mhp){v.hp=Math.min(v.mhp,v.hp+dt*(v.st=='in'?4:.35))}
+  if(v.hurt&&v.hp>=v.mhp*.85){v.hurt=0;if(v.st!='in')vsay(v,'Sudah pulih, siap kerja lagi!',3)}
+  if(v.st!='in'&&v.st!='travel'&&v.role!='jaga'&&v.fear<=0&&wlThreat(v.x,v.y,230)){v.fear=6;vsay(v,'Hewan buas! Lari!',3)}
+  if(v.ac=='mine'){const sx=(t*3.2)|0;if(sx!=v.cs){v.cs=sx;const q=tcen(v.tg?v.tg.i:0);if(v.tg){SF.chop(q.x,q.y);fx(q.x,q.y-6,'#ccd',3);HM.set(v.tg.i,{s:.3,b:2})}}}});
+ vlX(dt)};
+const rsX=restV;restV=function(v){if(v.hurt||v.fear>0)return true;return rsX(v)};
+
+// ---------- penjaga melawan hewan buas ----------
+const vgX=vGuard;vGuard=function(v,dt){
+ const w=wlThreat(v.x,v.y,270)||wlThreat(HOME.x,HOME.y,360);if(!w)return vgX(v,dt);
+ const z=enemyNear(v.x,v.y,270)||enemyNear(HOME.x,HOME.y,360);if(z&&Math.hypot(z.x-v.x,z.y-v.y)<Math.hypot(w.x-v.x,w.y-v.y))return vgX(v,dt);
+ v.fe=1;v.ac='';const dx=w.x-v.x,dy=w.y-v.y,l=Math.hypot(dx,dy)||1;
+ if(l>32){v.wp=[];const sp=80*dt;mv(v,dx/l*sp,dy/l*sp,5);v.mv=1;v.ph+=sp*.2;v.d=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0)}
+ else{v.mv=0;faceTo(v,w.x,w.y);if(v.cd<=0){v.cd=1;v.atk=.001;const dm=Math.round(9*vmul()*(v.talent=='jaga'?1.3:1));w.hp-=dm;w.fl=.15;w.agro=14;w.gh=v;tx_(w.x,w.y-34,'-'+dm,'#9df');SF.hit(w.x,w.y,0);fx(w.x,w.y-14,'#fff',3)}}
+ return 1};
+
+// ---------- menara & pertahanan menembak hewan buas ----------
+const twX=towerUpd;towerUpd=function(dt){const thr=wl.filter(isThreat);if(!thr.length)return twX(dt);const hp0=thr.map(e=>e.hp);en.push(...thr);try{twX(dt)}finally{en.splice(en.length-thr.length,thr.length)}
+ thr.forEach((e,i)=>{if(e.hp<hp0[i]-.01){e.agro=Math.max(e.agro,10);e.gh='t'}})};
+
+// ---------- role Penambang ----------
+ROLES.tambang='Penambang';RDESC.tambang='Menambang batu & besi, hasil ke peti';LINES.tambang=['Batu di sini keras tapi bagus.','Besi ini cukup untuk perkakas.','Dentang kapak batu, irama pekerjaanku.'];
+const vpX2=vPick;vPick=function(v){if(v.role!='tambang')return vpX2(v);v.w=R(1.5,4);v.tg=null;
+ const L=oreScan();if(!L.length)return;let best=null,bd=1e9;const wantIron=chestInv.iron<chestInv.stone*.6||Math.random()<.3;
+ for(let n=0;n<14;n++){const i=L[RI(0,L.length-1)];if(wantIron&&o[i]!=3&&n<8)continue;const q=tcen(i),d=Math.hypot(q.x-v.x,q.y-v.y);if(d<bd&&!wlThreat(q.x,q.y,260)){bd=d;best=i}}
+ if(best==null)return;const sp=standNear(best,v);if(!sp)return;v.tg={k:'ore',i:best};v.wp=rt(v,[sp]);if(!v.wp.length&&Math.hypot(sp.x-v.x,sp.y-v.y)>8)v.tg=null};
+const vaX=vArrive;vArrive=function(v){const tg=v.tg;if(tg&&tg.k=='ore'){const q=tcen(tg.i);if(o[tg.i]!=2&&o[tg.i]!=3){v.tg=null;return}faceTo(v,q.x,q.y);v.ac='mine';v.at=R(7,11);v.cs=0;return}vaX(v)};
+const vdX=vDone;vDone=function(v){const tg=v.tg;if(!(tg&&tg.k=='ore'))return vdX(v);v.ac='';v.tg=null;v.w=R(1,3);const k=o[tg.i];if(k!=2&&k!=3)return;
+ const f=vmul(),q=tcen(tg.i);let n,it;if(k==3){it='iron';n=Math.max(1,Math.round(RI(1,3)*f))}else{it='stone';n=Math.round(RI(2,4)*f)}
+ chestInv[it]+=n;PRODS.ore=(PRODS.ore|0)+n;tx_(q.x,q.y-34,'+'+n+' '+(it=='iron'?'besi':'batu'),it=='iron'?'#cfd6e0':'#b8b8c0');
+ if(Math.random()<(k==3?.1:.08)){o[tg.i]=0;oh[tg.i]=0;pm(tg.i%N,(tg.i/N)|0);burst(q.x,q.y-10,['#9a9aa2','#6a6a72'],14,90);SF.fall(q.x,q.y)}};
+// menampilkan HP & status di panel Desa
+const vlP=NP.vl;NP.vl=()=>{let h=vlP();VIL.forEach(v=>{if(v.hp==null)return;h=h.replace('<b>'+v.name+'</b><span>Ahli','<b>'+v.name+'</b><span>❤ '+Math.ceil(v.hp)+'/'+v.mhp+' · Ahli');if(v.ac=='mine')h=h.replace(new RegExp('(<b>'+v.name+'</b><span>[^<]*?)senggang'),'$1menambang');else if(v.hurt)h=h.replace(new RegExp('(<b>'+v.name+'</b><span>[^<]*?)(senggang|sedang di pondok)'),'$1$2 (terluka)')});return h};
+// gambar: bar darah NPC + kapak batu penambang
+const vp3=vilPush;vilPush=function(L){vp3(L);VIL.forEach(v=>{if(v.st=='in')return;
+ if(v.hp!=null&&(v.hp<v.mhp-.5))L.push({y:v.y+.1,f:()=>{const w=30,r=Math.max(0,v.hp/v.mhp);cx.fillStyle='rgba(0,0,0,.65)';cx.fillRect(v.x-w/2-1,v.y-46,w+2,5);cx.fillStyle=r>.5?'#4ac05a':r>.25?'#e0b030':'#d33';cx.fillRect(v.x-w/2,v.y-45,w*r,3)}});
+ if(v.ac=='mine')L.push({y:v.y+.2,f:()=>{const s=v.d==2?-1:1;cx.save();cx.translate(v.x+s*9,v.y-20);cx.rotate(s*(Math.sin(t*12)*.9-.2));cx.fillStyle='#7a5230';cx.fillRect(-1,-13,2,15);cx.fillStyle='#b8bcc4';cx.fillRect(-7,-15,14,3);cx.fillRect(-7,-15,3,5);cx.restore()}})})};
+
+window.XPL={S2,wl,XS,SP,dsOf,discover,seasonI,K,mkWl,useSO,nearSO,lootSO,wlThreat,hurtV};
 })();
 
 let last=0,fr=0;function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(started)update(dt);render();if(++fr%4==0)hud();requestAnimationFrame(loop)}requestAnimationFrame(loop);
