@@ -3566,3 +3566,129 @@ const ap0=applySave;applySave=function(s,boot){const r=ap0(s,boot);
   if(s&&s.chs)Object.entries(s.chs).forEach(([i,c])=>{CHS[i]={n:c.n,inv:Object.assign(zero(),c.inv||{})}});
   if(s&&typeof s.chm=='number')CHM=s.chm;return r};
 }catch(e){console.warn('chests.js gagal dimuat, peti memakai satu isi bersama',e)}})();
+// ===== Tesla Tower =====
+// tesla.js — TESLA TOWER: menara listrik yang menembakkan sambaran berantai.
+// Muat SETELAH script.js. Kepala menara berputar mengikuti musuh (musuh di kanan -> menengok ke kanan).
+// Jarak 8 tile · Damage 20 per sambaran · Melompat ke maks. 4 musuh · Reload 2 detik
+(function(){try{
+const KT_=45,RANGE=8*T,JUMP=4.5*T,DMG=20,MAXJ=4,RELOAD=2,TAU=Math.PI*2,OL='#141c28';
+
+// ---------- alat gambar ----------
+const LG=(x,x0,y0,x1,y1,st)=>{const q=x.createLinearGradient(x0,y0,x1,y1);st.forEach(([o_,c])=>q.addColorStop(o_,c));return q};
+function ln(x,a,b,c,w){x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
+function el(x,X,Y,rx,ry,f,s,lw,rot){x.beginPath();x.ellipse(X,Y,Math.max(.1,rx),Math.max(.1,ry),rot||0,0,TAU);if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw||1;x.stroke()}}
+function pgn(x,pts,f,s,lw){x.beginPath();pts.forEach((p_,i)=>i?x.lineTo(p_[0],p_[1]):x.moveTo(p_[0],p_[1]));x.closePath();if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw||1;x.lineJoin='round';x.stroke()}}
+
+// ---------- badan menara (cincin baja, kaki tripod, kumparan tembaga, leher kuning) ----------
+function drawBase(x){
+ el(x,28,77,25,6,'rgba(0,0,0,.32)');
+ el(x,28,70.5,26,12,'#4a3418',OL,1.2);
+ el(x,28,68,26,12,LG(x,0,56,0,80,[[0,'#e8c878'],[.5,'#b8904a'],[1,'#6a4a20']]),OL,1.2);
+ el(x,28,67.6,21,8.8,'#10141a');
+ x.strokeStyle='#2a3a4c';x.lineWidth=1.2;for(let k=0;k<10;k++){const a=k/10*TAU;x.beginPath();x.moveTo(28+Math.cos(a)*6,67.6+Math.sin(a)*2.6);x.lineTo(28+Math.cos(a)*19.5,67.6+Math.sin(a)*8.2);x.stroke()}
+ el(x,28,67.6,21,8.8,null,'#2a1c0c',1);
+ [.35,1.4,2.9,3.9,5.2].forEach(a=>{const bx=28+Math.cos(a)*23.5,by=68+Math.sin(a)*10.8;x.fillStyle='#b8c6d2';x.fillRect(bx-3.5,by-2.2,7,4.4);x.strokeStyle=OL;x.lineWidth=.8;x.strokeRect(bx-3.5,by-2.2,7,4.4);x.fillStyle='#eef4f8';x.fillRect(bx-3.5,by-2.2,7,1)});
+ const steel=LG(x,0,50,0,76,[[0,'#d8e4ec'],[1,'#6a8496']]);
+ pgn(x,[[7,67],[12,69],[22,54],[18,52]],steel,OL,1);
+ pgn(x,[[49,67],[44,69],[34,54],[38,52]],steel,OL,1);
+ x.fillStyle=LG(x,18,0,38,0,[[0,'#ffc65a'],[.45,'#e8901e'],[1,'#7a3e0c']]);x.fillRect(18,42,20,23);
+ x.strokeStyle=OL;x.lineWidth=1;x.strokeRect(18,42,20,23);el(x,28,65,10,3.4,'#7a3e0c',OL,1);
+ for(let k=0;k<7;k++){x.fillStyle=k%2?'#8a4a18':'#e0944a';x.fillRect(16,45+k*1.6,24,1.6)}
+ x.fillStyle='rgba(255,230,180,.35)';x.fillRect(19,45,3,11.2);x.strokeStyle=OL;x.strokeRect(16,45,24,11.2);
+ x.fillStyle='#163040';x.fillRect(23,58,10,4.5);x.fillStyle='#5af0ff';x.fillRect(24,59,8,2.5);
+ el(x,41,59,4.6,4.6,'#dfe6ec',OL,1);ln(x,[41,59],[43,57],'#c02020',1);
+ pgn(x,[[23,76],[33,76],[31.5,60],[24.5,60]],steel,OL,1);pgn(x,[[26,72],[30,72],[29.4,63],[26.6,63]],'#3a4c5c');
+ x.fillStyle=LG(x,23,0,33,0,[[0,'#ffe070'],[.5,'#e8a820'],[1,'#7a4c08']]);x.fillRect(23,22,10,21);x.strokeStyle=OL;x.strokeRect(23,22,10,21);
+ for(let k=0;k<4;k++){x.fillStyle='rgba(90,50,8,.7)';x.fillRect(23,26+k*4.6,10,1.2)}
+ el(x,28,42.5,8,2.8,'#b8c4cc',OL,1);el(x,28,23,7,2.5,'#9aa8b4',OL,1);
+ x.lineCap='round';x.strokeStyle='#1a1a1a';x.lineWidth=1.6;x.beginPath();x.moveTo(23,33);x.quadraticCurveTo(15,38,17,47);x.stroke();
+ x.strokeStyle='#3a9a4a';x.lineWidth=1.2;x.beginPath();x.moveTo(33,30);x.quadraticCurveTo(41,36,38,46);x.stroke();
+ x.strokeStyle='#c04040';x.lineWidth=1;x.beginPath();x.moveTo(33,36);x.quadraticCurveTo(38,40,36,45);x.stroke()}
+
+// ---------- kepala berputar (bola oranye + pemancar baja + kumparan belakang) ----------
+// a = arah bidik di bidang tanah (0 = kanan, PI/2 = bawah/menghadap kamera)
+function drawHead(x,X,Y,a,glow){
+ const c=Math.cos(a),s=Math.sin(a),P=(f,z)=>[X+f*c,Y+f*s*.55-(z||0)],th=Math.atan2(s*.55,c);
+ const coil=()=>{const p0=P(-4),p1=P(-12);ln(x,p0,p1,OL,8.5);ln(x,p0,p1,'#2a323e',6.5);ln(x,[p0[0],p0[1]-1.5],[p1[0],p1[1]-1.5],'#6a7480',1.3);el(x,p1[0],p1[1],2.6*(.35+.6*Math.max(0,-s))+.4,3.6,'#3a4450',OL,.8,th)};
+ const sphere=()=>{const g_=x.createRadialGradient(X-3,Y-4,1,X,Y,10);g_.addColorStop(0,'#ffe28a');g_.addColorStop(.5,'#f0a020');g_.addColorStop(1,'#8a4a0c');el(x,X,Y,9.5,9,g_,OL,1.2);
+  el(x,X,Y+1,9.3,3,null,'rgba(70,40,10,.75)',1.4);for(let k=0;k<6;k++){const q=k/6*TAU+a;if(Math.sin(q)>0)el(x,X+Math.cos(q)*8.4,Y+1+Math.sin(q)*2.6,.8,.8,'#5a3208')}
+  ln(x,[X,Y-8],[X,Y-14.5],OL,3.2);ln(x,[X,Y-8],[X,Y-14.5],'#c8d2da',1.8);el(x,X,Y-15,1.7,1.7,'#e8eef4',OL,.8);
+  el(x,X,Y-7.6,3.6,1.4,'#9aa8b4',OL,.8);el(x,X-3.4,Y-4.4,3,1.8,'rgba(255,255,255,.5)',null,0,-.5)};
+ const barrel=()=>{const p0=P(4),p1=P(14),k=.35+.6*Math.max(0,s),m=P(6);
+  el(x,m[0],m[1],8*k+.6,8,'#c8d2da',OL,1,th);el(x,m[0],m[1],5.5*k+.4,5.5,'#7a8794',null,0,th);
+  ln(x,p0,p1,OL,9);ln(x,p0,p1,'#aab6c0',7);ln(x,[p0[0],p0[1]-1.8],[p1[0],p1[1]-1.8],'#eef4f8',1.4);
+  el(x,p1[0],p1[1],4.6*k+.4,4.6,'#d0d8e0',OL,1,th);el(x,p1[0],p1[1],3*k+.3,3,'rgba(120,230,255,'+(.45+.55*glow)+')',null,0,th);
+  if(glow>.05){x.save();x.globalCompositeOperation='lighter';const r=x.createRadialGradient(p1[0],p1[1],0,p1[0],p1[1],16);r.addColorStop(0,'rgba(170,240,255,'+(.85*glow)+')');r.addColorStop(1,'rgba(80,180,255,0)');x.fillStyle=r;x.fillRect(p1[0]-16,p1[1]-16,32,32);x.restore()}};
+ if(s<0){barrel();sphere();coil()}else{coil();sphere();barrel()}}
+
+const BASE=mk(56,84,drawBase);
+SPR[KT_]=[mk(56,84,x=>{drawBase(x);drawHead(x,28,18,.75,.5)})];
+Object.assign(HP,{[KT_]:110});SOL.add(KT_);BLD.add(KT_);DROPK.add(KT_);DMGK.add(KT_);LK[KT_]=[-60,64];
+
+// ---------- blueprint, biaya, syarat ----------
+const chipSeen=()=>!!(TF.tchip||(inv.chip|0)>0||(chestInv.chip|0)>0);
+BP.tesla={n:'Tesla Tower',t:'Bangun',d:'Menara listrik: sambaran berantai ke 4 musuh.',req:'Blueprint Menara Balista terbuka + temukan Chip Elektronik (brankas bunker)',ok:()=>!!bpU.balista&&chipSeen(),pg:()=>[(bpU.balista?1:0)+(chipSeen()?1:0),2]};
+const COST={iron:25,stone:20,chip:2,gcrys:3};
+BL.push({n:'Tesla Tower',k:KT_,c:COST,bp:'tesla',ds:'Sambaran listrik melompat ke 4 musuh · butuh Rumah Batu (Lv 2)'});
+try{BUYP[2].push(['chip',70],['gcrys',45])}catch(e){}
+setInterval(()=>{try{if(started&&((inv.chip|0)>0||(chestInv.chip|0)>0))TF.tchip=1}catch(e){}},1000);
+const lvMsg=()=>{msg('Tesla Tower butuh Rumah Batu (Lv 2)\nUpgrade rumah di menu Bangun, tab Rumah.',3600);try{SF.err()}catch(e){}};
+const bd0=window.bd;window.bd=i=>{const r=BL[i];if(r&&r.k===KT_&&lv<2){lvMsg();return}bd0(i)};
+const pl0=place;place=function(){if(build&&build.k===KT_&&lv<2){if(plT>0)return;plT=.4;lvMsg();return}pl0()};
+
+// Tesla masuk tab "Pertahanan" di menu Bangun
+const TCAT=k=>k===KT_?1:BCAT(k);
+pBuild=function(){const P_=$('pan'),sc=P_.dataset.m=='b'?P_.scrollTop:0;P_.dataset.m='b';P_.className='pn xb';P_.style.display='block';let h=head('Bangun')+'<div class="tabs2">'+BTN.map((x,i)=>`<button class="${i==bTab?'on':''}" onclick="bTab=${i};panel('b')">${x}</button>`).join('')+'</div><div class="cards">';
+ if(bTab<4){let n=0;BL.forEach((r,i)=>{if(TCAT(r.k)!=bTab)return;n++;const ok=can(r.c)&&(r.k!==KT_||lv>=2);h+=r.bp&&!bpU[r.bp]?lockC(r,n):`<button class="${ok?'':'no'}" onclick="bd(${i})"><kbd class="hk">${n}</kbd><div class="pv">${r.k==10?'🔥':`<img src="${img(r.k)}">`}</div><strong>${r.n}</strong><small>${r.ds}</small>${costH(r.c)}</button>`})}
+ else{const uc=lv==1?{stone:70}:lv==2?{stone:110,iron:60}:null;h+=card('up()','🏰',uc?'Upgrade: '+(lv==1?'Rumah Batu':'Benteng'):'Rumah level maksimal',uc,'',uc&&can(uc),'Dinding kayu jadi batu, HP naik')}
+ P_.innerHTML=h+'</div><small class="foot">'+KB('1-9')+' pilih · '+KB('←')+KB('→')+' ganti tab · '+KB('B')+' / '+KB('Esc')+' tutup</small>';P_.scrollTop=sc};
+
+// ---------- logika menara ----------
+const TS={},TL=[],BT=[];let scanT=0;
+function targets(){const L=en.filter(e=>e.hp>0);try{wl.forEach(e=>{if(e.hp>0&&isThreat(e)&&!L.includes(e))L.push(e)})}catch(_){}return L}
+const headPos=i=>[(i%N)*T+16,(Math.floor(i/N)+1)*T-66];
+const muzzle=(i,a)=>{const[h0,h1]=headPos(i);return[h0+Math.cos(a)*14,h1+Math.sin(a)*14*.55]};
+function zap(p_){try{const a=A_(p_[0],p_[1],560),o_=P_(p_[0],p_[1]);nz(5200,.22,.3*a,{...o_,t:'highpass',q:.6});nz(1800,.3,.2*a,{...o_,f2:500,q:1.4});tn(140,.25,.18*a,{...o_,w:'sawtooth',s:900,lp:3000});tn(2400,.12,.06*a,{...o_,w:'square',s:600,lp:5000,d:.05})}catch(e){}}
+function fire(i,st,t0,L){const hit=[t0];let cur=t0;
+ while(hit.length<MAXJ){let b=null,bd=JUMP;for(const e of L){if(e.hp<=0||hit.includes(e))continue;const d=Math.hypot(e.x-cur.x,e.y-cur.y);if(d<bd){bd=d;b=e}}if(!b)break;hit.push(b);cur=b}
+ const tip=muzzle(i,st.a),pts=[tip];
+ hit.forEach(e=>{const sc=e.sc||1;e.hp-=DMG;e.fl=.18;pts.push([e.x,e.y-14*sc]);tx_(e.x,e.y-36*sc,'⚡ '+DMG,'#a8f0ff');burst(e.x,e.y-14*sc,['#bff','#6cf','#fff'],7,80);
+  if(typeof e.sp=='string'){e.agro=Math.max(e.agro||0,10);e.gh='t'}else e.stun=Math.max(e.stun||0,.35)});
+ BT.push({pts,t0:performance.now(),d:340,seed:Math.random()*1e4});st.cd=RELOAD;st.f=performance.now();zap(tip)}
+function teslaUpd(dt){scanT-=dt;if(scanT<=0){scanT=1;TL.length=0;for(let i=0;i<N*N;i++)if(o[i]===KT_)TL.push(i);for(const k in TS)if(o[k]!==KT_)delete TS[k]}
+ if(!TL.length)return;const L=targets();
+ TL.forEach(i=>{if(o[i]!==KT_)return;const st=TS[i]||(TS[i]={a:.75,a0:.75,cd:.5,f:0,ph:Math.random()*6});st.cd-=dt;
+  const cxp=(i%N+.5)*T,cyp=(Math.floor(i/N)+.5)*T;let b=null,bd=RANGE;
+  for(const e of L){if(e.hp<=0)continue;const d=Math.hypot(e.x-cxp,e.y-cyp);if(d<bd){bd=d;b=e}}
+  let ta;if(b){ta=Math.atan2(b.y-cyp,b.x-cxp);st.a0=ta;st.ph=0}else{st.ph+=dt;ta=st.a0+Math.sin(st.ph*.7)*1.1}
+  const d=Math.atan2(Math.sin(ta-st.a),Math.cos(ta-st.a)),m=dt*(b?7:1.6);st.a+=Math.abs(d)<m?d:Math.sign(d)*m;
+  if(b&&st.cd<=0&&Math.abs(d)<.35)fire(i,st,b,L)})}
+const dU=defUpd;defUpd=function(dt){dU(dt);try{teslaUpd(dt)}catch(e){}};
+
+// ---------- gambar: kepala hidup, percikan kumparan, sambaran, jangkauan ----------
+const dO=drawObj;drawObj=function(i,k,sp,ox,oy,px){if(k!==KT_)return dO(i,k,sp,ox,oy,px);dO(i,k,BASE,ox,oy,px);
+ const st=TS[i],now=performance.now(),fl=st?Math.max(0,1-(now-st.f)/320):0,rdy=st&&st.cd<=0?.25+.15*Math.sin(now/180):0;
+ drawHead(cx,ox+28,oy+18,st?st.a:.75,Math.max(fl,rdy));
+ if(Math.random()<.14){cx.save();cx.globalCompositeOperation='lighter';cx.strokeStyle='rgba(150,230,255,.85)';cx.lineWidth=1;cx.beginPath();let x_=ox+15+Math.random()*4,y_=oy+46+Math.random()*10;cx.moveTo(x_,y_);for(let n=0;n<4;n++){x_+=3+Math.random()*3;y_+=(Math.random()-.5)*6;cx.lineTo(x_,y_)}cx.stroke();cx.restore()}};
+function jag(a,b,seed,amp){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,n=Math.max(3,Math.round(L/12)),nx=-dy/L,ny=dx/L,out=[a];
+ for(let k=1;k<n;k++){const f=k/n,off=(hs(seed+k*3.7,f*9.1)-.5)*2*amp*Math.sin(f*Math.PI);out.push([a[0]+dx*f+nx*off,a[1]+dy*f+ny*off])}out.push(b);return out}
+const path=P=>{cx.beginPath();P.forEach((p_,j)=>j?cx.lineTo(p_[0],p_[1]):cx.moveTo(p_[0],p_[1]))};
+function drawBolts(){const now=performance.now();for(let n=BT.length-1;n>=0;n--){const b=BT[n],u=(now-b.t0)/b.d;if(u>=1){BT.splice(n,1);continue}const al=1-u*u,sd=b.seed+Math.floor(now/45);
+ cx.save();cx.globalCompositeOperation='lighter';cx.lineJoin='round';cx.lineCap='round';
+ for(let k=0;k<b.pts.length-1;k++){const P=jag(b.pts[k],b.pts[k+1],sd+k*17,9);
+  [[8,'rgba(60,160,255,'+(.3*al)+')'],[3.4,'rgba(130,220,255,'+(.75*al)+')'],[1.3,'rgba(255,255,255,'+al+')']].forEach(([w,c])=>{cx.strokeStyle=c;cx.lineWidth=w;path(P);cx.stroke()});
+  const m=P[Math.floor(P.length/2)],bb=[m[0]+(hs(sd,k)-.5)*40,m[1]+(hs(k,sd)-.5)*30];cx.strokeStyle='rgba(150,225,255,'+(.6*al)+')';cx.lineWidth=1.1;path(jag(m,bb,sd+99+k,5));cx.stroke();
+  const h=b.pts[k+1],r=cx.createRadialGradient(h[0],h[1],0,h[0],h[1],16);r.addColorStop(0,'rgba(200,245,255,'+(.85*al)+')');r.addColorStop(1,'rgba(80,180,255,0)');cx.fillStyle=r;cx.fillRect(h[0]-16,h[1]-16,32,32);
+  lights.push([h[0],h[1],80*al])}
+ lights.push([b.pts[0][0],b.pts[0][1],90*al]);cx.restore()}}
+function ring(X,Y){cx.save();cx.fillStyle='rgba(90,200,255,.08)';cx.beginPath();cx.arc(X,Y,RANGE,0,TAU);cx.fill();cx.setLineDash([8,7]);cx.lineDashOffset=-t*20;cx.strokeStyle='rgba(20,28,40,.45)';cx.lineWidth=4;cx.stroke();cx.strokeStyle='rgba(120,220,255,.95)';cx.lineWidth=2;cx.stroke();cx.restore()}
+function nearTesla(r){const a=Math.floor(p.x/T),b=Math.floor(p.y/T);for(let y=b-r;y<=b+r;y++)for(let x=a-r;x<=a+r;x++)if(x>=0&&y>=0&&x<N&&y<N&&o[y*N+x]===KT_)return y*N+x;return -1}
+const dOv=drawOverlay;drawOverlay=function(){dOv();if(!started)return;try{
+ if(build&&build.k===KT_){const[a,b]=front();ring((Math.floor(a/T)+.5)*T,(Math.floor(b/T)+.5)*T)}
+ else if(!build&&!DEMO&&!p.dead){const i=nearTesla(3);if(i>=0)ring((i%N+.5)*T,(Math.floor(i/N)+.5)*T)}
+ drawBolts()}catch(e){}};
+const ch0_=ctxHint;ctxHint=function(){const h=ch0_();if(h||!started||build||p.dead)return h;const i=nearTesla(1);if(i<0)return h;const st=TS[i];return'⚡ Tesla Tower · '+(st&&st.cd>0?'mengisi daya '+st.cd.toFixed(1)+' dtk':'siap menembak')+' · jangkauan 8 tile'};
+const pmT=pm;pm=function(x,y){pmT(x,y);const i=y*N+x;if(ex[i]&&o[i]===KT_){mx.fillStyle='#5af0ff';mx.fillRect(x,y,1,1)}};
+GP.push(['⚡','Tesla Tower',['Blueprint terbuka setelah Blueprint <b>Menara Balista</b> dan kamu menemukan <b>Chip Elektronik</b> (brankas bunker)','Bahan: 25 besi, 20 batu, 2 Chip Elektronik, 3 Kristal Gua (gua). Dimas juga menjual keduanya, mahal','Hanya bisa dibangun kalau rumah sudah <b>Rumah Batu (Lv 2)</b>','Jarak 8 tile · 20 damage · sambaran melompat ke maks. 4 musuh · isi ulang 2 detik','Kepala menara berputar mengikuti musuh terdekat; zombie yang tersetrum berhenti sesaat']]);
+window.TESLA={KT_,TS,BT};
+}catch(e){console.warn('tesla.js gagal dimuat',e)}})();
