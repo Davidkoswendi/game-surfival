@@ -860,7 +860,7 @@ const DEF={t:0,l:[],b:{}};
 function defUpd(dt){DEF.t-=dt;if(DEF.t<=0){DEF.t=1;DEF.l=[];for(let i=0;i<N*N;i++){const k=o[i];if(k==18||k==21||k==22)DEF.l.push(i)}}
  en.forEach(e=>{if(e.stun>0){e.sp0=e.sp0||e.sp;e.sp=0;e.stun-=dt;if(e.stun<=0){e.sp=e.sp0;e.sp0=0}}});
  DEF.l.forEach(i=>{const k=o[i];if(k!=18&&k!=21&&k!=22)return;const x=(i%N)*T+16,y=Math.floor(i/N)*T+16;
-  if(k==22){DEF.b[i]=(DEF.b[i]||0)-dt;if(DEF.b[i]>0)return;let b=null,bd=340;en.forEach(e=>{const d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;b=e}});if(b){DEF.b[i]=2.2;{const ba=BA[i]||(BA[i]={a:BA0,ta:BA0,f:0});ba.ta=Math.atan2(b.y-14-(y-44),b.x-x);let dd=Math.atan2(Math.sin(ba.ta-ba.a),Math.cos(ba.ta-ba.a));ba.a+=dd;ba.f=performance.now()}const mz=balMuzzle(i,x,y);BOLTS.push({x0:mz[0],y0:mz[1],x1:b.x,y1:b.y-14,t0:performance.now(),dur:150+Math.hypot(b.x-x,b.y-y)*.6});b.hp-=48;b.fl=.15;pa.push({x,y:y-50,vx:(b.x-x)*5,vy:(b.y-y+50)*5,l:.2,c:'#fff'});tx_(b.x,b.y-36,'🎯 48','#ffd24a');SF.balista(x,y)}return}
+  if(k==22&&window.balFire){balFire(i,x,y,dt);return}if(k==22){DEF.b[i]=(DEF.b[i]||0)-dt;if(DEF.b[i]>0)return;let b=null,bd=340;en.forEach(e=>{const d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;b=e}});if(b){DEF.b[i]=2.2;{const ba=BA[i]||(BA[i]={a:BA0,ta:BA0,f:0});ba.ta=Math.atan2(b.y-14-(y-44),b.x-x);let dd=Math.atan2(Math.sin(ba.ta-ba.a),Math.cos(ba.ta-ba.a));ba.a+=dd;ba.f=performance.now()}const mz=balMuzzle(i,x,y);BOLTS.push({x0:mz[0],y0:mz[1],x1:b.x,y1:b.y-14,t0:performance.now(),dur:150+Math.hypot(b.x-x,b.y-y)*.6});b.hp-=48;b.fl=.15;pa.push({x,y:y-50,vx:(b.x-x)*5,vy:(b.y-y+50)*5,l:.2,c:'#fff'});tx_(b.x,b.y-36,'🎯 48','#ffd24a');SF.balista(x,y)}return}
   en.forEach(e=>{const d=Math.hypot(e.x-x,e.y-y);
    if(k==18&&d<30){e.hp-=7*dt;e.fl=Math.max(e.fl,.05);if(rnd()<dt*4){fx(e.x,e.y-8,'#c8ced6',2);SF.spike(x,y)}}
    if(k==21&&d<17&&o[i]==21){e.hp-=30;e.stun=2.5;o[i]=0;pm(i%N,Math.floor(i/N));fx(x,y,'#c8ced6',10);tx_(e.x,e.y-36,'🪤 SNAP!','#ffb060');SF.snap(x,y)}})})}
@@ -1152,7 +1152,7 @@ const dov5=drawOverlay;drawOverlay=function(){dov5();if(!started||build||DEMO||p
 /* Lingkaran jangkauan Menara Balista saat didekati / dihadapi (sama seperti pemanah) */
 {const dovB=drawOverlay;drawOverlay=function(){dovB();if(!started||build||DEMO||p.dead)return;const f=front();let i=Math.floor(f[1]/T)*N+Math.floor(f[0]/T);if(!(i>=0&&i<N*N&&o[i]==22))i=scan(q=>q==22);
  if(i<0||o[i]!=22){i=-1;const a=Math.floor(p.x/T),b=Math.floor(p.y/T);for(let y=b-3;y<=b+3&&i<0;y++)for(let x=a-3;x<=a+3;x++)if(x>=0&&y>=0&&x<N&&y<N&&o[y*N+x]==22){i=y*N+x;break}}
- if(i<0)return;const X=(i%N)*T+16,Y=Math.floor(i/N)*T+16;cx.save();cx.fillStyle='rgba(255,210,122,.09)';cx.beginPath();cx.arc(X,Y,340,0,7);cx.fill();cx.setLineDash([8,7]);cx.strokeStyle='rgba(20,28,40,.45)';cx.lineWidth=4;cx.beginPath();cx.arc(X,Y,340,0,7);cx.stroke();cx.strokeStyle='rgba(255,214,120,.95)';cx.lineWidth=2;cx.stroke();cx.restore()}}
+ if(i<0)return;const X=(i%N)*T+16,Y=Math.floor(i/N)*T+16;cx.save();cx.fillStyle='rgba(255,210,122,.09)';cx.beginPath();cx.arc(X,Y,(window.balRange?balRange(i):340),0,7);cx.fill();cx.setLineDash([8,7]);cx.strokeStyle='rgba(20,28,40,.45)';cx.lineWidth=4;cx.beginPath();cx.arc(X,Y,(window.balRange?balRange(i):340),0,7);cx.stroke();cx.strokeStyle='rgba(255,214,120,.95)';cx.lineWidth=2;cx.stroke();cx.restore()}}
 const ctxHint5=ctxHint;ctxHint=function(){const h=ctxHint5();if(started&&!build&&!(h&&h.startsWith('[E] Bicara'))&&facedTower()>=0)return'[E] Upgrade menara';return h};
 // ---------- misi tutorial untuk semua fitur ----------
 let TF={};
@@ -3692,3 +3692,87 @@ const pmT=pm;pm=function(x,y){pmT(x,y);const i=y*N+x;if(ex[i]&&o[i]===KT_){mx.fi
 GP.push(['⚡','Tesla Tower',['Blueprint terbuka setelah Blueprint <b>Menara Balista</b> dan kamu menemukan <b>Chip Elektronik</b> (brankas bunker)','Bahan: 25 besi, 20 batu, 2 Chip Elektronik, 3 Kristal Gua (gua). Dimas juga menjual keduanya, mahal','Hanya bisa dibangun kalau rumah sudah <b>Rumah Batu (Lv 2)</b>','Jarak 8 tile · 20 damage · sambaran melompat ke maks. 4 musuh · isi ulang 2 detik','Kepala menara berputar mengikuti musuh terdekat; zombie yang tersetrum berhenti sesaat']]);
 window.TESLA={KT_,TS,BT};
 }catch(e){console.warn('tesla.js gagal dimuat',e)}})();
+// =================== MENARA BALISTA: NAIK LEVEL & EVOLUSI ===================
+(function(){try{
+// tingkat evolusi balista (efek bertumpuk: tingkat atas tetap punya efek tingkat bawah)
+const BTR=[
+ {n:'Menara Balista',i:'🎯',dm:48,cd:2.2,r:340,d:'Bolt besar jarak jauh, damage tinggi.',f:'',c:null},
+ {n:'Balista Berat',i:'🔩',dm:70,cd:2.15,r:360,d:'Bolt baja: musuh yang kena pingsan 0.6 dtk.',f:'saturate(.25) brightness(.95)',hs:[0,.25,.95],c:{wood:80,stone:60,iron:40}},
+ {n:'Balista Penembus',i:'🏹',dm:82,cd:2.0,r:380,d:'Bolt menembus semua musuh di jalurnya (75% damage).',f:'hue-rotate(250deg) saturate(1.1)',hs:[250,1.1,1],c:{wood:100,stone:90,iron:70}},
+ {n:'Balista Kembar',i:'🔱',dm:90,cd:1.85,r:400,d:'Menembak 2 bolt sekaligus ke 2 musuh berbeda.',f:'hue-rotate(60deg) saturate(1.15)',hs:[60,1.15,1],c:{stone:150,iron:110,wood:80,fiber:40}},
+ {n:'Balista Naga',i:'🐉',dm:120,cd:1.7,r:430,d:'Bolt meledak (radius 70) & membakar musuh 3 dtk.',f:'hue-rotate(160deg) saturate(1.35)',hs:[160,1.35,1],c:{stone:200,iron:160,wood:100,gcrys:4}}];
+const BLS={},BLT={};let blSel=-1;
+const bls=i=>BLS[i]||(BLS[i]={d:0,s:0,r:0,c:0}),bti=i=>BLT[i]|0,tr=i=>BTR[bti(i)];
+const balDm=i=>Math.round((tr(i).dm+(lv-1)*6)*(1+.1*bls(i).d)),balCd=i=>tr(i).cd*(1-.045*bls(i).s);
+window.balRange=i=>Math.round(tr(i).r*(1+.04*bls(i).r));
+function blCost(k,L,ti){const m=1+.4*ti,c={},C=v=>Math.ceil(v*m);
+ if(k=='d'){c.wood=C(6+2*L);c.iron=C(2+L);if(L>=2)c.stone=C(3+2*L)}
+ else if(k=='s'){c.wood=C(5+2*L);c.fiber=C(3+L);if(L>=3)c.iron=C((L-1)*2)}
+ else if(k=='r'){c.wood=C(6+2*L);c.stone=C(3+2*L);if(L>=4)c.iron=C((L-3)*3)}
+ else{c.iron=C((L+2)*2);c.fiber=C(3+L);if(L>=3)c.stone=C(L*2)}return c}
+
+// ---- sprite dasar tiap tingkat (warna diubah dari sprite asli) ----
+const BSP={},BURL={};
+function rgb2hsl(r,g,b){r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2;let h=0,s=0;if(M!=m){const d=M-m;s=l>.5?d/(2-M-m):d/(M+m);h=M==r?(g-b)/d+(g<b?6:0):M==g?(b-r)/d+2:(r-g)/d+4;h/=6}return[h,s,l]}
+function hsl2rgb(h,s,l){if(!s)return[l*255,l*255,l*255];const f=(p,q,t)=>{if(t<0)t+=1;if(t>1)t-=1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p},q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;return[f(p,q,h+1/3)*255,f(p,q,h)*255,f(p,q,h-1/3)*255]}
+function bSprite(t){if(BSP[t])return BSP[t];const src=SPR[22]&&SPR[22][0];if(!src)return null;if(!t)return BSP[0]=src;
+ const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const x=c.getContext('2d');x.drawImage(src,0,0);
+ const im=x.getImageData(0,0,c.width,c.height),D=im.data,[hr,sm,lm]=BTR[t].hs;
+ for(let n=0;n<D.length;n+=4){if(!D[n+3])continue;const[h,s,l]=rgb2hsl(D[n],D[n+1],D[n+2]);if(s<.12)continue;const o_=hsl2rgb((h+hr/360)%1,Math.min(1,s*sm),Math.min(1,l*lm));D[n]=o_[0];D[n+1]=o_[1];D[n+2]=o_[2]}
+ x.putImageData(im,0,0);return BSP[t]=c}
+const bUrl=t=>BURL[t]||(BURL[t]=(bSprite(t)||document.createElement('canvas')).toDataURL());
+
+// ---- gambar: badan & kepala balista mengikuti warna tingkat ----
+const dOB=drawObj;drawObj=function(i,k,sp,ox,oy,px){if(k==22&&bti(i)){const s=bSprite(bti(i));if(s)sp=s}dOB(i,k,sp,ox,oy,px);
+ if(k==22&&bti(i)==4){try{lights.push([ox+30,oy+30,70])}catch(e){}}};
+if(window.balTurret){const bT=balTurret;window.balTurret=(i,ox,oy)=>{const f=BTR[bti(i)].f;if(!f)return bT(i,ox,oy);cx.save();cx.filter=f;try{bT(i,ox,oy)}finally{cx.filter='none';cx.restore()}}}
+
+// ---- bidikan: ikut jangkauan balista ----
+window.balAim=dt=>{DEF.l.forEach(i=>{if(o[i]!=22)return;const x=(i%N)*T+16,y=Math.floor(i/N)*T+16,b=BA[i]||(BA[i]={a:.8,ta:.8,f:0});let n=null,bd=balRange(i)+20;
+ en.forEach(e=>{const d=Math.hypot(e.x-x,e.y-y);if(e.hp>0&&d<bd){bd=d;n=e}});
+ if(n)b.ta=Math.atan2(n.y-14-(y-44),n.x-x);
+ let d=b.ta-b.a;d=Math.atan2(Math.sin(d),Math.cos(d));const m=dt*5;b.a+=Math.abs(d)<m?d:Math.sign(d)*m})};
+
+// ---- menembak (dipanggil dari defUpd) ----
+function hitE(e,dm,col,ic,cr){e.hp-=dm;e.fl=.15;tx_(e.x,e.y-36,ic+' '+dm+(cr?'!':''),cr?'#ff6a3a':col)}
+window.balFire=(i,x,y,dt)=>{DEF.b[i]=(DEF.b[i]||0)-dt;if(DEF.b[i]>0)return;
+ const ti=bti(i),w=BTR[ti],R=balRange(i),tg=en.filter(e=>e.hp>0&&Math.hypot(e.x-x,e.y-y)<R).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+ if(!tg.length)return;DEF.b[i]=balCd(i);
+ const ba=BA[i]||(BA[i]={a:.8,ta:.8,f:0});ba.ta=Math.atan2(tg[0].y-14-(y-44),tg[0].x-x);ba.a=ba.ta;ba.f=performance.now();
+ const shots=ti>=3?Math.min(2,tg.length):1,crP=.03*bls(i).c;
+ for(let n=0;n<shots;n++){const b=tg[n],mz=balMuzzle(i,x,y);
+  BOLTS.push({x0:mz[0]+(n?6:0),y0:mz[1]+(n?4:0),x1:b.x,y1:b.y-14,t0:performance.now()+n*90,dur:150+Math.hypot(b.x-x,b.y-y)*.6});
+  let dm=balDm(i);const cr=Math.random()<crP;if(cr)dm*=2;
+  hitE(b,dm,'#ffd24a',w.i,cr);pa.push({x,y:y-50,vx:(b.x-x)*5,vy:(b.y-y+50)*5,l:.2,c:'#fff'});
+  if(ti>=1)b.stun=Math.max(b.stun||0,.6);
+  if(ti>=2){const ux=(b.x-x),uy=(b.y-y),L=Math.hypot(ux,uy)||1;en.forEach(e=>{if(e===b||e.hp<=0)return;const vx=e.x-x,vy=e.y-y,pr=(vx*ux+vy*uy)/L;if(pr<0||pr>R)return;const pd=Math.abs(vx*uy-vy*ux)/L;if(pd<20){hitE(e,Math.round(dm*.75),'#9fe8a0',w.i,0);if(ti>=1)e.stun=Math.max(e.stun||0,.6)}})}
+  if(ti>=4){en.forEach(e=>{if(e!==b&&e.hp>0&&Math.hypot(e.x-b.x,e.y-b.y)<70){e.hp-=Math.round(dm*.6);e.fl=.12}});[b,...en.filter(e=>e!==b&&Math.hypot(e.x-b.x,e.y-b.y)<70)].forEach(e=>{e.burn=3;e.bd=10*(1+.1*bls(i).d)});burst(b.x,b.y-12,['#ff5a20','#ffb020','#5a1a10'],22,110)}}
+ SF.balista(x,y)};
+
+// bersihkan data balista yang sudah dibongkar/hancur
+let blClean=0;const dUB=defUpd;defUpd=function(dt){dUB(dt);blClean-=dt;if(blClean<=0){blClean=1;for(const i in BLS)if(o[i]!=22)delete BLS[i];for(const i in BLT)if(o[i]!=22)delete BLT[i]}};
+
+// ---- interaksi: hadap balista, tekan E ----
+const facedBal=()=>{const[a,b]=front(),j=Math.floor(b/T)*N+Math.floor(a/T);if(o[j]==22)return j;if(facedTower()>=0)return -1;const k=scan(q=>q==22);return k>=0&&o[k]==22?k:-1};
+const itBL=interact;interact=function(){try{if(started&&!p.dead&&!DLG&&!sleeping&&!build&&!DEMO&&!$('pan').dataset.m&&!NPCS.some(n=>Math.hypot(n.x-p.x,n.y-p.y)<60)){const i=facedBal();if(i>=0){blSel=i;panel('bl');return}}}catch(e){}itBL()};
+const chBL=ctxHint;ctxHint=function(){const h=chBL();try{if(started&&!build&&!p.dead&&!(h&&h.startsWith('[E] Bicara'))){const i=facedBal();if(i>=0)return'[E] Upgrade '+tr(i).n+' · Tingkat '+(bti(i)+1)+'/5'}}catch(e){}return h};
+
+// ---- panel upgrade (sama seperti menara pemanah) ----
+NP.bl=()=>{const i=blSel,ti=bti(i),w=BTR[ti],s=bls(i),nx=BTR[ti+1],full=s.d>=10&&s.s>=10&&s.r>=10&&s.c>=10;
+ const ST=[['d','⚔️','Damage','+10% damage per level'],['s','⚡','Kecepatan tembak','−4.5% jeda tembak per level'],['r','🎯','Jangkauan','+4% jangkauan per level'],['c','💥','Kritikal','+3% peluang damage ×2 per level']];
+ let h='<div class="hd"><h3>'+w.i+' '+w.n+' · Tingkat '+(ti+1)+'/5</h3><button onclick="panel(null)">✕ Tutup</button></div><small>'+w.d+'<br>Damage '+balDm(i)+' · Jangkauan '+balRange(i)+' · Tembak tiap '+balCd(i).toFixed(2)+' dtk · Kritikal '+3*s.c+'%</small><div class="cards" style="margin-top:10px">';
+ ST.forEach(([k,e,n,d])=>{const L_=s[k],mx=L_>=10,c=mx?null:blCost(k,L_,ti);h+=`<button class="${mx||can(c)?'':'no'}" ${mx?'disabled':''} onclick="blS('${k}')"><strong>${e} ${n} Lv ${L_}/10</strong><small>${d}</small>${mx?'<small>✔ Maksimal</small>':costH(c)}</button>`});
+ if(nx)h+=`<button class="${full&&can(nx.c)?'':'no'}" ${full?'':'disabled'} onclick="blUp()"><div class="pv"><img src="${bUrl(ti+1)}"></div><strong>${nx.i} Evolusi: ${nx.n}</strong><small>${nx.d}<br>Damage dasar ${nx.dm} · Jangkauan ${nx.r} · ${nx.cd} dtk${full?'':'<br>🔒 Maksimalkan semua statistik ke Lv 10 dulu'}</small>${costH(nx.c)}</button>`;
+ else h+='<small>🏆 Balista sudah di evolusi tertinggi</small>';
+ return h+'</div>'};
+window.blS=k=>{const i=blSel;if(o[i]!=22)return;const s=bls(i);if(s[k]>=10)return;const c=blCost(k,s[k],bti(i));if(!can(c)){msg('Bahan kurang');return}pay(c);s[k]++;TF.blup=1;SF.up();msg('✔ Balista naik: Lv '+s[k]+'/10');panel('bl')};
+window.blUp=()=>{const i=blSel;if(o[i]!=22)return;const s=bls(i),ti=bti(i),nx=BTR[ti+1];if(!nx)return;if(!(s.d>=10&&s.s>=10&&s.r>=10&&s.c>=10)){msg('Semua statistik harus Lv 10 dulu');return}if(!can(nx.c)){msg('Bahan kurang untuk '+nx.n);return}pay(nx.c);BLT[i]=ti+1;BLS[i]={d:0,s:0,r:0,c:0};TF.blup=1;SF.up();msg('✔ Balista berevolusi jadi '+nx.n+'!\nStatistik mulai dari Lv 0 lagi.',3200);panel('bl')};
+PZ.add('bl');
+
+// ---- simpan / muat ----
+const snapB=snap;snap=function(){const s=snapB();s.bls=BLS;s.blt=BLT;return s};
+const applyB=applySave;applySave=function(s,boot){const r=applyB(s,boot);if(r){for(const i in BLS)delete BLS[i];for(const i in BLT)delete BLT[i];Object.assign(BLS,s.bls||{});Object.assign(BLT,s.blt||{})}return r};window.applySave=applySave;
+
+GP.push(['🎯','Menara Balista',['Hadap balista, tekan <b>E</b>: naikkan Damage, Kecepatan, Jangkauan, Kritikal (maks. Lv 10)','Semua statistik harus <b>Lv 10</b> dulu sebelum evolusi (statistik mulai Lv 0 lagi)','Evolusi: Menara Balista → <b>Balista Berat</b> (pingsan) → <b>Balista Penembus</b> (tembus jalur) → <b>Balista Kembar</b> (2 bolt) → <b>Balista Naga</b> (ledakan + bakar)','Efek evolusi bertumpuk: tingkat atas tetap punya efek tingkat sebelumnya']]);
+window.BALISTA={BLS,BLT,BTR};
+}catch(e){console.warn('upgrade balista gagal dimuat',e)}})();
