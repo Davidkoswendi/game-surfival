@@ -855,7 +855,7 @@ Object.assign(BP,{obor:{n:'Obor',t:'Bangun',d:'Cahaya di sekitar markas malam ha
 BL.push({n:'Pagar Runcing',k:18,c:{wood:5,stone:2},bp:'runcing'},{n:'Obor',k:20,c:{wood:2,fiber:2},bp:'obor'},{n:'Jebakan Beruang',k:21,c:{wood:4,iron:6},bp:'beruang'},{n:'Dinding Besi',k:19,c:{iron:8,wood:2},bp:'besi'},{n:'Menara Balista',k:22,c:{wood:20,stone:25,iron:15},bp:'balista'});
 const DS={fl:'Lantai rumah',7:'Dinding dasar',8:'Buka/tutup dengan [E]',9:'Simpan bahan',10:'Masak & penerangan',11:'Tidur dengan [E]',12:'Syarat craft pedang',15:'Menembak zombie otomatis',13:'Menyambung & belok otomatis',14:'Dinding batu kuat',17:'Melukai zombie yang menginjak',18:'Melukai zombie yang menempel',20:'Cahaya di malam hari',21:'Menjepit & melumpuhkan zombie',19:'Sangat kuat (HP 130)',22:'Tembakan jauh, damage besar'};
 BL.forEach(r=>r.ds=DS[r.k]||'');
-const BCAT=k=>({fl:0,7:0,8:0,14:0,19:1,13:1,18:1,17:1,21:1,20:1,15:1,22:1,9:2,10:2,11:2,12:2,24:2,23:3,25:3,26:3,29:3})[k]??0,BTN=['Dasar','Pertahanan','Perabot','Kebun','Rumah'];
+const BCAT=k=>({46:1,fl:0,7:0,8:0,14:0,19:1,13:1,18:1,17:1,21:1,20:1,15:1,22:1,9:2,10:2,11:2,12:2,24:2,23:3,25:3,26:3,29:3})[k]??0,BTN=['Dasar','Pertahanan','Perabot','Kebun','Rumah'];
 const DEF={t:0,l:[],b:{}};
 function defUpd(dt){DEF.t-=dt;if(DEF.t<=0){DEF.t=1;DEF.l=[];for(let i=0;i<N*N;i++){const k=o[i];if(k==18||k==21||k==22)DEF.l.push(i)}}
  en.forEach(e=>{if(e.stun>0){e.sp0=e.sp0||e.sp;e.sp=0;e.stun-=dt;if(e.stun<=0){e.sp=e.sp0;e.sp0=0}}});
@@ -3776,3 +3776,113 @@ const applyB=applySave;applySave=function(s,boot){const r=applyB(s,boot);if(r){f
 GP.push(['🎯','Menara Balista',['Hadap balista, tekan <b>E</b>: naikkan Damage, Kecepatan, Jangkauan, Kritikal (maks. Lv 10)','Semua statistik harus <b>Lv 10</b> dulu sebelum evolusi (statistik mulai Lv 0 lagi)','Evolusi: Menara Balista → <b>Balista Berat</b> (pingsan) → <b>Balista Penembus</b> (tembus jalur) → <b>Balista Kembar</b> (2 bolt) → <b>Balista Naga</b> (ledakan + bakar)','Efek evolusi bertumpuk: tingkat atas tetap punya efek tingkat sebelumnya']]);
 window.BALISTA={BLS,BLT,BTR};
 }catch(e){console.warn('upgrade balista gagal dimuat',e)}})();
+
+// =================== FLAME TURRET: menara penyembur api ===================
+// Jarak 5 tile · 12 damage/detik di area kerucut · membakar musuh 4 detik · reload 3 detik
+// Kepala berputar mengikuti musuh terdekat (seperti Menara Balista).
+(function(){try{
+const KF=46,RANGE=5*T,DPS=12,BURN=4,SPRAY=2,RELOAD=3,CONE=.5,TAU=Math.PI*2,OL='#141c28';
+const LG=(x,x0,y0,x1,y1,st)=>{const q=x.createLinearGradient(x0,y0,x1,y1);st.forEach(([o_,c])=>q.addColorStop(o_,c));return q};
+function el(x,X,Y,rx,ry,f,s,lw,rot){x.beginPath();x.ellipse(X,Y,Math.max(.1,rx),Math.max(.1,ry),rot||0,0,TAU);if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw||1;x.stroke()}}
+function pg(x,pts,f,s,lw){x.beginPath();pts.forEach((p_,i)=>i?x.lineTo(p_[0],p_[1]):x.moveTo(p_[0],p_[1]));x.closePath();if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=lw||1;x.lineJoin='round';x.stroke()}}
+function ln(x,pts,c,w){x.beginPath();pts.forEach((p_,i)=>i?x.lineTo(p_[0],p_[1]):x.moveTo(p_[0],p_[1]));x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';x.lineJoin='round';x.stroke()}
+// tabung tegak (tong kayu / cincin batu)
+function cyl(x,X,y0,y1,rx,ry,side,top){x.beginPath();x.moveTo(X-rx,y0);x.lineTo(X-rx,y1);x.ellipse(X,y1,rx,ry,0,Math.PI,0,true);x.lineTo(X+rx,y0);x.ellipse(X,y0,rx,ry,0,0,Math.PI,true);x.closePath();x.fillStyle=side;x.fill();x.strokeStyle=OL;x.lineWidth=1.1;x.stroke();if(top)el(x,X,y0,rx,ry,top,OL,1.1)}
+const WOOD=(x,X,r)=>LG(x,X-r,0,X+r,0,[[0,'#6a3c18'],[.35,'#d0904a'],[.7,'#a8682e'],[1,'#4a2810']]),
+ STONE=(x,X,r)=>LG(x,X-r,0,X+r,0,[[0,'#5a5f66'],[.35,'#c4cad0'],[.75,'#8a9098'],[1,'#454a50']]),
+ IRON=(x,X,r)=>LG(x,X-r,0,X+r,0,[[0,'#3a3634'],[.4,'#8a8480'],[1,'#2a2624']]);
+function planks(x,X,y0,y1,rx,ry,n){x.strokeStyle='rgba(60,30,10,.55)';x.lineWidth=1;for(let k=1;k<n;k++){const a=Math.PI*k/n,xx=X-rx*Math.cos(a),yo=ry*Math.sin(a);x.beginPath();x.moveTo(xx,y0+yo);x.lineTo(xx,y1+yo);x.stroke()}}
+function rivets(x,X,Y,rx,ry,n){for(let k=0;k<n;k++){const a=.25+k*(Math.PI-.5)/(n-1);el(x,X-rx*Math.cos(a),Y+ry*Math.sin(a),1.3,1.3,'#d8dde2','#2a2e34',.6)}}
+function leg(x,pts){pg(x,pts,LG(x,pts[0][0],0,pts[2][0],0,[[0,'#e0a050'],[1,'#7a4618']]),OL,1.1);const m=[(pts[0][0]+pts[3][0])/2,(pts[0][1]+pts[3][1])/2],b=[(pts[1][0]+pts[2][0])/2,(pts[1][1]+pts[2][1])/2];ln(x,[[m[0]*.6+b[0]*.4,m[1]*.6+b[1]*.4],[m[0]*.2+b[0]*.8,m[1]*.2+b[1]*.8]],'rgba(70,35,10,.5)',1);el(x,m[0]*.75+b[0]*.25,m[1]*.75+b[1]*.25,1.3,1.3,'#d8dde2','#2a2e34',.6)}
+// ---------- badan: tong kayu bersabuk batu + 4 kaki kayu ----------
+function drawBase(x){const X=30;
+ el(x,X,78,27,6.5,'rgba(0,0,0,.3)');
+ leg(x,[[X-12,56],[X-7,57],[X-20,71],[X-27,69]]);leg(x,[[X+7,57],[X+12,56],[X+27,69],[X+20,71]]);
+ cyl(x,X,66,74,19,6.5,STONE(x,X,19));rivets(x,X,70,19,6.5,5);
+ cyl(x,X,56,66,18,6,WOOD(x,X,18));planks(x,X,56,66,18,6,7);
+ cyl(x,X,47,56,22,7.5,STONE(x,X,22));rivets(x,X,51.5,22,7.5,6);
+ cyl(x,X,37,47,17,6,WOOD(x,X,17));planks(x,X,37,47,17,6,6);
+ x.strokeStyle='rgba(90,140,40,.55)';x.lineWidth=1.6;[[X-14,46],[X-6,48],[X+9,47.5]].forEach(([a,b])=>{x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(a+3,b-3,a+6,b);x.stroke()});
+ cyl(x,X,33,37,18.5,6.5,IRON(x,X,18.5),LG(x,0,27,0,40,[[0,'#a8a29a'],[1,'#6a645c']]));rivets(x,X,35,18.5,6.5,6);
+ leg(x,[[X-15,60],[X-9,62],[X-16,81],[X-24,79]]);leg(x,[[X+9,62],[X+15,60],[X+24,79],[X+16,81]])}
+// ---------- kepala berputar: kubah baja, nosel corong, tangki bahan bakar & sirip ----------
+// a = arah bidik (0 = kanan, PI/2 = bawah). fl = nyala api di nosel (0..1)
+function drawHead(x,X,Y,a,fl){
+ const c=Math.cos(a),s=Math.sin(a),P=(f,z)=>[X+f*c,Y+f*s*.55-(z||0)],th=Math.atan2(s*.55,c),k=.25+.75*Math.abs(s);
+ const nozzle=()=>{const a0=P(2,3),a1=P(15,3);ln(x,[a0,a1],OL,7);ln(x,[a0,a1],'#2e2a28',5);ln(x,[[a0[0],a0[1]-1.4],[a1[0],a1[1]-1.4]],'#7a7470',1.2);
+  [6,11].forEach(f=>{const q=P(f,3);el(x,q[0],q[1],3.6*k+.6,3.6,'#d8a838',OL,.8,th)});
+  const b0=P(15,3),b1=P(22,3);pg(x,[[b0[0],b0[1]-2.6],[b1[0],b1[1]-7],[b1[0],b1[1]+7],[b0[0],b0[1]+2.6]],'#26221f',OL,1);
+  el(x,b1[0],b1[1],7*k+.8,7,'#1a1614',null,0,th);
+  if(fl>.02){const g=x.createRadialGradient(b1[0],b1[1],0,b1[0],b1[1],7);g.addColorStop(0,'rgba(255,240,170,'+fl+')');g.addColorStop(1,'rgba(255,120,20,'+(fl*.6)+')');el(x,b1[0],b1[1],6*k+.6,6,g,null,0,th)}
+  el(x,b1[0],b1[1],7*k+.8,7,null,'#f0a030',1.8,th);el(x,b1[0],b1[1],7*k+.8,7,null,OL,.6,th)};
+ const hub=()=>{el(x,X,Y+3,10,4.2,'#2a2624',OL,1);cyl(x,X,Y-5,Y+2,8.5,3.6,IRON(x,X,8.5),'#5a5450');
+  for(let n=0;n<6;n++){const q=n/6*TAU+a;if(Math.sin(q)>-.2)el(x,X+Math.cos(q)*7.4,Y-1.5+Math.sin(q)*3,1,1,'#c8a040',OL,.5)}
+  const g=x.createRadialGradient(X-2.5,Y-12,1,X,Y-9,8);g.addColorStop(0,'#ffffff');g.addColorStop(.45,'#b8bcc2');g.addColorStop(1,'#4a4e54');
+  x.beginPath();x.ellipse(X,Y-5,7,3,0,0,Math.PI);x.ellipse(X,Y-6,7,7.5,0,0,Math.PI,true);x.closePath();x.fillStyle=g;x.fill();x.strokeStyle=OL;x.lineWidth=1;x.stroke();
+  const lid=P(-1.5,14.5);el(x,lid[0],lid[1],4.2,1.8,'#c8ccd0',OL,.8,-.35);el(x,X,Y-13.4,1.4,1.4,'#e8c860',OL,.6)};
+ const tank=()=>{const t0=P(-3,1),t1=P(-13,1);ln(x,[t0,t1],OL,10);ln(x,[t0,t1],'#c88a38',8);ln(x,[[t0[0],t0[1]-2.2],[t1[0],t1[1]-2.2]],'#f4d080',1.6);
+  el(x,t1[0],t1[1],4.6*k+.5,4.6,'#a86c28',OL,.9,th);
+  const Q=(f,r,z)=>[X+f*c-r*s,Y+(f*s+r*c)*.55-z],fin=[];for(let j=0;j<=6;j++)fin.push(Q(-18,-7+j*14/6,14));for(let j=6;j>=0;j--)fin.push(Q(-15,-7+j*14/6,j%2?4:8));
+  pg(x,fin,'#e8c040','#8a6a10',.9);for(let j=1;j<6;j+=2){const q0=Q(-18,-7+j*14/6,14),q1=Q(-15,-7+j*14/6,4);ln(x,[q0,q1],'rgba(140,100,20,.7)',.8)}
+  pg(x,[Q(-5,-4,9),Q(-20,-7.5,15),Q(-20,7.5,15),Q(-5,4,9)],LG(x,0,Y-22,0,Y-6,[[0,'#c07a3c'],[1,'#6a3a14']]),OL,1);
+  ln(x,[Q(-6,0,9.5),Q(-19,0,14.5)],'rgba(70,35,10,.5)',1);
+  const pa_=P(-2,-1),pb=P(-9,-3),pc=P(-12,2);x.beginPath();x.moveTo(pa_[0],pa_[1]);x.quadraticCurveTo(pb[0],pb[1]+6,pc[0],pc[1]);x.strokeStyle=OL;x.lineWidth=3.4;x.stroke();x.strokeStyle='#6a5040';x.lineWidth=2;x.stroke()};
+ if(s<0){nozzle();hub();tank()}else{tank();hub();nozzle()}}
+
+const BASE=mk(60,84,drawBase);
+SPR[KF]=[mk(60,84,x=>{drawBase(x);drawHead(x,30,30,.75,0)})];
+Object.assign(HP,{[KF]:100});SOL.add(KF);BLD.add(KF);DROPK.add(KF);DMGK.add(KF);
+
+// ---------- blueprint & bahan ----------
+// kayu: tong & kaki · batu: sabuk tong · besi: kepala, nosel, tangki · Getah Kaktus: bahan bakar (getahnya mudah terbakar)
+const cactN=()=>Math.max(st.cact|0,inv.cact|0);
+BP.api={n:'Flame Turret',t:'Bangun',d:'Menara penyembur api: membakar musuh di area kerucut.',req:'Blueprint Menara Balista terbuka + kumpulkan 5 Getah Kaktus',ok:()=>!!bpU.balista&&cactN()>=5,pg:()=>[Math.min(5,cactN())+(bpU.balista?1:0),6]};
+BL.push({n:'Flame Turret',k:KF,c:{wood:30,stone:20,iron:20,cact:8},bp:'api',ds:'Semburan api kerucut 5 tile · 12 dmg/dtk · bakar 4 dtk'});
+
+// ---------- logika ----------
+const FS={},FL=[],FP=[];let scanF=0;
+function targets(){const L=en.filter(e=>e.hp>0);try{wl.forEach(e=>{if(e.hp>0&&isThreat(e)&&!L.includes(e))L.push(e)})}catch(_){}return L}
+const ctr=i=>[(i%N+.5)*T,(Math.floor(i/N)+.5)*T],headXY=i=>[(i%N)*T+16,(Math.floor(i/N)+1)*T-54];
+const muzzle=(i,a)=>{const[X,Y]=headXY(i);return[X+Math.cos(a)*22,Y+Math.sin(a)*22*.55-3]};
+function whoosh(x,y){try{const a=A_(x,y,520),o_=P_(x,y);nz(700,.32,.24*a,{...o_,f2:260});nz(2600,.2,.08*a,{...o_,t:'highpass'})}catch(e){}}
+function spawn(i,st,dt){const[cx_,cy_]=ctr(i),m=muzzle(i,st.a),n=Math.ceil(dt*70);
+ for(let j=0;j<n&&FP.length<500;j++){const sp=(Math.random()-.5)*CONE*1.6,a=st.a+sp,v=200+Math.random()*70,gx=cx_+Math.cos(st.a)*22,gy=cy_+Math.sin(st.a)*22;
+  FP.push({x:gx,y:gy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,z0:gy-m[1],l:0,ml:.5+Math.random()*.25,r:2+Math.random()*2})}}
+function flameUpd(dt){scanF-=dt;if(scanF<=0){scanF=1;FL.length=0;for(let i=0;i<N*N;i++)if(o[i]===KF)FL.push(i);for(const k in FS)if(o[k]!==KF)delete FS[k]}
+ for(let n=FP.length-1;n>=0;n--){const q=FP[n];q.l+=dt;if(q.l>=q.ml){FP.splice(n,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=1-dt*.8;q.vy*=1-dt*.8}
+ if(!FL.length)return;const L=targets();
+ FL.forEach(i=>{if(o[i]!==KF)return;const st=FS[i]||(FS[i]={a:.75,a0:.75,cd:.5,fire:0,tk:0,sn:0,ph:Math.random()*6});st.cd-=dt;
+  const[cx_,cy_]=ctr(i);let b=null,bd=RANGE;for(const e of L){const d=Math.hypot(e.x-cx_,e.y-cy_);if(d<bd){bd=d;b=e}}
+  let ta;if(b){ta=Math.atan2(b.y-cy_,b.x-cx_);st.a0=ta;st.ph=0}else{st.ph+=dt;ta=st.a0+Math.sin(st.ph*.6)*.9}
+  const d=Math.atan2(Math.sin(ta-st.a),Math.cos(ta-st.a)),m=dt*(st.fire>0?2.2:b?5:1.4);st.a+=Math.abs(d)<m?d:Math.sign(d)*m;
+  if(st.fire<=0&&b&&st.cd<=0&&Math.abs(d)<.3){st.fire=SPRAY;st.cd=SPRAY+RELOAD;st.tk=0;st.sn=0}
+  if(st.fire>0){st.fire-=dt;spawn(i,st,dt);st.sn-=dt;if(st.sn<=0){st.sn=.22;whoosh(cx_,cy_)}
+   st.tk-=dt;if(st.tk<=0){st.tk=.25;st.sh=!st.sh;
+    for(const e of L){if(e.hp<=0)continue;const dx=e.x-cx_,dy=e.y-cy_,dd=Math.hypot(dx,dy);if(dd>RANGE)continue;const da=Math.abs(Math.atan2(Math.sin(Math.atan2(dy,dx)-st.a),Math.cos(Math.atan2(dy,dx)-st.a)));if(da>CONE&&dd>26)continue;
+     const sc=e.sc||1;e.hp-=DPS*.25;e.fl=.12;e.burn=Math.max(e.burn||0,BURN);if(!(e.bd>6))e.bd=6;if(st.sh)tx_(e.x,e.y-36*sc,'🔥 '+DPS/2,'#ff9a3a');
+     if(typeof e.sp=='string'){e.agro=Math.max(e.agro||0,10);e.gh='t'}}}}})}
+const dUF=defUpd;defUpd=function(dt){dUF(dt);try{flameUpd(dt)}catch(e){}};
+
+// ---------- gambar ----------
+const dOF=drawObj;drawObj=function(i,k,sp,ox,oy,px){if(k!==KF)return dOF(i,k,sp,ox,oy,px);dOF(i,k,BASE,ox,oy,px);
+ const st=FS[i],fl=st&&st.fire>0?.7+.3*Math.sin(performance.now()/40):0;drawHead(cx,ox+30,oy+30,st?st.a:.75,fl);
+ if(fl){const m=muzzle(i,st.a);lights.push([m[0],m[1],120])}};
+function drawFlames(){if(!FP.length)return;cx.save();
+ FP.forEach(q=>{const u=q.l/q.ml;if(u<.78)return;const z=q.z0*(1-u)+12*u,r=q.r+16*u;cx.fillStyle='rgba(60,50,45,'+(.35*(1-u)/.22)+')';cx.beginPath();cx.arc(q.x,q.y-z,r,0,TAU);cx.fill()});
+ cx.globalCompositeOperation='lighter';
+ FP.forEach(q=>{const u=q.l/q.ml;if(u>=.85)return;const z=q.z0*(1-u)+12*u,r=q.r+12*u,X=q.x,Y=q.y-z,al=1-u;
+  cx.fillStyle=u<.3?'rgba(255,150,50,'+(.22*al)+')':u<.6?'rgba(255,95,25,'+(.24*al)+')':'rgba(200,45,15,'+(.22*al)+')';cx.beginPath();cx.arc(X,Y,r*1.7,0,TAU);cx.fill();
+  cx.fillStyle=u<.3?'rgba(255,235,170,'+(.55*al)+')':'rgba(255,160,60,'+(.4*al)+')';cx.beginPath();cx.arc(X,Y,r*.7,0,TAU);cx.fill()});
+ cx.restore()}
+function ring(X,Y){cx.save();cx.fillStyle='rgba(255,140,60,.08)';cx.beginPath();cx.arc(X,Y,RANGE,0,TAU);cx.fill();cx.setLineDash([8,7]);cx.strokeStyle='rgba(20,28,40,.45)';cx.lineWidth=4;cx.stroke();cx.strokeStyle='rgba(255,160,80,.95)';cx.lineWidth=2;cx.stroke();cx.restore()}
+function nearFlame(r){const a=Math.floor(p.x/T),b=Math.floor(p.y/T);for(let y=b-r;y<=b+r;y++)for(let x=a-r;x<=a+r;x++)if(x>=0&&y>=0&&x<N&&y<N&&o[y*N+x]===KF)return y*N+x;return -1}
+const dOvF=drawOverlay;drawOverlay=function(){dOvF();if(!started)return;try{
+ if(build&&build.k===KF){const[a,b]=front();ring((Math.floor(a/T)+.5)*T,(Math.floor(b/T)+.5)*T)}
+ else if(!build&&!DEMO&&!p.dead){const i=nearFlame(3);if(i>=0){const[X,Y]=ctr(i);ring(X,Y)}}
+ drawFlames()}catch(e){}};
+const chF=ctxHint;ctxHint=function(){const h=chF();if(h||!started||build||p.dead)return h;const i=nearFlame(1);if(i<0)return h;const st=FS[i];
+ return'🔥 Flame Turret · '+(st&&st.fire>0?'menyembur api!':st&&st.cd>0?'isi ulang '+st.cd.toFixed(1)+' dtk':'siap menyembur')+' · jangkauan 5 tile'};
+const pmF=pm;pm=function(x,y){pmF(x,y);const i=y*N+x;if(ex[i]&&o[i]===KF){mx.fillStyle='#ff7a2a';mx.fillRect(x,y,1,1)}};
+GP.push(['🔥','Flame Turret',['Blueprint terbuka setelah Blueprint <b>Menara Balista</b> dan kamu mengumpulkan <b>5 Getah Kaktus</b>','Bahan: 30 kayu, 20 batu, 20 besi, 8 Getah Kaktus (bahan bakar)','Menyemburkan api ke area kerucut: jarak 5 tile, 12 damage/detik selama 2 detik semburan','Musuh yang terkena terbakar 4 detik · reload 3 detik setelah semburan','Kepala menara berputar mengikuti musuh terdekat dari sisi mana pun']]);
+window.FLAME={KF,FS,FP};
+}catch(e){console.warn('Flame Turret gagal dimuat',e)}})();
