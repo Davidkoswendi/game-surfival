@@ -207,8 +207,8 @@ function update(dt){t+=dt;const h=hr(),nt=night();
   const dp=Math.hypot(p.x-e.x,p.y-e.y),ag=(e.kind=='r'?330:230)*(dkp?1.4:1);let tx=e.wx,ty=e.wy;
   if(dp<ag){tx=p.x;ty=p.y}else if(e.tg){tx=HOME.x;ty=HOME.y}else{e.wt-=dt;if(e.wt<=0){e.wt=R(2,5);e.wx=e.x+R(-120,120);e.wy=e.y+R(-120,120)}}
   const dx=tx-e.x,dy=ty-e.y,dl=Math.hypot(dx,dy)||1;
-  if(dl>(dp<ag?24*e.sc:10)){const sp=e.sp*dt,m=mv(e,dx/dl*sp,dy/dl*sp,7*e.sc);e.ph+=e.sp*dt*.1;if(Math.abs(dx)>Math.abs(dy))e.d=dx<0?2:3;else e.d=dy<0?1:0;
-   if(!m||true){const ax=e.x+dx/dl*16,ay=e.y-4+dy/dl*16,ti=Math.floor(ay/T)*N+Math.floor(ax/T),k=o[ti];if(BLD.has(k)&&e.cd<=0&&(!m||dp>=ag||true)&&Math.hypot(e.x-(Math.floor(ax/T)*T+16),e.y-(Math.floor(ay/T)*T+16))<40){e.cd=1;e.at=.001;e.pend=0;bHit(ti,e.wd,k);if(oh[ti]<=0){bBreak(ti,k);o[ti]=0;pm(ti%N,Math.floor(ti/N));msg('💥 Bangunan hancur!\n'+bName(k)+' roboh diserang zombie')}}}}
+  if(dl>(dp<ag?24*e.sc:10)){const sp=e.sp*dt,nv=navStep(e,tx,ty,sp,7*e.sc,dt,1),m=nv.m,ux=nv.ux,uy=nv.uy;e.ph+=e.sp*dt*.1;if(Math.abs(ux)>Math.abs(uy))e.d=ux<0?2:3;else e.d=uy<0?1:0;
+   if(!m||true){const ax=e.x+ux*16,ay=e.y-4+uy*16,ti=Math.floor(ay/T)*N+Math.floor(ax/T),k=o[ti];if(BLD.has(k)&&e.cd<=0&&(!m||dp>=ag||true)&&Math.hypot(e.x-(Math.floor(ax/T)*T+16),e.y-(Math.floor(ay/T)*T+16))<40){e.cd=1;e.at=.001;e.pend=0;bHit(ti,e.wd,k);if(oh[ti]<=0){bBreak(ti,k);o[ti]=0;pm(ti%N,Math.floor(ti/N));msg('💥 Bangunan hancur!\n'+bName(k)+' roboh diserang zombie')}}}}
   else if(dp<30*e.sc&&e.cd<=0){e.cd=1;e.at=.001;e.pend=1;e.d=Math.abs(p.x-e.x)>Math.abs(p.y-e.y)?(p.x<e.x?2:3):(p.y<e.y?1:0)}
   if(e.at>0){e.at+=dt;if(e.at>.18&&e.pend){e.pend=0;if(Math.hypot(p.x-e.x,p.y-e.y)<38*e.sc){p.hp-=e.dm;flash=.25;tx_(p.x,p.y-40,'-'+e.dm,'#f55');hitFx(e)}}if(e.at>.4)e.at=0}}
  // towers
@@ -216,7 +216,7 @@ function update(dt){t+=dt;const h=hr(),nt=night();
  // animals
  for(let i=an.length-1;i>=0;i--){const a=an[i];a.fl-=dt;if(a.hp<=0){const n=a.dr?3:1;add('meat',n);tx_(a.x,a.y-20,'+'+n+' daging','#f99');an.splice(i,1);continue}
   const dp=Math.hypot(p.x-a.x,p.y-a.y);let dx=0,dy=0;a.w-=dt;if(dp<110){dx=a.x-p.x;dy=a.y-p.y;a.w=0}else if(a.w<=0){a.w=R(1,4);a.tx=R(-1,1);a.ty=R(-1,1);if(Math.random()<.5)a.tx=a.ty=0}else{dx=a.tx;dy=a.ty}
-  const l=Math.hypot(dx,dy);a.mv=l>.01;if(a.mv){const sp=(dp<110?(a.dr?110:130):38)*dt;mv(a,dx/l*sp,dy/l*sp,5);a.ph+=sp*.3;a.d=dx<0?2:3}}
+  const l=Math.hypot(dx,dy);a.mv=l>.01;if(a.mv){const sp=(dp<110?(a.dr?110:130):38)*dt,nv=navStep(a,a.x+dx/l*72,a.y+dy/l*72,sp,5,dt,0);a.ph+=sp*.3;a.d=nv.ux<0?2:3}}
  // npc
  NPCS.forEach(n=>npcUpd(n,dt));doorsUpd(dt);
  
@@ -746,7 +746,7 @@ function render(){const h=hr();cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#4e9a2
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*N+x,k=g[i],px=x*T,py=y*T;
   if(!k){v9Water(x,y,px,py,i)}
   else cx.drawImage(k==2&&bm[i]?GB[bm[i]][hs(x,y)*4|0]:GS[k][k==2?(hs(x,y)*4|0):(hs(x,y)*2|0)],px,py);
-  if(fl[i])cx.drawImage(FL,px,py);if(FLK.has(o[i]))cx.drawImage(SPR[o[i]][0],px,py);if(o[i]==23)cropDraw(i,px,py)}
+  if(!o[i]&&!fl[i]&&DECO[i])decoDraw(i,x,y,px,py);if(fl[i])cx.drawImage(FL,px,py);if(FLK.has(o[i]))cx.drawImage(SPR[o[i]][0],px,py);if(o[i]==23)cropDraw(i,px,py)}
  for(let y=y0;y<=y1+1&&y<N;y++)for(let x=x0;x<=x1;x++){const i=y*N+x,k=o[i];if(!k||FLK.has(k))continue;const px=x*T,py=(y+1)*T;
   if(k==10){L.push({y:py-4,f:()=>{cx.fillStyle='#777';for(let a=0;a<8;a++)cx.fillRect(px+16+Math.cos(a*.785)*10-3,py-14+Math.sin(a*.785)*5-2,6,5);const fh=8+Math.sin(t*14+x)*3;cx.fillStyle='#e8501c';cx.fillRect(px+10,py-14-fh,12,fh+3);cx.fillStyle='#ffb020';cx.fillRect(px+13,py-14-fh*.7,6,fh*.7+2);cx.fillStyle='#fff3a0';cx.fillRect(px+15,py-14-fh*.3,3,4)}});lights.push([px+16,py-16,110]);continue}
   const sp=BSP(i,k)||SPR[k][k==1?(hs(x,y)>.5?1:0):0],ox=px+(T-sp.width)/2,oy=py-sp.height+(k==1?2:k==5?-2:0);{const lk=LK[k];if(lk)lights.push([px+16,py+lk[0],lk[1]])}
@@ -3361,7 +3361,8 @@ function crocOK(e,dx,dy){const nx=e.x+dx,ny=e.y+dy,tx=Math.floor(nx/T),ty=Math.f
 function wMove(e,tx,ty,spd,dt){
  const dx=tx-e.x,dy=ty-e.y,dl=Math.hypot(dx,dy);if(dl<2){e.mv=0;return 0}
  const ux=dx/dl,uy=dy/dl,s_=spd*dt,r=6*e.sc;let m=0;
- if(e.sp!='croc'||crocOK(e,ux*s_,uy*s_))m=mv(e,ux*s_,uy*s_,r);
+ if(e.sp!='croc'){const nv=navStep(e,tx,ty,s_,r,dt,0);e.mv=nv.m;if(nv.m){e.ph+=spd*dt*.11;if(Math.abs(nv.ux)>.15)e.d=nv.ux<0?2:3}return nv.m}
+ if(crocOK(e,ux*s_,uy*s_))m=mv(e,ux*s_,uy*s_,r);
  if(!m){const sd=e.sdir||(e.sdir=Math.random()<.5?1:-1),ax=ux*.35-uy*sd,ay=uy*.35+ux*sd;if(e.sp!='croc'||crocOK(e,ax*s_,ay*s_))m=mv(e,ax*s_,ay*s_,r);if(!m)e.sdir=-sd}
  e.mv=m;if(m){e.ph+=spd*dt*.11;if(Math.abs(dx)>3)e.d=dx<0?2:3}return m}
 function idleW(e,dt,f){e.w-=dt;if(e.w<=0){e.w=R(2,5);const hx=e.home?e.home.x:e.x,hy=e.home?e.home.y:e.y,rr=e.home?150:130;e.tx=hx+R(-rr,rr);e.ty=hy+R(-rr,rr);if(Math.random()<.35){e.tx=e.x;e.ty=e.y}}
@@ -4925,3 +4926,107 @@ emoDom(document.body);
 // ikon bangunan/benda di menu (data URL dari sprite)
 try{Object.keys(SPR).forEach(k=>{try{const c=SPR[k]&&SPR[k][0];if(c&&c.getContext)IMG[k]=pxBuild(c,null,1,0,0).toDataURL()}catch(er){}});IMG.fl=pxBuild(FL,null,1,0,0).toDataURL()}catch(er){}
 })();
+// =================== V16: HUTAN LEBAT, DEKORASI TANAH & AI MEMUTARI RINTANGAN ===================
+// ---------- 1) Navigasi pintar (A* kecil di sekitar makhluk) ----------
+const NV15={R:20,W:41,bud:10,st:0,NDX:[1,-1,0,0,1,1,-1,-1],NDY:[0,0,1,-1,1,-1,1,-1]};
+NV15.g=new Float32Array(NV15.W*NV15.W);NV15.f=new Int32Array(NV15.W*NV15.W);NV15.s=new Uint32Array(NV15.W*NV15.W);NV15.cl=new Uint32Array(NV15.W*NV15.W);
+// 0 = tidak bisa dilewati, 1 = bebas, >1 = bisa tapi mahal (zombie mendobrak bangunan)
+function navPass(x,y,pl,bash){if(x<1||y<1||x>=N-1||y>=N-1)return 0;const i=y*N+x;if(!g[i])return pl===7?1:0;const k=o[i];if(!k)return 1;
+ if(k==8)return(DR.get(i)||{v:0}).v>.6?1:(bash?4:0);if(!SOL.has(k))return 1;return bash&&BLD.has(k)?7:0}
+function navLOS(e,x1,y1,r){const dx=x1-e.x,dy=y1-e.y,n=Math.ceil(Math.hypot(dx,dy)/12);for(let s=1;s<=n;s++){const f=s/n;if(bx(e.x+dx*f,e.y+dy*f,r+1,e.pl))return 0}return 1}
+function navPath(e,tx,ty,bash){
+ const W=NV15.W,R=NV15.R,sx=Math.floor(e.x/T),sy=Math.floor((e.y-3)/T),ox=sx-R,oy=sy-R,gx=Math.floor(tx/T),gy=Math.floor((ty-3)/T);
+ const G=NV15.g,F=NV15.f,S_=NV15.s,CL=NV15.cl,st=++NV15.st,DXs=NV15.NDX,DYs=NV15.NDY,hk=[],hv=[];
+ const H=(x,y)=>{const a=Math.abs(x-gx),b=Math.abs(y-gy);return a+b-.586*Math.min(a,b)};
+ const push=(f,v)=>{let n=hk.length;hk.push(f);hv.push(v);while(n>0){const q=(n-1)>>1;if(hk[q]<=hk[n])break;let t_=hk[q];hk[q]=hk[n];hk[n]=t_;t_=hv[q];hv[q]=hv[n];hv[n]=t_;n=q}};
+ const pop=()=>{const v=hv[0],lf=hk.pop(),lv=hv.pop();if(hk.length){hk[0]=lf;hv[0]=lv;let n=0;for(;;){const l=2*n+1,r=l+1;let m=n;if(l<hk.length&&hk[l]<hk[m])m=l;if(r<hk.length&&hk[r]<hk[m])m=r;if(m==n)break;let t_=hk[m];hk[m]=hk[n];hk[n]=t_;t_=hv[m];hv[m]=hv[n];hv[n]=t_;n=m}}return v};
+ const s0=R*W+R;S_[s0]=st;G[s0]=0;F[s0]=-1;let best=s0,bh=H(sx,sy),it=0;push(bh,s0);
+ while(hk.length&&it<750){const c=pop();if(CL[c]===st)continue;CL[c]=st;it++;
+  const lx=c%W,ly=(c/W)|0,wx=lx+ox,wy=ly+oy,h=H(wx,wy);if(h<bh){bh=h;best=c}if(h===0)break;
+  for(let k=0;k<8;k++){const ddx=DXs[k],ddy=DYs[k],nx=lx+ddx,ny=ly+ddy;if(nx<0||ny<0||nx>=W||ny>=W)continue;const j=ny*W+nx;if(CL[j]===st)continue;
+   let c_=navPass(wx+ddx,wy+ddy,e.pl,bash);if(!c_)continue;
+   if(ddx&&ddy){if(navPass(wx+ddx,wy,e.pl,0)!=1||navPass(wx,wy+ddy,e.pl,0)!=1)continue;c_*=1.414}
+   const ng=G[c]+c_;if(S_[j]!==st||ng<G[j]){S_[j]=st;G[j]=ng;F[j]=c;push(ng+H(wx+ddx,wy+ddy),j)}}}
+ const P=[];let c=best;while(c!==s0&&c>=0){P.push({x:(c%W+ox+.5)*T,y:(((c/W)|0)+oy+.5)*T+5});c=F[c]}P.reverse();return P}
+// gerak satu langkah: lurus kalau jalan terbuka, kalau terhalang pohon/batu ikuti jalur memutar
+function navStep(e,tx,ty,step,r,dt,bash){
+ const near=Math.abs(e.x-p.x)<820&&Math.abs(e.y-p.y)<620;e.nvT=(e.nvT||0)-dt;
+ if(near&&e.nvT<=0){
+  if(!e.nvF&&navLOS(e,tx,ty,r)){e.nvP=null;e.nvT=.22+Math.random()*.14}
+  else if(NV15.bud>0){NV15.bud--;const gk=Math.floor(tx/T)+N*Math.floor(ty/T);
+   if(e.nvF||!e.nvP||!e.nvP.length||e.nvG!==gk||(e.nvA=(e.nvA||0)+1)>4){e.nvP=navPath(e,tx,ty,bash);e.nvG=gk;e.nvA=0}
+   for(let n=0;n<4&&e.nvP.length>1&&navLOS(e,e.nvP[1].x,e.nvP[1].y,r);n++)e.nvP.shift(); // luruskan belokan
+   e.nvF=0;e.nvT=.3+Math.random()*.2}
+  else e.nvT=.03}
+ if(!near)e.nvP=null;
+ let gx=tx,gy=ty;
+ if(e.nvP&&e.nvP.length){let q=e.nvP[0];if(Math.hypot(q.x-e.x,q.y-e.y)<7){e.nvP.shift();q=e.nvP[0]}if(q){gx=q.x;gy=q.y}}
+ const dx=gx-e.x,dy=gy-e.y,dl=Math.hypot(dx,dy)||1;let ux=dx/dl,uy=dy/dl,m=mv(e,ux*step,uy*step,r);
+ if(!m){const sd=e.sdir||(e.sdir=Math.random()<.5?1:-1),ax=ux*.35-uy*sd,ay=uy*.35+ux*sd;m=mv(e,ax*step,ay*step,r);if(m){ux=ax;uy=ay}else e.sdir=-sd;
+  e.nvK=(e.nvK||0)+dt;if(e.nvK>.35){e.nvK=0;e.nvT=0;e.nvF=1;e.nvP=null}}else e.nvK=0;
+ return{m,ux,uy}}
+{const rdN=render;render=function(){NV15.bud=10;rdN()}}
+
+// ---------- 2) Hutan lebih lebat & batu lebih banyak (tanpa menutup jalan) ----------
+// [ambang rumpun, kerapatan rumpun, pohon tunggal, batu]
+const DZP={0:[.58,.5,.026,.014],1:[.55,.5,.032,.022],2:[2,0,.02,.03],3:[.55,.45,.032,.018],4:[.5,.62,.05,.016],5:[.55,.5,.036,.022],6:[.57,.46,.034,.02],7:[.55,.48,.036,.022],8:[.57,.46,.03,.026],9:[2,0,0,.006]};
+function dzFlood(seeds,walk){const R_=new Uint8Array(N*N),q=[];seeds.forEach(s=>{if(s>=0&&walk(s)&&!R_[s]){R_[s]=1;q.push(s)}});
+ while(q.length){const c=q.pop();for(const d of[-1,1,-N,N]){const j=c+d;if(j<0||j>=N*N||R_[j]||!walk(j))continue;R_[j]=1;q.push(j)}}return R_}
+function dzFill(){
+ const NAT=new Set([1,2,3,4,5]),prot=new Uint8Array(N*N);
+ const stamp=(x0,y0,r)=>{x0|=0;y0|=0;for(let y=Math.max(0,y0-r);y<=Math.min(N-1,y0+r);y++)for(let x=Math.max(0,x0-r);x<=Math.min(N-1,x0+r);x++)prot[y*N+x]=1};
+ const tp=(x,y,r)=>{if(isFinite(x)&&isFinite(y))stamp(x/T,y/T,r)};
+ for(let i=0;i<N*N;i++){const k=o[i];if((k&&!NAT.has(k))||fl[i])stamp(i%N,i/N,3);else if(g[i]==3)stamp(i%N,i/N,1)}
+ tp(HOME.x,HOME.y,13);stamp(I2X,I2Y,9);tp(p.x,p.y,4);
+ try{NPCS.forEach(n=>tp(n.x,n.y,3))}catch(_){}try{SITES.forEach(s=>stamp(s.i%N,s.i/N,4))}catch(_){}
+ try{VIL.forEach(v=>tp(v.x,v.y,2))}catch(_){}try{HS.forEach(h=>tp(h.front.x,h.front.y,3))}catch(_){}
+ try{if(ISL.ok)stamp(ISL.x,ISL.y,6)}catch(_){}try{stamp(DMX,DMY,6)}catch(_){}
+ const walk=j=>g[j]&&!(o[j]>=1&&o[j]<=4);
+ const seeds=[Math.floor(HOME.y/T+1)*N+Math.floor(HOME.x/T),I2Y*N+I2X];try{if(ISL.ok)seeds.push(ISL.y*N+ISL.x)}catch(_){}
+ const lab0=dzFlood(seeds,walk),add=[];
+ for(let y=3;y<N-3;y++)for(let x=3;x<N-3;x++){const i=y*N+x;if(g[i]!=2||o[i]||fl[i]||prot[i])continue;const b=bm[i],q=DZP[b]||DZP[0];let k=0;
+  if(vn(x+211,y+419,6)>q[0]&&hs(x+511,y+733)<q[1])k=1;
+  else if(hs(x+5,y+71)<q[2])k=1;
+  else if(hs(x+91,y+17)<q[3]||(b!=9&&vn(x+77,y+301,5)>.72&&hs(x+13,y+5)<.24))k=hs(x+3,y+93)<.08?3:2;
+  else if(b!=2&&b!=9&&hs(x+44,y+12)<.006)k=4;
+  if(k){o[i]=k;oh[i]=HP[k];add.push(i)}}
+ // perbaiki: jangan sampai ada area yang tadinya bisa didatangi jadi terkurung
+ const aS=new Uint8Array(N*N);add.forEach(i=>aS[i]=1);
+ for(let it=0;it<40;it++){const R1=dzFlood(seeds,walk);let ch=0;
+  for(const i of add){if(!aS[i])continue;let nr=0,nu=0;for(const d of[-1,1,-N,N]){const j=i+d;if(R1[j])nr=1;else if(lab0[j]&&walk(j))nu=1}
+   if(nr&&nu){o[i]=0;oh[i]=0;aS[i]=0;ch++}}if(!ch)break}
+ const out=add.filter(i=>aS[i]);out.forEach(i=>pm(i%N,(i/N)|0));try{objScan()}catch(_){}return out.length}
+dzFill();try{O0.set(o);OH0.set(oh)}catch(_){}
+// simpanan lama: hutan ikut dilebatkan sekali saja
+{const snD=snap;snap=function(){const s=snD();s.dz=1;return s};
+ const apD=applySave;applySave=function(s,boot){const r=apD(s,boot);if(r&&s&&!s.dz){const n=dzFill();if(n)setTimeout(()=>msg('🌲 Hutan di pulau tumbuh makin lebat!',3500),1500)}return r};window.applySave=applySave}
+
+// ---------- 3) Dekorasi tanah (bunga, rumput, kerikil, jamur, dll — tidak menghalangi) ----------
+const DECO=new Uint8Array(N*N);
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(g[i]==2&&bm[i]!=9&&hs(x+17,y+57)<.2)DECO[i]=1+(hs(x+29,y+3)*8|0);else if(g[i]==1&&hs(x+61,y+5)<.05)DECO[i]=1+(hs(x+8,y+41)*8|0)}
+const dk15=f=>mk(16,16,x=>f(x,(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)}));
+const dTuft=(c1,c2)=>dk15((x,F)=>{F(c2,4,9,1,5);F(c1,6,6,1,8);F(c2,8,8,1,6);F(c1,10,7,1,7);F(c1,7,11,4,2)});
+const dFlower=(c,m)=>dk15((x,F)=>{F('#3c7a2a',7,9,1,5);F('#3c7a2a',5,11,2,1);F(c,6,5,3,3);F(c,5,6,5,1);F(m||'#ffe060',7,6,1,1);F(c,11,10,2,2);F('#3c7a2a',11,12,1,2)});
+const dPeb=(c1,c2)=>dk15((x,F)=>{F(c2,3,11,4,3);F(c1,3,10,4,2);F(c2,9,12,3,2);F(c1,9,11,3,2);F(c1,12,8,2,2)});
+const dShroom=(c,d)=>dk15((x,F)=>{F('#efe6d0',6,9,2,5);F(c,4,6,6,3);F(c,5,5,4,1);F(d||'#fff',5,7,1,1);F(d||'#fff',8,6,1,1);F('#efe6d0',11,11,1,3);F(c,10,10,3,1)});
+const dLeaves=(a,b)=>dk15((x,F)=>{F(a,2,10,3,2);F(b,7,12,3,2);F(a,11,9,3,2);F(b,5,6,2,2);F(a,12,13,2,1)});
+const dTwig=c=>dk15((x,F)=>{for(let n=0;n<9;n++)F(c,3+n,12-(n>>1),1,1);F(c,7,9,1,2);F(c,10,8,2,1)});
+const dGlow=(c,h)=>dk15((x,F)=>{x.fillStyle=h;x.globalAlpha=.35;x.beginPath();x.arc(8,8,7,0,7);x.fill();x.globalAlpha=1;F('#cfe',7,9,2,5);F(c,5,6,6,3);F('#fff',6,6,1,1);F(c,11,11,3,2)});
+const dBone=()=>dk15((x,F)=>{F('#eee4cc',4,10,8,2);F('#eee4cc',3,9,2,2);F('#eee4cc',3,12,2,2);F('#eee4cc',11,9,2,2);F('#eee4cc',11,12,2,2);F('#d8cca8',5,11,6,1)});
+const dReed=()=>dk15((x,F)=>{F('#4c7a3a',5,3,1,11);F('#5c8a3a',8,2,1,12);F('#4c7a3a',11,4,1,10);F('#6a4a26',4,3,2,4);F('#6a4a26',10,4,2,4)});
+const dSnow=()=>dk15((x,F)=>{F('#a8c4d8',3,11,10,3);F('#fff',4,9,8,3);F('#fff',6,8,4,1)});
+const dShell=()=>dk15((x,F)=>{F('#f4d8c0',5,9,6,4);F('#e8b898',6,10,1,3);F('#e8b898',8,10,1,3);F('#f0a080',11,6,2,2)});
+const dSprout=()=>dk15((x,F)=>{F('#4a8a3a',7,6,3,8);F('#4a8a3a',4,8,2,4);F('#4a8a3a',5,9,2,1);F('#6ab04a',8,6,1,8)});
+const dPuddle=()=>dk15((x,F)=>{F('#3e4a2a',3,10,10,4);F('#56683a',4,11,8,2);F('#8aa070',6,11,2,1)});
+const DSP={
+ 0:[dTuft('#5fae3c','#3f8a2a'),dTuft('#6ab84a','#46902e'),dFlower('#e84040'),dFlower('#ffd23a','#b8742a'),dFlower('#ffffff'),dFlower('#b070e0'),dPeb('#9aa0a6','#6a7076'),dShroom('#d83a2a')],
+ 1:[dSnow(),dSnow(),dTuft('#cfe4ee','#9fbccc'),dPeb('#e8f4fa','#a8c0d0'),dTwig('#5a4434'),dTuft('#b8d0dc','#8aa8b8'),dSnow(),dPeb('#c8dcea','#8aa4b8')],
+ 2:[dTuft('#c8a860','#a08040'),dPeb('#b08a58','#7a5a34'),dBone(),dSprout(),dTuft('#d4b870','#a88a48'),dPeb('#c89868','#8a6438'),dTwig('#8a6a40'),dTuft('#c0a050','#987838')],
+ 3:[dReed(),dTuft('#4a7a34','#2e5a22'),dShroom('#8a5a2a','#d8c8a0'),dPuddle(),dReed(),dTuft('#5a8a3a','#3a6a2a'),dPuddle(),dShroom('#6a8a3a','#cfe0a0')],
+ 4:[dGlow('#40e0d0','#40ffe8'),dGlow('#b070ff','#c890ff'),dLeaves('#3a2a1e','#4a3a24'),dTwig('#3a2a20'),dTuft('#2e5a32','#1e4022'),dLeaves('#2a3a24','#3a2a1e'),dTuft('#2a5030','#1a3a20'),dPeb('#5a5070','#3a3450')],
+ 5:[dLeaves('#e07a2a','#c04a1a'),dLeaves('#f0b040','#d0702a'),dTuft('#9a8a3a','#7a6a2a'),dShroom('#9a5a2a','#f0d8a0'),dPeb('#9a8a7a','#6a5a4a'),dLeaves('#c84a1a','#f0a030'),dTwig('#5a3a20'),dTuft('#a8903a','#806a2a')],
+ 6:[dFlower('#ff90c0'),dFlower('#ffffff','#ffb0d0'),dFlower('#ffe060','#ff9a40'),dTuft('#88d070','#60b050'),dFlower('#ffb0d8'),dTuft('#98e080','#70c058'),dFlower('#c0a0ff'),dPeb('#c0c0d0','#9090a8')],
+ 7:[dGlow('#48f0c8','#48ffd8'),dTuft('#2a8a80','#1a6a62'),dPeb('#6ae8d8','#2a8a84'),dGlow('#70c8ff','#80d8ff'),dTuft('#3a9a8a','#206a64'),dLeaves('#1a5a54','#2a7a70'),dGlow('#48f0c8','#48ffd8'),dTuft('#2a8a80','#1a6a62')],
+ 8:[dLeaves('#c02a1a','#801a10'),dTuft('#6a2a1e','#4a1a12'),dPeb('#e0502a','#8a2a1a'),dLeaves('#e0402a','#a02a1a'),dTwig('#2a1410'),dTuft('#7a3020','#4a1a12'),dPeb('#5a2828','#3a1818'),dLeaves('#a02a1a','#601a10')],
+ 10:[dShell(),dPeb('#d8c8a8','#a89878'),dShell(),dTwig('#9a7a50'),dPeb('#c8b898','#988868'),dShell(),dPeb('#e8dcc0','#b8a888'),dTwig('#8a6a40')]};
+function decoDraw(i,x,y,px,py){const b=g[i]==1?10:bm[i],L=DSP[b]||DSP[0],sp=L[(DECO[i]-1)%L.length];cx.drawImage(sp,px+(hs(x*3+1,y)*16|0),py+(hs(x,y*3+1)*14|0))}
