@@ -239,3 +239,47 @@ body.hudmin #qd,body.hudmin #mmk{display:none!important}
 .b span .gi{width:1.35em;height:1.35em;vertical-align:-.32em}
 .mk i .gi{width:1.5em;height:1.5em}
 .drop .gi,.out .gi{width:34px;height:34px}
+
+/* ===== Serbuan Zombie (event malam) ===== */
+#sgv{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.6s;background:radial-gradient(ellipse at 50% 45%,rgba(120,0,0,0) 46%,rgba(150,10,10,.4) 100%);z-index:0}
+body.sg-on #sgv{opacity:1;animation:sgpulse 3.4s ease-in-out infinite}
+@keyframes sgpulse{50%{filter:brightness(1.4)}}
+#sgz{left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 78px);width:min(360px,86vw);box-sizing:border-box;padding:10px 14px 9px;font:12px/1.4 sans-serif;color:#ffe9e2;background:rgba(26,8,10,.84);border:1px solid rgba(255,120,90,.55);border-radius:14px;z-index:5}
+#sgz .sgh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:bold 13px sans-serif;letter-spacing:.4px}
+#sgz .sgh span{font:bold 11px sans-serif;color:#ffb8a8;white-space:nowrap}
+#sgz .sgx{margin-top:6px;font-size:11.5px;line-height:1.45;color:#ffd7cb}
+#sgz .sgr{display:grid;grid-template-columns:128px 1fr 54px;align-items:center;gap:7px;margin-top:7px;font-size:11px;white-space:nowrap}
+#sgz .sgr em{font-style:normal;font-weight:bold;text-align:right}
+#sgz .bar{display:block;height:9px;border-radius:6px;background:#2a0b0b;overflow:hidden;border:1px solid #000}
+#sgz .bar i{display:block;height:100%;width:100%;background:linear-gradient(#6fd36a,#2f8f3a);transition:width .25s}
+#sgz .bar i.md{background:linear-gradient(#ffcf5a,#c8861c)}
+#sgz .bar i.lo,#sgz .ld .bar i{background:linear-gradient(#ff6a4a,#a01810)}
+#sgz .sgs{margin-top:7px;font-size:11.5px;color:#ffd7cb}
+#sgz .sgs b{color:#fff}
+#sgz .sgp{height:4px;border-radius:3px;background:#ffffff1c;margin-top:8px;overflow:hidden}
+#sgz .sgp i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb347,#ff5a3a);transition:width .4s}
+#sgz .sgt{display:flex;justify-content:space-between;font-size:9.5px;opacity:.6;margin-top:2px}
+.sgc{display:inline-block;margin-top:2px;padding:1px 8px;border-radius:9px;font-weight:bold;font-size:11px}
+.sgc.g{background:rgba(110,200,110,.18);color:#a9e8a2}
+.sgc.a{background:rgba(255,200,90,.18);color:#ffd27a}
+.sgc.r{background:rgba(255,90,70,.24);color:#ffb0a2}
+#sgb{position:fixed;left:50%;top:22%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:9;opacity:0;width:max-content;max-width:90vw}
+#sgb.on{animation:sgban 4.2s ease forwards}
+#sgb h2{margin:0;font:900 clamp(24px,5vw,48px)/1.1 'Trebuchet MS',Verdana,sans-serif;letter-spacing:3px;color:#ffd9cf;text-shadow:0 0 18px #c01010,0 3px 0 #300,0 0 40px #000}
+#sgb p{margin:8px 0 0;font:bold 15px sans-serif;color:#fff;text-shadow:0 2px 6px #000}
+#sgb.win h2{color:#fff0c2;text-shadow:0 0 18px #c8861c,0 3px 0 #321,0 0 40px #000}
+@keyframes sgban{0%{opacity:0;transform:translateX(-50%) scale(1.25)}10%{opacity:1;transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) scale(.98)}}
+#sgr{position:fixed;inset:0;z-index:10;align-items:center;justify-content:center;background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
+.sgrc{width:min(380px,90vw);box-sizing:border-box;padding:22px 24px;border-radius:18px;background:rgba(18,12,10,.97);border:1px solid rgba(255,226,160,.35);box-shadow:0 20px 60px #000;font:13px/1.5 sans-serif;color:#f6f0df;text-align:center}
+.sgrc h3{margin:0 0 6px;font:900 22px 'Trebuchet MS',Verdana,sans-serif;color:#ffe9b8;letter-spacing:.5px}
+.sgrc.no h3{color:#ffb0a2}
+.sgrc p{margin:0 0 12px;opacity:.85}
+.sgrc .sgg{display:grid;gap:5px;text-align:left;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06)}
+.sgrc .sgg div{display:flex;justify-content:space-between}
+.sgrc .sgg span{opacity:.8}
+.sgrc .sgw{margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.sgrc .sgw em{flex:0 0 100%;font:bold 10px sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:#ffd27a;font-style:normal}
+.sgrc .sgw span{padding:4px 11px;border-radius:14px;background:rgba(255,210,122,.16);border:1px solid rgba(255,210,122,.4);font-weight:bold}
+.sgrc button{margin-top:16px;padding:10px 26px;border:0;border-radius:12px;background:#ffd27a;color:#2a1608;font:bold 14px sans-serif;cursor:pointer}
+.sgrc button:hover{background:#ffe29a}
+@media(max-width:700px){#sgz{width:min(300px,62vw);top:calc(env(safe-area-inset-top,0px) + 70px);padding:8px 10px}#sgz .sgr{grid-template-columns:104px 1fr 44px;font-size:10px}}

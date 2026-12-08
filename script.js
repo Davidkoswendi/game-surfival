@@ -203,7 +203,7 @@ function update(dt){t+=dt;const h=hr(),nt=night();
  if(dkp&&en.length<14&&Math.random()<dt*(h>=21||h<5?.25:.1)){const r=Math.random();spawn(h>=21||h<5?(r<.14?'b':r<.45?'r':'w'):(r<.2?'r':'w'))}
  for(let i=en.length-1;i>=0;i--){const e=en[i];e.fl-=dt;e.cd-=dt;{const ti_=Math.floor(e.y/T)*N+Math.floor(e.x/T);if(o[ti_]==17){e.hp-=16*dt;e.fl=Math.max(e.fl,.06);oh[ti_]-=dt*1.1;if(Math.random()<dt*8)fx(e.x,e.y-6,'#c8ced6',2);if(oh[ti_]<=0){o[ti_]=0;pm(ti_%N,Math.floor(ti_/N));msg('Jebakan rusak')}}}
   if(e.hp<=0){st.kill++;gainXp(e.kind=='b'?25:5);eDrop(e);if(e.kind=='b')st.brute++;if(Math.random()<.3){const k=Math.random()<.5?'iron':'fiber';add(k,1);tx_(e.x,e.y-30,'+1 '+k,'#fc8')}en.splice(i,1);continue}
-  if(Math.hypot(e.x-p.x,e.y-p.y)>900){en.splice(i,1);continue}
+  if(!e.sg&&Math.hypot(e.x-p.x,e.y-p.y)>900){en.splice(i,1);continue}
   const dp=Math.hypot(p.x-e.x,p.y-e.y),ag=(e.kind=='r'?330:230)*(dkp?1.4:1);let tx=e.wx,ty=e.wy;
   if(dp<ag){tx=p.x;ty=p.y}else if(e.tg){tx=HOME.x;ty=HOME.y}else{e.wt-=dt;if(e.wt<=0){e.wt=R(2,5);e.wx=e.x+R(-120,120);e.wy=e.y+R(-120,120)}}
   const dx=tx-e.x,dy=ty-e.y,dl=Math.hypot(dx,dy)||1;
@@ -3918,3 +3918,276 @@ const applyF=applySave;applySave=function(s,boot){const r=applyF(s,boot);if(r){f
 GP.push(['🔥','Flame Turret',['Blueprint terbuka setelah Blueprint <b>Menara Balista</b> dan kamu mengumpulkan <b>5 Getah Kaktus</b>','Bahan: 30 kayu, 20 batu, 20 besi, 8 Getah Kaktus (bahan bakar)','Menyembur api kerucut: 5 tile, 12 damage/detik selama 2 detik, bakar 4 detik, reload 3 detik','Menyerang zombie dan <b>semua hewan agresif</b> (serigala, beruang, buaya, kalajengking, babi hutan) di jangkauan, kecuali yang bersembunyi di air/pasir','Hadap menara, tekan <b>E</b>: naikkan Damage, Reload, Jangkauan, Bakar (maks. Lv 10)','Evolusi (semua statistik Lv 10): Flame Turret → <b>Inferno Turret</b> → <b>Naga Api Biru</b> (api menjalar)']]);
 window.FLAME={KF,FS,FP,FLS,FLT,FT};
 }catch(e){console.warn('Flame Turret gagal dimuat',e)}})();
+
+/* =====================================================================
+   SERBUAN ZOMBIE — event malam langka
+   - Peluang serangan naik tiap malam yang tenang, reset setelah serbuan (tidak tiap malam)
+   - Gerombolan dipimpin Panglima, datang bergelombang 20:00 sampai 03:00
+   - Warga berlindung otomatis, Penjaga melawan, menara menembak
+   - Hadiah diberikan bila desa bertahan (Ketahanan Desa > 0 sampai pukul 03:00)
+   Konsol (untuk uji coba): SERBUAN.paksa()  SERBUAN.ancaman(90)  SERBUAN.status()
+   ===================================================================== */
+(function(){try{
+const $e=id=>document.getElementById(id);
+const SG={thr:5,quiet:0,ev:-1,cool:0,tonight:0,fin:1,on:0,over:0,wave:0,assault:0,broken:0,ldKilled:0,ldAlive:0,ldH:1,ld:null,
+ integ:100,lost:0,down:0,k0:0,ang:0,stx:0,sty:0,q:[],qT:0,seen:new Set(),resume:0,shelter:0,cry:'',cryT:0,peak:0};
+const dayN=()=>Math.floor((8+t/HS_)/24);
+const sgT=()=>{const h=hr();return h>=20?h-20:h<3?h+4:-1};   // 0..7 selama jendela serbuan, -1 di luar
+const WT=[0,1.1,2.2,3.3,4.4,5.5],NW=WT.length,FINAL=4.4;     // jam permainan (dari 20:00) tiap gelombang
+const thrEff=()=>Math.min(85,Math.round(SG.thr+2*((VLG&&VLG.lv)||1)-2));
+const snd=k=>{try{SF[k]&&SF[k]()}catch(e){}};
+const DIRS=['→ Timur','↘ Tenggara','↓ Selatan','↙ Barat Daya','← Barat','↖ Barat Laut','↑ Utara','↗ Timur Laut'];
+const dirOf=a=>DIRS[((Math.round(a/(Math.PI/4))%8)+8)%8];
+const alive=()=>en.filter(e=>e.sg&&e.hp>0);
+const leaderOn=()=>SG.ld&&SG.ld.hp>0&&en.includes(SG.ld)?SG.ld:null;
+
+/* ---------- elemen tampilan ---------- */
+function buildUI(){
+ if($e('sgz'))return;
+ const cv=document.getElementById('g');
+ const v=document.createElement('div');v.id='sgv';(cv&&cv.parentNode)?cv.parentNode.insertBefore(v,cv.nextSibling):document.body.appendChild(v);
+ const P=document.createElement('div');P.id='sgz';P.className='f pn';P.style.display='none';
+ P.innerHTML='<div class="sgh"><b id="sgn"></b><span id="sgk"></span></div>'
+  +'<div class="sgx" id="sgx"></div>'
+  +'<div class="sgr" id="sgir"><label>🛡 Ketahanan Desa</label><span class="bar"><i id="sgi"></i></span><em id="sgit"></em></div>'
+  +'<div class="sgr ld" id="sgldr"><label id="sgln"></label><span class="bar"><i id="sgl"></i></span><em id="sglt"></em></div>'
+  +'<div class="sgs" id="sgs"></div>'
+  +'<div class="sgp" id="sgpw"><i id="sgp"></i></div><div class="sgt"><span>20:00</span><span>03:00</span></div>';
+ document.body.appendChild(P);
+ const B=document.createElement('div');B.id='sgb';document.body.appendChild(B);
+ const R_=document.createElement('div');R_.id='sgr';R_.style.display='none';document.body.appendChild(R_);
+}
+function banner(title,sub,cls){
+ const B=$e('sgb');if(!B)return;B.className='';void B.offsetWidth;
+ B.innerHTML='<h2>'+title+'</h2>'+(sub?'<p>'+sub+'</p>':'');B.className='on '+(cls||'');
+ clearTimeout(banner.h);banner.h=setTimeout(()=>{B.className=''},4200)}
+
+/* ---------- jadwal peluang serbuan ---------- */
+function quietNight(){SG.quiet++;SG.thr=Math.min(85,SG.thr+14)}
+function evalNight(){
+ SG.ev=dayN();SG.fin=0;SG.tonight=0;SG.shelter=0;
+ if(SG.cool>0){SG.cool=0;quietNight();return}                 // malam setelah serbuan selalu tenang
+ if(SG.ev<2){quietNight();return}                              // dua malam pertama aman
+ if(Math.random()*100<thrEff()){
+  SG.tonight=1;
+  banner('⚠ FIRASAT BURUK','Gerombolan zombie akan menyerbu desa malam ini','warn');
+  msg('🌫 Kabut pekat turun dari hutan\nGerombolan zombie dipimpin seorang Panglima akan menyerbu desa pukul 20:00.\nPerkuat pagar, bangun menara, dan tugaskan Penjaga di menu Desa.',7000);
+  snd('horn');
+ }else quietNight()}
+function callShelter(){
+ if(SG.shelter)return;SG.shelter=1;
+ msg('🔔 Lonceng desa berbunyi!\nWarga berlindung di pondok, para Penjaga bersiaga.',4200);
+ const vs=VIL.filter(v=>v.st!='travel'&&v.hp!=0);
+ if(vs[0])vsay(vs[0],'Semua ke pondok! Cepat!',4);
+ const gd=VIL.find(v=>v.role=='jaga');if(gd)vsay(gd,'Aku jaga garis depan. Bertahan!',5)}
+
+/* ---------- membuat zombie serbuan ---------- */
+function pickStage(){
+ for(let n=0;n<50;n++){const a=R(0,6.283),d=R(400,470),x=HOME.x+Math.cos(a)*d,y=HOME.y+Math.sin(a)*d;
+  if(!bx(x,y,10,0)&&!bx(x+60,y,10,0)&&!bx(x-60,y,10,0)&&!bx(x,y+60,10,0)&&!bx(x,y-60,10,0)){SG.ang=a;SG.stx=x;SG.sty=y;return}}
+ SG.ang=0;SG.stx=HOME.x+420;SG.sty=HOME.y}
+function sgSpawn(kind){
+ const n0=en.length;spawn(kind,1);if(en.length<=n0)return null;
+ const e=en[en.length-1];e.sg=1;e.tg=1;
+ for(let k=0;k<12;k++){const a=R(0,6.283),r=R(20,130),x=SG.stx+Math.cos(a)*r,y=SG.sty+Math.sin(a)*r;if(!bx(x,y,8,0)){e.x=x;e.y=y;e.wx=x;e.wy=y;break}}
+ e.sp0=e.sp;return e}
+function spawnLeader(ratio){
+ const e=sgSpawn('w');if(!e)return;
+ const H=Math.min(950,480+70*(VLG.lv-1)+12*(plv-1));
+ Object.assign(e,{kind:'L',hp:Math.max(10,H*(ratio||1)),mhp:H,sp:46,sp0:46,dm:24,sc:1.75,wd:30,ld:1,
+  pal:{s:'#9a2f2f',sh:'#220c12',p:'#14080b',h:'#5a1014'}});
+ e.tg=SG.assault?1:0;e.wx=e.x;e.wy=e.y;e.wt=1e9;
+ SG.ld=e;SG.ldAlive=1}
+function doWave(i){
+ const L=VLG.lv,k=Math.min(1.5,1+(plv-1)*.035+(L-1)*.07);
+ let n=Math.min(17,Math.round((4+i*1.3)*k+L-1));
+ for(let j=0;j<n;j++){const r=Math.random();SG.q.push(i>=1&&r<.07+.025*i?'b':r<.40?'r':'w')}
+ if(i==NW-1)SG.q.push('b','b');
+ if(i>0){
+  msg('🧟 Gelombang '+(i+1)+'/'+NW+'\n'+(n+(i==NW-1?2:0))+' zombie datang dari arah '+dirOf(SG.ang).replace(/^\S+\s/,'')+(leaderOn()?'\nPanglima menyemangati pasukannya':''),3600);
+  snd('groan')}
+ const C_=['Hancurkan desa mereka!','Tak ada yang selamat malam ini!','Maju! Jangan beri ampun!','Serbu! Serbu!','Rrraaagh!'];
+ SG.cry=pick(C_);SG.cryT=3.2}
+
+/* ---------- mulai & akhir serbuan ---------- */
+function startSiege(){
+ SG.on=1;SG.over=0;SG.fin=0;SG.wave=0;SG.assault=0;SG.broken=0;SG.ldKilled=0;SG.integ=100;SG.lost=0;SG.down=0;SG.peak=0;
+ SG.q.length=0;SG.k0=st.kill;SG.seen.clear();raid.done=1;
+ pickStage();spawnLeader(1);
+ banner('🧟 SERBUAN ZOMBIE','Pertahankan desa sampai pukul 03:00','war');
+ msg('🧟 Serbuan zombie dimulai!\nPanglima Gerombolan memimpin pasukan dari arah '+dirOf(SG.ang).replace(/^\S+\s/,'')+'.',5200);
+ snd('horn');try{SHK=Math.max(SHK,.5)}catch(e){}
+ const gd=VIL.find(v=>v.role=='jaga'&&!v.hurt);if(gd)vsay(gd,'Mereka datang! Siap tempur!',4)}
+function assaultNow(){
+ SG.assault=1;const ld=leaderOn();if(ld){ld.tg=1;ld.wt=0}
+ banner('🔥 SERBUAN TERAKHIR','Panglima memimpin pasukannya langsung ke desa','war');
+ msg('🔥 Serbuan terakhir!\nPanglima menyerbu desa bersama sisa pasukannya.',4200);snd('horn')}
+function leaderDown(){
+ SG.broken=1;SG.ldKilled=1;SG.ldAlive=0;SG.q.length=Math.min(SG.q.length,4);
+ const L_=SG.ld;if(L_)burst(L_.x,L_.y-30,['#ff5a3a','#ffd0b0','#3a0a0a','#fff'],46,160);
+ try{SHK=Math.max(SHK,.8)}catch(e){}
+ en.forEach(e=>{if(e.sg){e.hp=Math.min(e.hp,Math.max(1,e.mhp*.55))}});
+ gainXp(120);snd('zdie');
+ banner('👑 PANGLIMA TUMBANG','Gerombolan kehilangan pemimpin dan kacau balau','win');
+ msg('👑 Panglima Gerombolan tumbang!\nSisa zombie melemah. Habisi mereka sebelum pukul 03:00.',5200)}
+function endSiege(ok){
+ if(SG.over)return;SG.over=1;SG.on=0;SG.fin=1;SG.tonight=0;SG.q.length=0;
+ const left=alive();left.forEach(e=>burst(e.x,e.y-14,['#7a8a6a','#3a3a2a','#222'],10,60));
+ for(let i=en.length-1;i>=0;i--)if(en[i].sg)en.splice(i,1);
+ const res={ok,kills:Math.max(0,st.kill-SG.k0),lost:SG.lost,down:SG.down,integ:Math.round(SG.integ),ld:SG.ldKilled,rw:null,early:SG.broken&&!left.length&&sgT()>=0};
+ if(ok){
+  const q=Math.max(.5,res.integ/100),kl=res.kills,ld=res.ld;
+  const rw={coin:Math.round((70+35*VLG.lv+kl*2)*q)+(ld?120:0),iron:Math.round(6+kl/3)+(ld?8:0),med:2+(ld?2:0)+(res.down?0:1),
+   xp:Math.round((160+kl*4)*(ld?1.8:1))};
+  if(ld)rw.skp=1;
+  give(rw);res.rw=rw;
+  [0,1,2].forEach(i=>{try{addRep(i,res.down?2:4)}catch(e){}});
+  VIL.slice(0,3).forEach((v,i)=>{if(v.st!='travel')vsay(v,pick(['Desa kita selamat!','Terima kasih, Penjaga!','Fajar masih jauh, tapi kita bertahan.']),5)});
+  banner('🏡 DESA BERTAHAN','Gerombolan zombie mundur ke dalam hutan','win');
+  msg('🏡 Desa berhasil dipertahankan!\nHadiah: 🪙'+rw.coin+' 🔩'+rw.iron+' 🩹'+rw.med+' ⭐'+rw.xp+(rw.skp?' 🧠1':''),7000);
+  snd('up');snd('coin')
+ }else{
+  banner('💀 DESA JATUH','Pertahanan runtuh. Gerombolan menjarah lalu pergi','lose');
+  msg('💀 Desa jatuh!\nPertahanan runtuh sebelum pukul 03:00. Tidak ada hadiah kali ini.',6000);snd('die')}
+ SG.cool=1;SG.thr=5;SG.quiet=0;SG.ld=null;SG.ldAlive=0;
+ showReport(res)}
+function showReport(r){
+ const P=$e('sgr');if(!P)return;
+ const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
+ P.innerHTML='<div class="sgrc '+(r.ok?'ok':'no')+'"><h3>'+(r.ok?'🏡 Desa Bertahan!':'💀 Desa Jatuh')+'</h3>'
+  +'<p>'+(r.ok?(r.early?'Panglima tumbang dan sisa gerombolan dihabisi sebelum pukul 03:00.':'Kalian bertahan sampai pukul 03:00. Gerombolan mundur ke hutan.'):'Ketahanan Desa habis sebelum pukul 03:00.')+'</p>'
+  +'<div class="sgg">'+row('Zombie dibasmi',r.kills)+row('Panglima','👑 '+(r.ld?'Tumbang':'Lolos'))+row('Ketahanan akhir',r.integ+'%')+row('Bangunan hancur',r.lost)+row('Warga tumbang',r.down)+'</div>'
+  +(r.rw?'<div class="sgw"><em>Hadiah</em><span>🪙 '+r.rw.coin+'</span><span>🔩 '+r.rw.iron+'</span><span>🩹 '+r.rw.med+'</span><span>⭐ '+r.rw.xp+'</span>'+(r.rw.skp?'<span>🧠 +1 poin skill</span>':'')+'</div>':'')
+  +'<button type="button" id="sgok">Lanjutkan</button></div>';
+ P.style.display='flex';
+ const cl=()=>{P.style.display='none'};$e('sgok').onclick=cl;clearTimeout(showReport.h);showReport.h=setTimeout(cl,30000)}
+
+/* ---------- tick utama (detik waktu permainan) ---------- */
+function sgTick(dg){
+ const h=hr(),dn=dayN();
+ if(SG.resume){SG.resume=0;
+  if(SG.on){pickStageKeep();if(SG.ldAlive&&!SG.broken)spawnLeader(SG.ldH);
+   const n=Math.min(8,4+VLG.lv);for(let j=0;j<n;j++)SG.q.push(Math.random()<.3?'r':'w');
+   msg('🧟 Serbuan zombie masih berlangsung!\nGerombolan kembali menyerbu desa.',4200)}}
+ if(!SG.on){
+  if(h>=6&&h<17&&SG.ev<dn-1){SG.ev=dn-1;quietNight()}          // malam yang terlewat (tidur) tetap menambah ancaman
+  if(h>=17&&h<20&&SG.ev<dn)evalNight();
+  if(SG.tonight&&!SG.fin){
+   if(h>=18)raid.done=1;                                        // serangan malam biasa dilewati di malam serbuan
+   if(h>=18.5&&h<20)callShelter();
+   const s=sgT();
+   if(s>=0&&s<6.5)startSiege();
+   else if(h>=3&&h<17){SG.tonight=0;SG.fin=1}
+  }
+  return}
+ /* --- serbuan berlangsung --- */
+ const s=sgT();
+ if(s<0&&h>=3){endSiege(SG.integ>0);return}
+ if(!SG.broken&&SG.wave<NW&&s>=WT[SG.wave]){doWave(SG.wave);SG.wave++}
+ if(!SG.assault&&!SG.broken&&s>=FINAL)assaultNow();
+ // antrean munculnya zombie
+ SG.qT-=dg;if(SG.q.length&&SG.qT<=0){sgSpawn(SG.q.shift());SG.qT=.32}
+ // panglima & semangat pasukan
+ const ld=leaderOn();
+ en.forEach(e=>{if(!e.sg||e.ld)return;if(!e.sp0)e.sp0=e.sp;
+  const near=ld&&Math.hypot(e.x-ld.x,e.y-ld.y)<260;e.sp=e.sp0*(near?1.2:SG.broken?.8:1)});
+ if(ld&&!SG.assault){ld.tg=0;ld.wt=1e9;if(Math.hypot(ld.wx-SG.stx,ld.wy-SG.sty)>200){ld.wx=SG.stx;ld.wy=SG.sty}}
+ if(SG.ld&&!ld){if(SG.ld.hp<=0&&!SG.broken)leaderDown();SG.ld=null;SG.ldAlive=0}
+ if(SG.cryT>0)SG.cryT-=dg;
+ // tekanan: zombie yang menembus ke pusat desa menggerus Ketahanan
+ const camp=en.filter(e=>e.sg&&e.hp>0&&Math.hypot(e.x-HOME.x,e.y-HOME.y)<95).length;
+ if(camp)SG.integ=Math.max(0,SG.integ-dg*.35*Math.min(5,camp));
+ // warga yang tumbang
+ VIL.forEach((v,i)=>{if(v.hp<=0&&!SG.seen.has(v)){SG.seen.add(v);SG.down++;SG.integ=Math.max(0,SG.integ-10)}});
+ SG.peak=Math.max(SG.peak,alive().length);
+ if(SG.integ<=0){endSiege(false);return}
+ if(SG.broken&&!SG.q.length&&!alive().length)endSiege(true)}
+function pickStageKeep(){if(!SG.stx)pickStage()}
+
+/* ---------- tampilan HUD ---------- */
+function ui(){
+ const P=$e('sgz');if(!P)return;
+ const pre=SG.tonight&&!SG.fin&&!SG.on,show=SG.on||pre;
+ P.style.display=show?'block':'none';document.body.classList.toggle('sg-on',!!SG.on);
+ const c=$e('clk');
+ if(c){let tx,cl;
+  if(SG.on){tx='☠ SERBUAN BERLANGSUNG';cl='r'}else if(pre){tx='⚠ Serbuan malam ini!';cl='r'}
+  else{const v=thrEff();tx='☠ Ancaman serbuan: '+v+'%';cl=v>=60?'r':v>=30?'a':'g'}
+  c.innerHTML+='<br><small class="sgc '+cl+'">'+tx+'</small>'}
+ if(!show)return;
+ const s=sgT();
+ if(pre){$e('sgn').textContent='⚠ SERBUAN MALAM INI';$e('sgk').textContent='mulai 20:00';
+  $e('sgx').style.display='block';$e('sgx').textContent='Siapkan menara, pagar, dan Penjaga. Warga akan berlindung otomatis; kamu tidak bisa tidur malam ini.';
+  ['sgir','sgldr','sgs','sgpw'].forEach(i=>$e(i).style.display='none');document.querySelector('#sgz .sgt').style.display='none';return}
+ $e('sgx').style.display='none';['sgir','sgs','sgpw'].forEach(i=>$e(i).style.display='');document.querySelector('#sgz .sgt').style.display='';
+ $e('sgn').textContent=SG.assault?'🔥 SERBUAN TERAKHIR':'🧟 SERBUAN ZOMBIE';
+ $e('sgk').textContent='Gelombang '+Math.min(SG.wave,NW)+'/'+NW;
+ $e('sgi').style.width=Math.max(0,SG.integ)+'%';$e('sgi').className=SG.integ<30?'lo':SG.integ<60?'md':'';
+ $e('sgit').textContent=Math.round(SG.integ)+'%';
+ const ld=leaderOn(),lr=$e('sgldr');
+ if(ld){lr.style.display='';const dx=ld.x-p.x,dy=ld.y-p.y;
+  $e('sgln').textContent='👑 Panglima '+dirOf(Math.atan2(dy,dx)).split(' ')[0];
+  $e('sgl').style.width=Math.max(0,ld.hp/ld.mhp*100)+'%';$e('sglt').textContent=Math.round(Math.hypot(dx,dy)/T)+' petak'}
+ else if(SG.ldKilled){lr.style.display='';$e('sgln').textContent='👑 Panglima tumbang';$e('sgl').style.width='0%';$e('sglt').textContent='✔'}
+ else lr.style.display='none';
+ $e('sgs').innerHTML='Zombie tersisa <b>'+(alive().length+SG.q.length)+'</b> · Dibasmi <b>'+Math.max(0,st.kill-SG.k0)+'</b>';
+ $e('sgp').style.width=Math.max(0,Math.min(100,(s<0?7:s)/7*100))+'%'}
+
+/* ---------- sambungkan ke game ---------- */
+const upS=update;
+update=function(dt){
+ if(sleeping>0&&(SG.on||(SG.tonight&&!SG.fin))){sleeping=0;msg('Tidak bisa tidur!\nFirasat buruk: gerombolan zombie akan menyerbu desa malam ini',3200)}
+ const t0=t;upS(dt);const dg=t-t0;if(dg>0&&started)sgTick(dg)};
+const hdS=hud;hud=function(){hdS();ui()};
+// warga berlindung otomatis; penjaga tetap bertugas
+const rvS=restV;restV=function(v){
+ if(v.role!='jaga'&&(SG.on||(SG.tonight&&!SG.fin&&hr()>=18.5&&hr()<20)))return true;
+ return rvS(v)};
+// penjaga lebih tangguh saat serbuan
+const vgS=vGuard;vGuard=function(v,dt){
+ const had=v.atk,r=vgS(v,dt);
+ if(SG.on&&r&&had===0&&v.atk>0&&v.atk<.01){const e=enemyNear(v.x,v.y,56);if(e){const x=Math.round((6+2*VLG.lv)*vmul());e.hp-=x;tx_(e.x+8,e.y-44,'-'+x,'#8cf')}}
+ return r};
+// hitung bangunan yang dihancurkan gerombolan
+const bbS=bBreak;bBreak=function(ti){
+ try{if(SG.on&&SG.integ>0){const x=(ti%N)*T+16,y=Math.floor(ti/N)*T+16;
+  if(en.some(e=>e.sg&&e.hp>0&&Math.hypot(e.x-x,e.y-y)<110)){SG.lost++;SG.integ=Math.max(0,SG.integ-(o[ti]==28?7:3))}}}catch(e){}
+ return bbS.apply(this,arguments)};
+// mati saat serbuan: zombie serbuan tidak ikut terhapus
+const rsS=respawn;respawn=function(){
+ const keep=en.filter(e=>e.sg&&e.hp>0);rsS();
+ keep.forEach(e=>{const d=Math.hypot(e.x-HOME.x,e.y-HOME.y);if(d<170){const a=Math.atan2(e.y-HOME.y,e.x-HOME.x),x=HOME.x+Math.cos(a)*190,y=HOME.y+Math.sin(a)*190;if(!bx(x,y,8,0)){e.x=x;e.y=y}}});
+ en.push(...keep)};
+// penanda Panglima di dunia: aura, mahkota, nama, teriakan
+const vpS=vilPush;vilPush=function(L){
+ vpS(L);const e=leaderOn();if(!e)return;
+ L.push({y:e.y-.6,f:()=>{cx.save();const r=26*e.sc/1.75+Math.sin(t*4)*3;cx.globalAlpha=.30+.10*Math.sin(t*5);cx.fillStyle='#d02020';
+  cx.beginPath();cx.ellipse(e.x,e.y-2,r*1.35,r*.55,0,0,7);cx.fill();cx.globalAlpha=.5;cx.strokeStyle='#ff6a4a';cx.lineWidth=1.5;cx.stroke();cx.restore()}});
+ L.push({y:e.y+.6,f:()=>{const hy=e.y-35*e.sc-4,x=Math.round(e.x);cx.save();
+  cx.fillStyle='#ffcf3a';cx.fillRect(x-8,hy,16,4);[-8,-3,2,7].forEach(o_=>cx.fillRect(x+o_-1,hy-5,3,6));cx.fillStyle='#c0392b';cx.fillRect(x-1,hy-2,2,2);
+  cx.textAlign='center';cx.font='bold 10px sans-serif';cx.fillStyle='#000';cx.fillText('PANGLIMA GEROMBOLAN',x+1,hy-17);cx.fillStyle='#ffb0a0';cx.fillText('PANGLIMA GEROMBOLAN',x,hy-18);
+  if(SG.cryT>0){cx.globalAlpha=Math.min(1,SG.cryT);cx.font='bold 11px sans-serif';const w=cx.measureText(SG.cry).width+12;
+   cx.fillStyle='rgba(20,6,8,.88)';cx.fillRect(x-w/2,hy-42,w,16);cx.fillStyle='#ffd0c0';cx.fillText(SG.cry,x,hy-30)}
+  cx.restore()}})};
+// simpan & muat
+const snS=snap;snap=function(){const s=snS(),ld=SG.ld;
+ s.sgz={thr:SG.thr,quiet:SG.quiet,ev:SG.ev,cool:SG.cool,tonight:SG.tonight,fin:SG.fin,on:SG.on,wave:SG.wave,assault:SG.assault,broken:SG.broken,
+  ldK:SG.ldKilled,ldA:SG.ldAlive,ldH:ld&&ld.mhp?ld.hp/ld.mhp:SG.ldH,integ:SG.integ,lost:SG.lost,down:SG.down,kk:SG.on?Math.max(0,st.kill-SG.k0):0,ang:SG.ang,stx:SG.stx,sty:SG.sty};
+ return s};
+const apS=applySave;applySave=function(s,boot){const r=apS(s,boot);if(r)loadSG(s&&s.sgz);return r};
+function loadSG(z){
+ SG.q.length=0;SG.ld=null;SG.seen.clear();SG.over=0;SG.resume=0;SG.cry='';SG.cryT=0;SG.shelter=0;
+ if(!z){Object.assign(SG,{thr:5,quiet:0,cool:0,tonight:0,fin:1,on:0,wave:0,assault:0,broken:0,ldKilled:0,ldAlive:0,ldH:1,integ:100,lost:0,down:0});
+  SG.ev=hr()>=17?dayN():dayN()-1;return}
+ Object.assign(SG,{thr:z.thr,quiet:z.quiet,ev:z.ev,cool:z.cool,tonight:z.tonight,fin:z.fin,on:z.on,wave:z.wave,assault:z.assault,broken:z.broken,
+  ldKilled:z.ldK,ldAlive:z.ldA,ldH:z.ldH,integ:z.integ,lost:z.lost,down:z.down,ang:z.ang||0,stx:z.stx||0,sty:z.sty||0});
+ if(SG.on){SG.k0=st.kill-(z.kk||0);SG.resume=1}}
+/* alat uji lewat konsol */
+window.SERBUAN={
+ paksa(){let d=dayN();if(hr()>=19.5)d++;t=(d*24+11.5)*HS_;SG.ev=d;SG.tonight=1;SG.fin=0;SG.on=0;SG.cool=0;SG.shelter=0;SG.over=0;
+  msg('🧪 Uji coba: waktu dimajukan ke 19:30, serbuan akan dimulai pukul 20:00',3500);return 'ok'},
+ ancaman(n){SG.thr=Math.max(0,Math.min(100,n|0));return thrEff()},
+ status:()=>({ancaman:thrEff(),tenang:SG.quiet,malamIni:!!SG.tonight,berlangsung:!!SG.on,gelombang:SG.wave,ketahanan:Math.round(SG.integ),zombie:alive().length+SG.q.length,panglima:!!leaderOn()}),
+ _:SG};
+buildUI();loadSG(null);
+}catch(err){console.error('Serbuan Zombie gagal dimuat:',err)}})();
