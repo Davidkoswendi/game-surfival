@@ -4191,3 +4191,171 @@ window.SERBUAN={
  _:SG};
 buildUI();loadSG(null);
 }catch(err){console.error('Serbuan Zombie gagal dimuat:',err)}})();
+/* ===================================================================
+   HUD v3 — kartu pemain berpotret, misi ringkas, notifikasi disaring
+   =================================================================== */
+(function(){try{
+ const pad=n=>(n<10?'0':'')+n;
+ const setT=(el,v)=>{if(el&&el.textContent!==v)el.textContent=v};
+
+ /* ---- potret karakter (kepala saja, digambar dengan sprite yang sama dengan di dunia) ---- */
+ let ptDone=0;
+ function drawPT(){
+  const c=$('ptc');if(!c)return;
+  const g=c.getContext('2d'),old=cx,pr=p.raft,pd=p.dead;
+  g.clearRect(0,0,64,64);g.imageSmoothingEnabled=false;
+  cx=g;p.raft=0;p.dead=0;
+  try{ch(32,114,0,0,0,(typeof ME!=='undefined'?ME:{s:'#e0ac82',sh:'#3b7dd8',p:'#3a3f6b',h:'#2a1b12'}),3,0,null)}
+  catch(e){console.error('potret gagal',e)}
+  finally{cx=old;p.raft=pr;p.dead=pd}
+  ptDone=1;
+ }
+
+ /* ---- pembaruan HUD tiap frame ---- */
+ function newHud(){
+  if(!started)return;
+  if(!ptDone)drawPT();
+  setT($('pnm'),(typeof PN!=='undefined'&&PN)?PN:'Penyintas');
+  const sp=$('psp');if(sp){const v=skp>0?'block':'none';if(sp.style.display!==v)sp.style.display=v}
+  setT($('th'),Math.max(0,Math.round(p.hp))+'/'+MH());
+  /* teks tipis tidak ikut tampil saat panel terbuka */
+  const th=$('thin'),pv=$('pan').style.display==='block';
+  if(th&&th.style.visibility!==(pv?'hidden':''))th.style.visibility=pv?'hidden':'';
+ }
+ const hudV3=hud;
+ hud=function(){hudV3();try{newHud()}catch(e){if(!hud.err){hud.err=1;console.error('HUD v3',e)}}};
+
+ /* ---- pelacak misi: judul + progres saja (tanpa judul bagian, tips, harian, tombol G) ---- */
+ const qln=(l,v,n)=>'<div class="q"><div class="l"><span>'+l+'</span><b>'+v+'/'+n+'</b></div><div class="t"><i style="width:'+Math.min(100,v/n*100)+'%"></i></div></div>';
+ tracker=function(){
+  if(tuti<TUT.length){const s=TUT[tuti];return qln(s.g,Math.min(s.m,s.f()),s.m)}
+  let h='';
+  const c=STORY[storyI];
+  if(c){const v=Math.min(c.m,c.f());h+=v>=c.m?'<div class="q"><div class="go">❗ Temui '+whoName(c.who)+'</div></div>':qln(c.g,v,c.m)}
+  const q=QS[qi];
+  if(q){const v=Math.min(q.n,st[q.k]-qb);h+=v>=q.n?'<div class="q"><div class="go">❗ Lapor ke Pak Tarno</div></div>':qln(q.t,v,q.n)}
+  return h;
+ };
+
+ /* ---- notifikasi: yang penting tetap kartu, yang gagal/sepele jadi teks tipis, yang tidak berguna dibuang ---- */
+ const msgCard=msg;
+ const DROP=/^(Tekan H|Tampilan ringkas|Tampilan lengkap|🧭 Penunjuk arah|🤝|🌲|❄|🏜|🐊|🌑|📜 Misi harian baru)/;
+ const KEEP=/^(⚠|💥|🆘|🏆|📘|⭐|📖|✔|🎓|📜|Misi harian selesai)/;
+ let thT=0;
+ function thin(s,ms){
+  const e=$('thin');if(!e)return;
+  const t=String(s).split('\n')[0].replace(/^[^\p{L}\p{N}"'(]+/u,'').trim();
+  if(!t)return;
+  try{auMsg(s)}catch(_){}
+  e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');
+  clearTimeout(thT);thT=setTimeout(()=>e.classList.remove('on'),Math.min(3600,Math.max(1800,ms||2000)));
+ }
+ msg=function(s,ms){
+  s=String(s);
+  if(DROP.test(s))return;
+  if(KEEP.test(s)){if(/^📜/.test(s))s=s.split('\n')[0];return msgCard(s,ms)}
+  thin(s,ms);
+ };
+
+ /* ---- daftar tombol dipindah ke Menu ▸ Panduan ---- */
+ GP.push(['⌨️','Tombol',[
+  '<b>WASD / panah</b> jalan · <b>Shift</b> lari · <b>Spasi / klik</b> serang &amp; panen · <b>E</b> interaksi',
+  '<b>1-4</b> alat &amp; senjata · <b>5-7</b> slot cepat · <b>Tab</b> tas · <b>Scroll</b> zoom',
+  '<b>B</b> bangun · <b>X</b> bongkar · <b>U</b> desa · <b>M</b> menu · <b>Esc</b> jeda',
+  '<b>Q</b> peta lengkap · <b>G</b> penunjuk arah · <b>J</b> sembunyikan misi · <b>Z</b> tampilan ringkas · <b>L</b> jurnal penjelajah',
+  '<b>K</b> skill · <b>T</b> prestasi · <b>N</b> blueprint · <b>P</b> reputasi · <b>F</b> simpan &amp; muat · <b>O</b> suara · <b>V</b> bisukan · <b>H</b> panduan']]);
+ if(typeof MENU!=='undefined')MENU.forEach(x=>{if(x[0]=='h')x[2]='Cara bermain &amp; daftar tombol'});
+}catch(err){console.error('HUD v3 gagal dimuat:',err)}})();
+/* ===================================================================
+   HUD v4 — ikon pixel buatan sendiri, shortcut, level, peringatan
+   =================================================================== */
+(function(){try{
+ /* ---- ikon pixel 12x12 (garis tepi gelap dibuat otomatis) ---- */
+ const PAL={r:'#e5483f',R:'#a82a2a',w:'#fff6df',y:'#ffd94a',Y:'#e0951c',b:'#5cc8f0',B:'#2b7fc4',n:'#a8682f',N:'#6e401c',s:'#c9d0d8',S:'#7d8794',g:'#6fbf4a',m:'#d9794a',M:'#a34a2a',k:'#2a1a10'};
+ const ART={
+  heart:['............','..rr....rr..','.rwrr..rrrr.','rwrrrrrrrrrr','rrrrrrrrrrrR','rrrrrrrrrrRR','.rrrrrrrrRR.','..rrrrrrRR..','...rrrrRR...','....rrRR....','.....RR.....','............'],
+  bolt:['......yyyy..','.....yyyY...','....yyyY....','...yyyY.....','..yyyyyyyy..','..YYYyyyY...','.....yyY....','....yyY.....','....yY......','...yY.......','...Y........','............'],
+  meat:['............','.....mmmm...','...mmmmmmm..','..mmwmmmmmm.','..mwmmmmmmm.','..mmmmmmmMM.','...mmmmmMMM.','...wMMMMMM..','..ww.MMMM...','wwww........','ww.w........','.ww.........'],
+  drop:['.....bb.....','.....bb.....','....bbbb....','...bbbbbB...','..bbbbbbbB..','..bwbbbbbB..','.bwbbbbbbbB.','.bwbbbbbbBB.','.bbbbbbbBBB.','..bbbbbBBB..','...BBBBBB...','............'],
+  house:['.....rr.....','....rrrr.NN.','...rrrrrrNN.','..rrrrrrrrN.','.rrrrrrrrrr.','RRRRRRRRRRRR','.wwwwwwwwww.','.wbbwwwwwww.','.wbbwwNNNww.','.wwwwwNNNww.','.wwwwwNyNww.','.wwwwwNNNww.'],
+  pick:['............','..sssssss...','.sSSSSSSsss.','.S.....nnSss','......nnN.Ss','.....nnN..Ss','....nnN...Ss','...nnN.....S','..nnN.......','.nnN........','nnN.........','NN..........'],
+  village:['...r........','..rrr.......','.rrrrr...g..','rrrrrrr.ggg.','RRRRRRRggggg','.wwwww.YYYY.','.wbwww.YYYYY','.wwwwwyyyyyy','.wwNNwwnnnn.','.wwNNwwnbbn.','.wwNNwwnbNn.','.wwNNwwnnNn.'],
+  gear:['.....ss.....','..s.ssss.s..','.sssssssSss.','..ssSSSSss..','.ssSS..SSss.','sssS....Ssss','sssS....SssS','.ssSS..SSsS.','..sssSSsSS..','.sssssssSSS.','..S.sSSS.S..','.....SS.....'],
+  sun:['.....y......','.y...y...y..','..y.....y...','....yyyy....','...ywyyyY...','yy.yyyyyY.yy','...yyyyyY...','...yyyyYY...','....YYYY....','..y.....y...','.y...y...y..','.....y......'],
+  moon:['....wwww....','..wwwss.....','.wwss.......','.wws........','wwws........','wwws........','wwwss.......','wwwwss....s.','.wwwwsssssS.','.swwwwwwsS..','..sswwwsS...','....SSSS....'],
+  rain:['............','....ssss....','..sswwsss...','.swwsssssss.','sssssssssssS','ssssssssssSS','.SSSSSSSSSS.','............','..b...b...b.','.B...B...B..','............','............'],
+  compass:['....YYYY....','..YYwwwwYY..','.YwwwwwwrrY.','.YwwwwwrrrY.','YwwwwwrrrwwY','YwwwwkkrwwwY','YwwwSkkwwwwY','YwwSSSwwwwwY','.YSSSwwwwwY.','.YSSwwwwwwY.','..YYwwwwYY..','....YYYY....'],
+  excl:['....yyyy....','....ywyY....','....ywyY....','....ywyY....','....yyyY....','....yyyY....','.....yY.....','............','....yyyY....','....ywyY....','....yyyY....','............'],
+  skull:['............','...wwwwww...','..wwwwwwww..','.wwwwwwwwws.','.wkkwwwkkws.','.wkkwwwkkws.','.wwwwkkwwws.','..wwwwwwws..','...wkwkwk...','...wwwwww...','............','............']
+ };
+ const URLS={};
+ function pxURL(k){
+  if(URLS[k])return URLS[k];
+  const a=ART[k],c=document.createElement('canvas'),S=4;c.width=c.height=14*S;
+  const g=c.getContext('2d'),on=(x,y)=>y>=0&&y<12&&x>=0&&x<12&&a[y][x]&&a[y][x]!='.';
+  for(let y=-1;y<13;y++)for(let x=-1;x<13;x++){
+   let col=null;
+   if(on(x,y))col=PAL[a[y][x]];else if(on(x-1,y)||on(x+1,y)||on(x,y-1)||on(x,y+1))col='#1a0f08';
+   if(col){g.fillStyle=col;g.fillRect((x+1)*S,(y+1)*S,S,S)}}
+  return URLS[k]=c.toDataURL();
+ }
+ const px=k=>'<img class="px" alt="" draggable="false" src="'+pxURL(k)+'">';
+ document.querySelectorAll('img[data-px]').forEach(i=>{i.src=pxURL(i.dataset.px);i.draggable=false});
+
+ const put=(id,h)=>{const e=$(id);if(e&&e._h!==h){e._h=h;e.innerHTML=h}};
+ /* untuk elemen yang juga ditulis lapisan HUD lama tiap frame: selalu timpa */
+ const set=(id,h)=>{const e=$(id);if(e)e.innerHTML=h};
+
+ /* ---- pelacak misi: judul, petunjuk singkat, dan tombol penunjuk arah (G) ---- */
+ const line=(l,v,n)=>'<div class="q"><div class="l"><span>'+l+'</span><b>'+v+'/'+n+'</b></div><div class="t"><i style="width:'+Math.min(100,v/n*100)+'%"></i></div></div>';
+ const go=s=>'<div class="q"><div class="go">'+px('excl')+'<span>'+s+'</span></div></div>';
+ tracker=function(){
+  let h='',sub='';
+  if(tuti<TUT.length){const s=TUT[tuti];sub='Latihan '+(tuti+1)+'/'+TUT.length;h=line(s.g,Math.min(s.m,s.f()),s.m)+'<div class="tip">'+s.tip+'</div>'}
+  else{
+   const c=STORY[storyI];
+   if(c){const v=Math.min(c.m,c.f());h+=v>=c.m?go('Temui '+whoName(c.who)):line(c.g,v,c.m)}
+   const q=QS[qi];
+   if(q){const v=Math.min(q.n,st[q.k]-qb);h+=v>=q.n?go('Lapor ke Pak Tarno'):line(q.t,v,q.n)}
+   if(!h)h='<div class="q">Semua misi utama selesai!</div>';
+  }
+  return '<div class="qh"><b>MISI</b><span>'+sub+'</span></div>'+h+
+   '<div class="nvb'+(NAV.on?'':' off')+'" title="Nyalakan / matikan penunjuk arah">'+px('compass')+'<span>Petunjuk arah</span><span class="kc">G</span><b>'+(NAV.on?'ON':'OFF')+'</b></div>';
+ };
+
+ /* ---- jam, level, dan peringatan penting ---- */
+ const pad=n=>(n<10?'0':'')+n;
+ function draw(){
+  if(!started)return;
+  put('xlv','LEVEL '+plv);
+  put('xxp',xp+'/'+xpNeed()+' XP');
+  put('plv','Lv '+plv);
+  set('te',String(Math.max(0,Math.round(p.en))));
+  set('tu',String(Math.max(0,Math.round(p.hu))));
+  set('tt',String(Math.max(0,Math.round(p.th))));
+
+  const h=hr(),ra=(typeof rain!=='undefined'&&rain);
+  let c='<div class="tm">'+px(ra?'rain':(h>=6&&h<18?'sun':'moon'))+'<b>'+pad(Math.floor(h))+':'+pad(Math.floor((h%1)*60))+'</b></div>'+
+   '<small>Hari '+(dayN()+1)+' · '+BMN[bmAt(p.x,p.y)]+'</small>';
+  const S=window.SERBUAN&&window.SERBUAN.status();
+  if(S&&(S.berlangsung||S.malamIni||S.ancaman>=30))
+   c+='<small class="thr'+(S.berlangsung||S.malamIni||S.ancaman>=60?' hi':'')+'">'+px('skull')+(S.berlangsung?'Serbuan!':S.malamIni?'Serbuan malam ini':'Ancaman '+S.ancaman+'%')+'</small>';
+  set('clk',c);
+
+  let a='';
+  const chip=(ic,s,k,cl)=>'<div class="al '+(cl||'')+'">'+px(ic)+'<span>'+s+'</span>'+(k?'<span class="kc">'+k+'</span>':'')+'</div>';
+  if(p.hp<MH()*.3)a+=chip('heart','Nyawa kritis!','','bad');
+  if(p.hu<20)a+=chip('meat','Kamu lapar, makan','R','bad');
+  if(p.th<20)a+=chip('drop','Haus, cari air minum','','bad');
+  if(p.en<15)a+=chip('bolt','Energi hampir habis','','bad');
+  if(skp>0)a+=chip('excl',skp+' poin skill','K');
+  put('alr',a);
+
+  /* susun posisi supaya tidak ada yang menumpuk */
+  const top=(id,v)=>{const e=$(id),s=Math.round(v)+'px';if(e.style.top!==s)e.style.top=s};
+  top('qd',$('bars').getBoundingClientRect().bottom+10);
+  top('dock',$('clk').getBoundingClientRect().bottom+12);
+ }
+ const hudV4=hud;
+ hud=function(){hudV4();try{draw()}catch(e){if(!draw.err){draw.err=1;console.error('HUD v4',e)}}};
+}catch(err){console.error('HUD v4 gagal dimuat:',err)}})();
