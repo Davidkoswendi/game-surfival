@@ -4889,23 +4889,33 @@ let bud=0,bt=0;
 function pxz(c){let r=PXC.get(c);if(r)return r;const n=performance.now();if(n-bt>10){bt=n;bud=0}if(++bud>40)return c;
  r=pxBuild(c)||c;PXC.set(c,r);return r}
 // semua sprite dunia yang digambar tanpa skala lewat kanvas utama ikut dipixelkan
-mainCtx.drawImage=function(img,...a){
- if(img&&img.getContext&&img!==cv&&img.width<=160&&img.height<=180&&(a.length==2||(a.length==4&&a[2]==img.width&&a[3]==img.height))){
-  img=pxz(img);a[0]=Math.round(a[0]/2)*2;a[1]=Math.round(a[1]/2)*2}
- return origDraw.call(mainCtx,img,...a)};
+mainCtx.drawImage=function(img,a,b,c,d,e,f,g,h){
+ const n=arguments.length;
+ if((n==3||(n==5&&c==img.width&&d==img.height))&&img.getContext&&img!==cv&&img.width<=160&&img.height<=180){img=pxz(img);a=Math.round(a/2)*2;b=Math.round(b/2)*2}
+ return n==3?origDraw.call(mainCtx,img,a,b):n==5?origDraw.call(mainCtx,img,a,b,c,d):origDraw.call(mainCtx,img,a,b,c,d,e,f,g,h)};
 // pemilihan varian tembok menurut tetangga
 const dPX=drawObj;
 drawObj=function(i,k,sp,ox,oy,px){
  if(WLC[k]){const x=i%N,y=(i/N)|0;sp=wallPx(k,(isW(x,y-1)?1:0)|(isW(x,y+1)?2:0)|(isW(x-1,y)?4:0)|(isW(x+1,y)?8:0))}
  return dPX(i,k,sp,ox,oy,px)};
-// karakter (pemain, NPC, warga, zombie) digambar ke kanvas sementara lalu dipixelkan
-const CW=150,CH=160,AX=75,AY=125,cc=document.createElement('canvas');cc.width=CW;cc.height=CH;const cctx=cc.getContext('2d'),cout={},chBase=ch;
+// karakter (pemain, NPC, warga, zombie): outline pixel digambar lewat GPU (tanpa getImageData), karakter di luar layar dilewati,
+// dan saat berat (banyak karakter / FPS turun) outline dimatikan otomatis supaya ringan.
+let fe=16,fT=performance.now();(function lp(){const n=performance.now();fe+=(Math.min(100,n-fT)-fe)*.06;fT=n;requestAnimationFrame(lp)})();
+const mkOC=(w,h,ax,ay)=>{const c=document.createElement('canvas'),o=document.createElement('canvas');c.width=o.width=w;c.height=o.height=h;return{w,h,ax,ay,c,o,cx:c.getContext('2d'),ox:o.getContext('2d')}},OS=mkOC(80,90,40,70),OB=mkOC(150,170,75,135),chBase=ch,OFS=[[-1,0],[1,0],[0,-1],[0,1]];let chN=0,chF=0;
 ch=function(x,y,d,ph,m,pal,sc,atk,wp,zb,fl_){
  if(cx!==mainCtx)return chBase(...arguments);
+ const tm=mainCtx.getTransform(),sx=tm.a*x+tm.e,sy=tm.d*y+tm.f,mg=200*(tm.a||1);
+ if(sx<-mg||sx>W+mg||sy<-mg*.5||sy>H+mg*1.4)return;                 // di luar layar: tidak digambar
+ const now=performance.now();if(now-chF>8){chF=now;chN=0}
+ if(fe>24||++chN>10)return chBase(...arguments);                       // beban tinggi: gambar langsung, tanpa outline
+ const B=sc>1.25?OB:OS,cctx=B.cx,octx=B.ox,CW=B.w,CH=B.h;
  cctx.setTransform(1,0,0,1,0,0);cctx.clearRect(0,0,CW,CH);cctx.globalAlpha=1;
- const sv=cx;cx=cctx;try{chBase(AX,AY,d,ph,m,pal,sc,atk,wp,zb,fl_)}finally{cx=sv}
- const r=pxBuild(cc,cout,1,1);if(r)origDraw.call(mainCtx,r,Math.round(x)-AX,Math.round(y)-AY)};
-
+ const sv=cx;cx=cctx;try{chBase(B.ax,B.ay,d,ph,m,pal,sc,atk,wp,zb,fl_)}finally{cx=sv}
+ octx.globalCompositeOperation='source-over';octx.clearRect(0,0,CW,CH);
+ for(let q=0;q<4;q++)octx.drawImage(B.c,OFS[q][0],OFS[q][1]);
+ octx.globalCompositeOperation='source-in';octx.fillStyle='#1c130c';octx.fillRect(0,0,CW,CH);
+ octx.globalCompositeOperation='source-over';octx.drawImage(B.c,0,0);
+ origDraw.call(mainCtx,B.o,Math.round(x)-B.ax,Math.round(y)-B.ay)};
 // ---------- item: emoji & ikon dibuat sedikit pixel ----------
 const EMR=/^[\p{Extended_Pictographic}\uFE0F\u200D]{1,6}$/u,EMG=/[\p{Extended_Pictographic}](?:\uFE0F|\u200D\p{Extended_Pictographic})*/gu,EMC={};
 function emoPx(e){let r=EMC[e];if(r)return r;const c=document.createElement('canvas');c.width=c.height=42;const g=c.getContext('2d');g.font='33px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(e,21,23);
