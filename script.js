@@ -5265,3 +5265,288 @@ function fixObs(s){const ch=[];
 ACH.push({id:'bridge',n:'Pembangun Jembatan',d:'Bangun 4 petak jembatan',f:()=>ss.bridge||0,m:4,r:{wood:10,xp:25}},{id:'thorn',n:'Penebas Duri',d:'Tebas 10 semak berduri',f:()=>ss.thorn||0,m:10,r:{fiber:10,xp:25}},{id:'logs',n:'Pembuka Jalan',d:'Potong 5 batang tumbang',f:()=>ss.logs||0,m:5,r:{wood:12,xp:25}});
 GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B</b> › <b>Jembatan Kayu</b>, hadap air dari tepi sungai, lalu klik/Spasi. Lanjutkan dari ujung jembatan.','<b>Semak berduri</b>: tebas dengan Kapak atau Pedang. Tangan kosong atau berjalan menabraknya akan melukaimu.','<b>Batang tumbang</b>: hanya bisa dipotong dengan Kapak, hasilnya kayu.','<b>Lumpur rawa</b>: memperlambat gerakmu dan zombie.']]);
 }())}catch(e){console.error('V17 rintangan alam gagal',e)}
+/* ================= TAS / INVENTORY v2 — tampilan Tab ala game RPG ================= */
+(function(){try{
+ const BG={cat:0,sel:null,d:0,sort:0,raf:0,fr:0,drag:null};
+ const ORD=[0,3,1,2];
+ const CATS=[['all','Semua','🎒'],['bahan','Bahan','🪵'],['makan','Makanan','🍖'],['benih','Benih','🌱'],['alat','Perlengkapan','🎣'],['senjata','Senjata','🗡️']];
+ const SEED=['sdcar','sdpot','sdcor','sdwhe'],
+  EAT=['berry','meat','cooked','carrot','potato','corn','wheat','fishc','fishr','fishe','fishl','cfc','cfr','cfe','cfl','ccar','cpot','ccor','bread','cact'],
+  GEAR=['med','cure','cureL','fishrod','bucket','coin','pass','lens'];
+ const catOf=k=>SEED.includes(k)?'benih':EAT.includes(k)?'makan':GEAR.includes(k)?'alat':'bahan';
+ const isW=k=>typeof k=='string'&&k.startsWith('W:');
+ const click=()=>{try{SF.click()}catch(e){}};
+ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+ const DS={
+  wood:'Kayu hasil tebangan. Bahan utama untuk bangunan, pagar, dan hampir semua peralatan.',
+  stone:'Batu keras dari pulau ini. Dipakai untuk pedang batu, dinding, menara jaga, dan upgrade rumah.',
+  iron:'Bijih besi yang hanya bisa ditambang dengan kapak. Dipakai untuk senjata besi dan bangunan kokoh.',
+  fiber:'Serat tanaman yang liat. Dipakai untuk perban, jaket, dan alat pancing.',
+  frost:'Kristal es dari makhluk bersalju. Bahan untuk jaket anti dingin.',
+  cact:'Getah kaktus gurun. Diminum untuk menghilangkan haus.',
+  venom:'Lendir pekat dari zombie racun. Bahan langka untuk crafting tingkat lanjut.',
+  moss:'Lumut basah dari rawa. Bahan untuk membuat Penawar Racun.',
+  dwood:'Kayu gelap yang sangat keras. Dipakai untuk senjata tingkat tinggi.',
+  shard:'Inti dingin dari makhluk bayangan. Dipakai untuk menempa Pedang Bayangan.',
+  spore:'Spora berpendar yang langka. Bahan crafting khusus.',
+  petal:'Kelopak yang tak pernah layu. Bahan crafting khusus.',
+  leafg:'Daun keemasan yang langka. Bahan crafting khusus.',
+  ember:'Inti merah yang masih hangat. Bahan langka untuk senjata dan ramuan tingkat tinggi.',
+  cureL:'Ramuan penawar untuk melawan racun lumut.',
+  cure:'Penawar racun. Dipakai otomatis saat kamu keracunan.',
+  pass:'Kartu akses ke tempat tertutup. Simpan baik-baik.',
+  coin:'Mata uang para penyintas. Dapatkan dengan menjual hasil panen dan ikan ke Bu Sari atau Dimas.',
+  fishrod:'Alat pancing sederhana. Hadap air lalu tekan Spasi untuk memancing.',
+  bucket:'Ember kayu. Isi di air atau sumur, lalu siram tanaman dengan E.',
+  med:'Perban bersih. Dipakai untuk memulihkan 35 nyawa.',
+  berry:'Buah beri segar. Mengenyangkan sedikit dan menyegarkan tenggorokan.',
+  meat:'Daging mentah. Kurang sehat kalau dimakan langsung, masak dulu di api unggun.',
+  cooked:'Daging matang yang gurih. Mengenyangkan dan memulihkan nyawa.',
+  carrot:'Wortel segar dari kebun. Bisa dimakan langsung atau dimasak menjadi sup.',
+  potato:'Kentang mentah. Masak dulu di api unggun sebelum dimakan.',
+  corn:'Jagung manis hasil panen. Bisa dimakan atau dibakar.',
+  wheat:'Gandum hasil panen. Olah menjadi roti.',
+  fishc:'Ikan biasa hasil pancingan. Masak dulu sebelum dimakan.',
+  fishr:'Ikan langka hasil pancingan. Masak dulu sebelum dimakan.',
+  fishe:'Ikan epik yang jarang tertangkap. Masak dulu sebelum dimakan.',
+  fishl:'Ikan legendaris. Hanya sedikit penyintas yang pernah menangkapnya.',
+  cfc:'Ikan bakar sederhana yang mengenyangkan.',
+  cfr:'Ikan bakar berbumbu rempah. Lebih memulihkan dari ikan bakar biasa.',
+  cfe:'Ikan panggang istimewa. Mengenyangkan, memulihkan nyawa, dan menambah tenaga.',
+  cfl:'Hidangan terbaik di pulau ini. Memulihkan nyawa, tenaga, dan rasa haus sekaligus.',
+  ccar:'Sup wortel hangat. Menyegarkan dan sedikit memulihkan nyawa.',
+  cpot:'Kentang bakar yang mengenyangkan.',
+  ccor:'Jagung bakar yang manis dan menyegarkan.',
+  bread:'Roti gandum hangat. Mengenyangkan dan menambah sedikit tenaga.',
+  sdcar:'Bibit wortel. Tanam di lahan pertanian, lalu siram setiap hari.',
+  sdpot:'Bibit kentang. Tanam di lahan pertanian, lalu siram setiap hari.',
+  sdcor:'Bibit jagung. Tanam di lahan pertanian, lalu siram setiap hari.',
+  sdwhe:'Bibit gandum. Tanam di lahan pertanian, lalu siram setiap hari.',
+  pelt:'Kulit binatang yang tebal. Bahan untuk zirah kulit.',
+  fang:'Taring dan cakar binatang buas. Bahan untuk zirah taring.',
+  sting:'Sengat kalajengking gurun. Bahan langka bernilai tinggi.',
+  gcrys:'Kristal yang tumbuh di dalam gua. Bahan langka bernilai tinggi.',
+  chip:'Chip elektronik dari peninggalan lama. Bahan langka bernilai tinggi.',
+  relic:'Peninggalan kuno dari reruntuhan. Bernilai sangat tinggi.',
+  lens:'Lensa jernih untuk teropong. Bahan langka.'
+ };
+ const WDS=['Tangan kosong. Selalu ada dan tidak pernah rusak.','Dipakai untuk menebang pohon dan menambang bijih besi, juga bisa untuk bertarung.','Pedang sederhana dari batu. Cukup untuk menghadapi zombie biasa.','Pedang tempaan besi. Bisa ditingkatkan di Workbench.'];
+ const EFFX={berry:{hu:12,th:6},meat:{hu:16,hp:-3},med:{hp:35},cact:{th:28,hp:4}};
+ const LB={hu:'Kenyang',hp:'Nyawa',en:'Energi',th:'Minum'};
+ const IMGW=['Tangan','Kapak','Pedang Batu','Pedang Besi'];
+
+ const wName=i=>i==0?'Tangan Kosong':i==1?(inv.iaxe?'Kapak Besi':'Kapak Kayu'):i==2?'Pedang Batu':['Pedang Besi','Pedang Besi II','Pedang Baja','Pedang Bayangan','Pedang Tingkat 5'][Math.max(0,wLvl(3)-1)];
+ const wDur=i=>{if(i<1||!wLvl(i))return 1;return Math.max(0,Math.min(1,WD[i]/wMax(i)))};
+ const eff=k=>(typeof FOOD!=='undefined'&&FOOD[k])||EFFX[k]||null;
+ const usable=k=>!!((typeof FOOD!=='undefined'&&FOOD[k])||['berry','meat','med','cact','cureL'].includes(k));
+
+ // game berhenti selama Tas terbuka
+ try{PZ.add('i')}catch(e){}
+
+ function items(){
+  const c=CATS[BG.cat][0];
+  if(c=='senjata')return[0,1,2,3].filter(i=>i==0||wLvl(i)>0).map(i=>'W:'+i);
+  let a=IK.filter(k=>(inv[k]||0)>0);
+  if(c!='all')a=a.filter(k=>catOf(k)==c);
+  a=a.slice();
+  if(BG.sort==1)a.sort((x,y)=>inv[y]-inv[x]);else if(typeof ordK=='function')a.sort((x,y)=>ordK(x)-ordK(y));
+  return a}
+
+ // ---------- kotak barang ----------
+ function cell(k){
+  const on=BG.sel==k?' on':'';
+  if(isW(k)){const i=+k.slice(2),eq=sel==i;return`<div class="bi${on}${eq?' eq':''}" data-w="1" title="${wName(i)}" onclick="bgS('${k}')" ondblclick="bgEq(${i})"><i>${slotIcon(i)}</i>${eq?'<s class="eqm">Dipakai</s>':''}${i?`<em><u style="width:${Math.round(wDur(i)*100)}%"></u></em>`:''}</div>`}
+  const q=qs.indexOf(k);
+  return`<div class="bi${on}" data-k="${k}" title="${esc(NM[k])}" onclick="bgS('${k}')" ondblclick="bgU('${k}')"><i>${EM[k]}</i><b>${inv[k]}</b>${q>=0?`<s>${q+5}</s>`:''}</div>`}
+
+ // ---------- keterangan barang ----------
+ function detail(k){
+  if(!k)return{acts:'',nm:'Kosong',ch:'',tx:'Belum ada barang di kategori ini. Jelajahi pulau, panen, dan berburu untuk mengisinya.'};
+  if(isW(k)){
+   const i=+k.slice(2),w=dmgW()[i]||{d:4},eq=sel==i;let ch='<span class="ch">Serangan '+w.d+'</span>';
+   if(i)ch+='<span class="ch">Daya tahan '+Math.round(wDur(i)*100)+'%</span>';
+   return{acts:eq?'<span class="note">Sedang dipegang</span>':`<button class="pill pr" onclick="bgEq(${i})">Genggam ${wName(i)}</button>`,
+    nm:wName(i),ch,tx:i==3&&wLvl(3)>1?'Pedang tempaan yang sudah ditingkatkan. Makin tinggi tingkatnya, makin kuat dan awet.':WDS[i]}}
+  let ch=`<span class="ch own">Dimiliki ×${inv[k]}</span>`;
+  if(eff(k))ch+=Object.keys(LB).filter(x=>eff(k)[x]).map(x=>`<span class="ch${eff(k)[x]<0?' bad':''}">${LB[x]} ${eff(k)[x]>0?'+':''}${eff(k)[x]}</span>`).join('');
+  if(typeof SELLP!=='undefined'&&SELLP[k])ch+=`<span class="ch gold">Jual ${SELLP[k]} koin</span>`;
+  let acts='';
+  if(usable(k))acts+=`<button class="pill pr" onclick="useI('${k}')">${eff(k)&&(eff(k).hp>0||eff(k).hu>0)&&!['med','cureL'].includes(k)?'Makan / pakai':'Pakai'}</button>`;
+  const q=qs.indexOf(k);
+  acts+=q>=0?`<button class="pill" onclick="bgQx(${q})">Lepas dari slot ${q+5}</button>`:'<span class="tip">Seret ke <b>Slot Cepat</b>, atau tekan <kbd>5</kbd><kbd>6</kbd><kbd>7</kbd></span>';
+  return{acts,nm:NM[k],ch,tx:DS[k]||'Bahan untuk crafting dan membangun.'}}
+
+ const bar=(id,c,v)=>`<div class="sb"><i id="${id}" style="width:${Math.max(0,Math.min(100,v))}%;background:${c}"></i></div>`;
+ const ORN='<svg class="orn" viewBox="0 0 340 24" aria-hidden="true"><path d="M2 12H128M212 12H338" stroke="#e6d8a8" stroke-width="1.4" opacity=".75"/><path d="M170 2l12 10-12 10-12-10z" fill="none" stroke="#e6d8a8" stroke-width="1.6"/><path d="M170 7l6.5 5-6.5 5-6.5-5z" fill="#e6d8a8"/><path d="M140 12l8-6 8 6-8 6zM184 12l8-6 8 6-8 6z" fill="none" stroke="#e6d8a8" stroke-width="1.3" opacity=".85"/></svg>';
+
+ function html(){
+  const L=items();if(!BG.sel||!L.includes(BG.sel))BG.sel=L[0]||null;
+  const D=detail(BG.sel);
+  const rail=CATS.map((c,i)=>`<button class="ct${i==BG.cat?' on':''}" onclick="bgT(${i})" title="${c[1]}"><i>${c[2]}</i><span>${c[1]=='Perlengkapan'?'Alat':c[1]}</span></button>`).join('');
+  let g=L.map(cell).join('');const n=Math.max(30,Math.ceil(L.length/6)*6);for(let i=L.length;i<n;i++)g+='<div class="bi e"></div>';
+  const qsl=[0,1,2].map(i=>{const k=qs[i];return`<div class="qsl${k?' occ':''}${k&&BG.sel==k?' on':''}" data-i="${i}" onclick="bgQs(${i})" title="Slot cepat ${i+5}"><kbd>${i+5}</kbd>${k?`<span class="qi" data-k="${k}" data-q="${i}"><i>${EM[k]}</i><b>${inv[k]}</b></span><u class="qx" onclick="event.stopPropagation();bgQx(${i})" title="Lepas">×</u>`:'<em>Kosong</em>'}</div>`}).join('');
+  return`<div class="inv">
+<header class="ih"><div class="ip"><b>${esc((typeof PN!=='undefined'&&PN)?PN:'Penyintas')}</b><span>Level ${plv}</span></div>
+<div class="itt"><h3>TAS</h3>${ORN}<div class="icn"><button onclick="bgC(-1)" title="Kategori sebelumnya"><kbd>Q</kbd>◂</button><span>${CATS[BG.cat][1]}</span><button onclick="bgC(1)" title="Kategori berikutnya">▸<kbd>E</kbd></button></div></div>
+<div class="ico" title="Koin"><span>${EM.coin||'🪙'}</span><b>${inv.coin||0}</b></div></header>
+<div class="ib">
+<nav class="rail">${rail}</nav>
+<section class="frm"><div class="bgg">${g}</div>
+<div class="dt"><div class="dh"><h4>${esc(D.nm)}</h4><div class="chs">${D.ch}</div></div><p>${D.tx}</p><div class="da">${D.acts}</div></div></section>
+<div class="stage"><canvas id="bgcv" data-drag="1"></canvas><div class="rot"><i>⟲</i>Seret untuk memutar</div></div>
+<div class="qsw"><div class="qh"><b>Slot Cepat</b><span>Seret barang ke sini</span></div><div class="qsr">${qsl}</div></div>
+<div class="stat"><div class="r2"><em>Nyawa</em>${bar('bgb0','#e8484a',p.hp/MH()*100)}<em>Energi</em>${bar('bgb1','#f2c94c',p.en)}</div>
+<div class="r2"><em>Kenyang</em>${bar('bgb2','#e08a4a',p.hu)}<em>Minum</em>${bar('bgb3','#4aa8e8',p.th)}</div>
+<div class="r3">Memegang <b id="bgw">${wName(sel)}</b></div></div>
+</div>
+<footer class="if"><div class="hints"><span><kbd>Klik</kbd> Pilih</span><span><kbd>2×</kbd> Pakai</span><span><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> Geser</span><span><kbd>Q</kbd><kbd>E</kbd> Kategori</span></div>
+<div class="fb"><button class="pill" onclick="bgSo()">Urutkan: ${BG.sort?'Jumlah':'Bawaan'}</button><button class="pill pr" onclick="panel(null)">Kembali <kbd>Tab</kbd></button></div></footer></div>`}
+
+ // ---------- karakter di atas panggung ----------
+ function draw(){
+  const c=$('bgcv');if(!c||$('pan').dataset.m!=='i'){BG.raf=0;return}
+  const dpr=Math.min(2,devicePixelRatio||1),w=c.clientWidth||280,h=c.clientHeight||380;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  const sc=Math.max(2,Math.min((h-70)/47,w/17)),rx=Math.min(w*.44,sc*10.5),ry=rx*.24,fy=h-38-ry,mx=w/2;
+  const gl=g.createRadialGradient(mx,fy,4,mx,fy,rx*1.35);gl.addColorStop(0,'rgba(255,168,64,.42)');gl.addColorStop(.6,'rgba(255,150,50,.12)');gl.addColorStop(1,'rgba(255,150,50,0)');
+  g.fillStyle=gl;g.beginPath();g.ellipse(mx,fy,rx*1.35,ry*1.9,0,0,7);g.fill();
+  const th=Math.max(8,ry*.55);
+  g.fillStyle='#120d0b';g.beginPath();g.ellipse(mx,fy+th,rx,ry,0,0,7);g.fill();g.fillRect(mx-rx,fy,rx*2,th);
+  g.fillStyle='#120d0b';g.beginPath();g.ellipse(mx,fy+th,rx,ry,0,0,7);g.fill();
+  const tp=g.createLinearGradient(0,fy-ry,0,fy+ry);tp.addColorStop(0,'#3a2e28');tp.addColorStop(1,'#241b17');
+  g.fillStyle=tp;g.beginPath();g.ellipse(mx,fy,rx,ry,0,0,7);g.fill();
+  g.lineWidth=2;g.strokeStyle='rgba(236,226,190,.9)';g.beginPath();g.ellipse(mx,fy,rx*.94,ry*.94,0,0,7);g.stroke();
+  g.lineWidth=1;g.strokeStyle='rgba(236,226,190,.35)';g.beginPath();g.ellipse(mx,fy,rx*.8,ry*.8,0,0,7);g.stroke();
+  const old=cx,pr=p.raft,pd=p.dead;
+  cx=g;p.raft=0;p.dead=0;
+  try{ch(mx,fy,BG.d,0,0,ME,sc,0,sel?dmgW()[sel]:null,0,0)}catch(e){if(!BG.err){BG.err=1;console.error('karakter tas',e)}}
+  finally{cx=old;p.raft=pr;p.dead=pd}
+  if(++BG.fr%10==0)live();
+  BG.raf=requestAnimationFrame(draw)}
+ function live(){
+  [p.hp/MH()*100,p.en,p.hu,p.th].forEach((v,i)=>{const e=$('bgb'+i);if(e)e.style.width=Math.max(0,Math.min(100,v))+'%'});
+  const w=$('bgw');if(w&&w.textContent!==wName(sel))w.textContent=wName(sel)}
+
+ // ---------- slot cepat: taruh / tukar / lepas ----------
+ function assign(k,i,from){
+  if(!k||isW(k)||i<0||i>2)return;
+  const cur=qs[i],j=from>=0?from:qs.indexOf(k);
+  if(j==i)return;
+  if(j>=0)qs[j]=cur;
+  qs[i]=k}
+
+ // ---------- aksi ----------
+ window.bgS=k=>{BG.sel=k;click();panel('i')};
+ window.bgT=i=>{BG.cat=i;BG.sel=null;click();panel('i')};
+ window.bgC=d=>{BG.cat=(BG.cat+d+CATS.length)%CATS.length;BG.sel=null;click();panel('i')};
+ window.bgSo=()=>{BG.sort=BG.sort?0:1;click();panel('i')};
+ window.bgEq=i=>{if(i>0&&!wLvl(i))return;sel=i;build=null;click();panel('i')};
+ window.bgU=k=>{if(isW(k)){bgEq(+k.slice(2));return}if(usable(k))useI(k)};
+ window.bgQ=i=>{const k=BG.sel;if(!k||isW(k)){msg('Pilih barang (bukan senjata) dulu');return}assign(k,i,-1);click();panel('i')};
+ window.bgQx=i=>{if(qs[i])qs[i]=null;click();panel('i')};
+ window.bgQs=i=>{ // ketuk slot: isi -> pilih isinya, kosong -> taruh barang terpilih
+  const k=BG.sel,cur=qs[i];
+  if(cur){BG.sel=cur;click();panel('i');return}
+  if(k&&!isW(k)){assign(k,i,-1);click();panel('i')}else msg('Pilih barang dulu, atau seret ke slot ini')};
+
+ // ---------- seret & lepas (mouse & sentuh) ----------
+ const DR={s:null,g:null,sup:0};
+ const slotAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('.qsl'):null};
+ function moveG(x,y){if(DR.g){DR.g.style.left=x+'px';DR.g.style.top=y+'px'}}
+ function dragStart(){
+  const s=DR.s;if(!s||s.on)return;s.on=1;clearTimeout(s.tm);
+  const ic=s.el.querySelector('i'),g=document.createElement('div');g.className='invg';g.innerHTML=ic?ic.outerHTML:'';
+  document.body.appendChild(g);DR.g=g;document.body.classList.add('invdrag');s.el.classList.add('lift');moveG(s.lx,s.ly);click();
+  if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}
+ function endDrag(){
+  const s=DR.s;if(s){clearTimeout(s.tm);if(s.el)s.el.classList.remove('lift')}
+  if(DR.g){DR.g.remove();DR.g=null}
+  document.body.classList.remove('invdrag');
+  document.querySelectorAll('.qsl.hot').forEach(n=>n.classList.remove('hot'));
+  DR.s=null}
+ function drop(x,y,s){
+  const t=slotAt(x,y);
+  if(t){assign(s.k,+t.dataset.i,s.from);BG.sel=s.k;click();panel('i')}
+  else if(s.from>=0){qs[s.from]=null;click();panel('i')}}
+ document.addEventListener('pointerdown',e=>{
+  if($('pan').dataset.m!=='i'||!e.isPrimary||(e.pointerType=='mouse'&&e.button!==0))return;
+  const el=e.target.closest&&e.target.closest('[data-k]');if(!el||!$('pan').contains(el))return;
+  const s=DR.s={k:el.dataset.k,from:el.dataset.q!=null?+el.dataset.q:-1,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,id:e.pointerId,touch:e.pointerType!='mouse',el,on:0};
+  if(s.touch)s.tm=setTimeout(()=>{if(DR.s===s)dragStart()},230)},true);
+ addEventListener('pointermove',e=>{
+  const s=DR.s;if(!s||e.pointerId!==s.id)return;
+  s.lx=e.clientX;s.ly=e.clientY;
+  if(!s.on){const d=Math.hypot(e.clientX-s.x,e.clientY-s.y);
+   if(s.touch){if(d>9){clearTimeout(s.tm);DR.s=null}return}
+   if(d>6)dragStart();else return}
+  moveG(e.clientX,e.clientY);
+  const t=slotAt(e.clientX,e.clientY);
+  document.querySelectorAll('.qsl.hot').forEach(n=>{if(n!==t)n.classList.remove('hot')});
+  if(t)t.classList.add('hot');
+  if(DR.g)DR.g.classList.toggle('rm',!t&&s.from>=0);
+  if(e.cancelable)e.preventDefault()},{passive:false});
+ addEventListener('pointerup',e=>{
+  const s=DR.s;if(!s||e.pointerId!==s.id)return;
+  if(s.on){DR.sup=performance.now();drop(e.clientX,e.clientY,s)}
+  endDrag()});
+ addEventListener('pointercancel',e=>{if(DR.s&&e.pointerId===DR.s.id)endDrag()});
+ addEventListener('click',e=>{if(DR.sup&&performance.now()-DR.sup<350){e.stopPropagation();e.preventDefault();DR.sup=0}},true);
+ document.addEventListener('touchmove',e=>{if(DR.s&&DR.s.on&&e.cancelable)e.preventDefault()},{passive:false});
+
+ // putar karakter dengan menyeret
+ document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('#bgcv');if(!c)return;BG.drag={x:e.clientX,i:ORD.indexOf(BG.d)};c.style.cursor='grabbing'});
+ addEventListener('pointermove',e=>{if(!BG.drag)return;const n=Math.round((e.clientX-BG.drag.x)/46);BG.d=ORD[((BG.drag.i-n)%4+4)%4]});
+ addEventListener('pointerup',()=>{BG.drag=null;const c=$('bgcv');if(c)c.style.cursor=''});
+ window.bgRot=()=>{BG.d=ORD[(ORD.indexOf(BG.d)+1)%4];click()};
+
+ // ---------- keyboard di dalam tas ----------
+ function mv(dx,dy){
+  const L=items();if(!L.length)return;
+  const g=document.querySelector('#pan .bgg'),cols=g?getComputedStyle(g).gridTemplateColumns.split(' ').length:6;
+  let i=Math.max(0,L.indexOf(BG.sel));i=Math.max(0,Math.min(L.length-1,i+dx+dy*cols));
+  if(L[i]!==BG.sel){BG.sel=L[i];click();panel('i')}}
+ addEventListener('keydown',e=>{
+  if(!started||$('pan').dataset.m!=='i'||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toLowerCase();let h=1;
+  if(k=='tab'){if(!e.repeat)return;}
+  else if(k=='q')bgC(-1);else if(k=='e')bgC(1);
+  else if(k=='arrowleft')mv(-1,0);else if(k=='arrowright')mv(1,0);else if(k=='arrowup')mv(0,-1);else if(k=='arrowdown')mv(0,1);
+  else if(k=='5'||k=='6'||k=='7')bgQ(+k-5);
+  else if(k>='1'&&k<='4')bgEq(+k-1);
+  else if((k=='enter'||k==' ')&&!e.repeat){if(BG.sel)bgU(BG.sel)}
+  else if(k==' '||k=='enter')h=1;
+  else h=0;
+  if(h){e.stopImmediatePropagation();e.preventDefault()}
+ },true);
+
+ // ---------- panel: layar penuh, transparan, buram & mulus ----------
+ let invT=0;
+ const pn6=panel;
+ function closeInv(P){
+  P.dataset.m='';P.classList.remove('go');P.classList.add('out');
+  document.body.classList.remove('invo');
+  if(DR.s)endDrag();
+  invT=setTimeout(()=>{invT=0;if(!P.dataset.m){P.style.display='none';P.className='pn';P.innerHTML=''}},340)}
+ panel=function(m){
+  const P=$('pan');
+  if(m!=='i'){
+   if(invT){clearTimeout(invT);invT=0}
+   document.body.classList.remove('invo','invdrag');
+   if(!m&&P.dataset.m==='i'){closeInv(P);return}
+   pn6(m);return}
+  if(typeof TF!=='undefined')TF.p_i=1;
+  if(invT){clearTimeout(invT);invT=0}
+  const fresh=P.dataset.m!=='i',old=P.querySelector('.bgg'),st=(!fresh&&old)?old.scrollTop:0,go=!fresh&&P.classList.contains('go');
+  P.dataset.m='i';P.className='pn i'+(go?' go':'');P.style.display='block';P.style.width=P.style.height='';
+  P.innerHTML=html();BG.hs=null;
+  const g=P.querySelector('.bgg');
+  if(g){g.scrollTop=st;const on=g.querySelector('.bi.on');
+   if(on){const a=on.offsetTop,b=a+on.offsetHeight;if(a<g.scrollTop+10)g.scrollTop=Math.max(0,a-14);else if(b>g.scrollTop+g.clientHeight-10)g.scrollTop=b-g.clientHeight+14}}
+  if(fresh){
+   for(const k in keys)keys[k]=0;
+   document.body.classList.add('invo');void P.offsetWidth;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{if($('pan').dataset.m==='i')$('pan').classList.add('go')}))}
+  if(!BG.raf)BG.raf=requestAnimationFrame(draw)};
+}catch(e){console.error('Tas v3 gagal dimuat',e)}})();
