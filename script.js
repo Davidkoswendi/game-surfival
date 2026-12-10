@@ -194,7 +194,7 @@ function panel(m){const P=$('pan');if(!m){P.style.display='none';P.dataset.m='';
  if(m=='c'){h='<h3>🔨 Crafting (C = tutup)</h3><small>Klik resep untuk membuatnya, bahan diambil dari tasmu. 🟢 bisa dibuat · 🔴 bahan kurang · ✔ sudah punya.<br>'+(nearK(12)?'Workbench terdeteksi ✔':'Pedang butuh Workbench di dekatmu (belum terdeteksi).')+'</small>';CR.forEach((r,i)=>h+=(r.bp&&!bpU[r.bp])?lockBtn(r):`<button onclick="cr(${i})">${r.h()?'✔ ':can(r.c)?'🟢 ':'🔴 '}${r.n} — ${cs(r.c)}</button>`)}
  else if(m=='h'){h=guideHTML()}else if(m=='i'){h=bagHTML()}else if(m=='k'){h=chestHTML()}else if(NP[m]){h=NP[m]()}else{h='<h3>🏠 Bangun (B = tutup)</h3><small>Klik bangunan → panel menutup → hadapkan karakter ke tanah kosong → tekan Spasi/Klik.</small>';BL.forEach((r,i)=>h+=(r.bp&&!bpU[r.bp])?lockBtn(r):`<button onclick="bd(${i})">${r.n} — ${cs(r.c)}</button>`);h+=`<button onclick="up()">⬆ Upgrade rumah: ${lv==1?'Stone House ('+cs({stone:70})+')':lv==2?'Fortress ('+cs({stone:110,iron:60})+')':'Level maks'}</button>`}
  P.innerHTML=sH(h)}
-window.cr=i=>{const r=CR[i];if(r.bp&&!bpU[r.bp]){msg('Blueprint belum terbuka');return}if(r.h&&r.h()&&r.r){msg('Sudah punya');return}if(r.pre&&!r.pre.ok()){msg('🔒 '+r.pre.t,3600);return}if(r.r&&!r.r()){msg('Belum bisa');return}if(r.b&&!nearK(12)){msg('Dekati Workbench');return}if(!can(r.c)){msg('Bahan kurang');return}pay(r.c);r.f();ss.craft++;gainXp(6);msg(r.n+' dibuat!');panel('c')};
+window.cr=i=>{const r=CR[i];if(r.x)return;if(r.bp&&!bpU[r.bp]){msg('Blueprint belum terbuka');return}if(r.h&&r.h()&&r.r){msg('Sudah punya');return}if(r.pre&&!r.pre.ok()){msg('🔒 '+r.pre.t,3600);return}if(r.r&&!r.r()){msg('Belum bisa');return}if(r.b&&!nearK(12)){msg('Dekati Workbench');return}if(!can(r.c)){msg('Bahan kurang');return}pay(r.c);r.f();ss.craft++;gainXp(6);msg(r.n+' dibuat!');panel('c')};
 window.bd=i=>{if(BL[i].bp&&!bpU[BL[i].bp])return;build=BL[i];panel(null);msg('Arahkan & tekan Spasi/Klik untuk menaruh '+build.n+' (Esc batal)')};
 window.up=()=>{const c=lv==1?{stone:70}:lv==2?{stone:110,iron:60}:null;if(!c||!can(c)){msg('Bahan kurang');return}pay(c);lv++;for(let i=0;i<N*N;i++)if(o[i]==7||o[i]==14){o[i]=14;oh[i]=lv==2?70:150;pm(i%N,Math.floor(i/N))}msg(lv==2?'Rumah Batu (Level 2)!':'Benteng (Level 3)!');panel('b')};
 function eat(){if(p.hu>=99){msg('Kamu belum lapar');return}if(inv.cooked){tx_(p.x,p.y-44,'Nyam! 🍖','#fc8');inv.cooked--;p.hu=Math.min(100,p.hu+38);p.hp=Math.min(MH(),p.hp+6)}else if(inv.berry){inv.berry--;p.hu=Math.min(100,p.hu+12);p.th=Math.min(100,p.th+6)}else if(inv.meat){inv.meat--;p.hu=Math.min(100,p.hu+16);p.hp-=3;msg('Daging mentah kurang sehat — masak dulu')}else msg('Tidak ada makanan')}
@@ -662,6 +662,16 @@ function hbPlayer(d,ph,mvv,atk,wp,fl,br){
   if(front&&J.sh){[-1,1].forEach(q=>shape(J.sh[1],[q*1,y0+2.6,q*(SX+.4),y0+1.4,q*5.2,y0+6,q*5,y1+1.8,q*.9,y1+1.8],.8));shape(J.sh[3],[-.5,y0+2.8,.5,y0+2.8,.5,y1+1.8,-.5,y1+1.8],0)}
   if(back&&J.sh)shape(J.sh[1],[-5,y0+1,5,y0+1,5,y1+1.8,-5,y1+1.8],.8);
   shape(J.col,[-SX-.5,y0+.6,-2.4,y0-1.2,2.4,y0-1.2,SX+.5,y0+.6,SX-.8,y0+3,front?1.6:0,y0+(front?3.6:2),front?-1.6:0,y0+(front?3.6:2),-SX+.8,y0+3],.9);
+  if(J.orn=='leather'){const LD='#3a2410',LP='#6b4426';
+   if(side){shape(LP,[-fw*1.8,y0-1.2,fw*2.4,y0-1.4,fw*3.4,y0+1,fw*3.1,y0+3.4,-fw*1.8,y0+3.2],.7);flat(LD,[-fw*2.2,y0+3.8,fw*2.8,y0+3.8,fw*2.8,y0+4.6,-fw*2.2,y0+4.6])}
+   else{[-1,1].forEach(q=>shape(LP,[q*(SX-3),y0-1.3,q*(SX+1.2),y0-.2,q*(SX+1.6),y0+2.4,q*(SX+.2),y0+3.6,q*(SX-2.6),y0+2],.7));
+    if(front){flat(LD,[-4.4,y0+2.8,-2.8,y0+2.8,4.6,y1,3,y1]);flat(LD,[4.4,y0+2.8,2.8,y0+2.8,-4.6,y1,-3,y1]);shape('#d8b040',[-1.1,y0+5.2,1.1,y0+5.2,1.1,y0+7.2,-1.1,y0+7.2],.5)}
+    else flat(LD,[-4.6,y0+3.4,4.6,y0+3.4,4.6,y0+4.4,-4.6,y0+4.4])}}
+  else if(J.orn=='fang'){const FT='#f2ecd8';
+   if(side){for(let i=0;i<3;i++)shape(FT,[fw*(-2.4+i*1.9),y0+3,fw*(-1.4+i*1.9),y0+3,fw*(-1.9+i*1.9),y0+5.8],.45);shape(FT,[-fw*1.2,y0+.2,-fw*3.4,y0-3,fw*.2,y0-.2],.6)}
+   else{if(front)for(let i=0;i<5;i++){const x0=-4+i*2;shape(FT,[x0-.9,y0+3.2,x0+.9,y0+3.2,x0,y0+6.2],.45)}
+    [-1,1].forEach(q=>shape(FT,[q*(SX-.8),y0+.4,q*(SX+2.4),y0-3.2,q*(SX+1.2),y0+2.2],.6));
+    if(back)flat('#24140a',[-4.6,y0+3.4,4.6,y0+3.4,4.6,y0+4.4,-4.6,y0+4.4])}}
   if(front&&!J.sh)dot('#f2bd3c',0,y0+2.6,1,.7)};
  const belt=()=>{const y1=-25.8+up,ww=side?3.4:4.9;
   shape(K.p,[-ww-.2,y1+1,ww+.2,y1+1,ww+.4,y1+3.4,-ww-.4,y1+3.4],0);
@@ -1121,7 +1131,7 @@ const panel0=panel;
 panel=function(m){const P=$('pan');if(m=='b'||m=='c'||m=='m'){const sc=P.dataset.m==m?P.scrollTop:0;P.dataset.m=m;P.className='pn x'+m;P.style.display='block';let h;
   if(m=='b'){h=head('Bangun')+'<div class="cards">';BL.forEach((r,i)=>h+=card(`bd(${i})`,r.k==10?"🔥":`<img src="${img(r.k)}">`,r.n,r.c,r.bp&&!bpU[r.bp]?BP[r.bp].req:'',can(r.c)));
    const uc=lv==1?{stone:70}:lv==2?{stone:110,iron:60}:null;h+=card('up()','🏰',uc?'Upgrade: '+(lv==1?'Rumah Batu':'Benteng'):'Rumah level maksimal',uc,'',uc&&can(uc))+'</div>'}
-  else if(m=='c'){h=head('Crafting')+'<div class="cards">';CR.forEach((r,i)=>{const own=r.h();h+=card(`cr(${i})`,CIC[i],r.n,own?null:r.c,own?'':crLock(r),own||can(r.c),own?'✔ Sudah punya':r.b&&!nearK(12)?'Dekati Workbench':'')});h+='</div>'}
+  else if(m=='c'){h=head('Crafting')+'<div class="cards">';CR.forEach((r,i)=>{if(r.x)return;const own=r.h();h+=card(`cr(${i})`,CIC[i],r.n,own?null:r.c,own?'':crLock(r),own||can(r.c),own?'✔ Sudah punya':r.b&&!nearK(12)?'Dekati Workbench':'')});h+='</div>'}
   else h=menuHTML();
   P.innerHTML=sH(h);P.scrollTop=sc;return}panel0(m);if(m)P.scrollTop=0};
 delete NP.st;delete NP.dq;delete NP.sy;
@@ -1485,7 +1495,7 @@ const useQ4=window.useQ;window.useQ=i=>{if(qs[i]=='cact')useI('cact');else useQ4
 const bag4=bagHTML;bagHTML=function(){let h=bag4();if(selB=='cact')h=h.replace('<button onclick="panel(null)">Tutup</button>','<button onclick="useI(\'cact\')">🌵 Minum Getah Kaktus</button><button onclick="panel(null)">Tutup</button>');return h};
 // ---- efek lingkungan ----
 const BIO={cur:0};
-const BIO_MSG=['🌲 Hutan\nWilayah aman, dekat markasmu.','❄️ Hutan Salju\nSuhu sangat dingin! Dekati api unggun, atau buat Jaket Bulu dari Kristal Es di Workbench.','🏜️ Gurun Pasir\nPanas terik: kamu jauh lebih cepat haus. Bawa air dan Getah Kaktus.','🐊 Rawa Beracun\nZombie Racun berkeliaran. Siapkan Penawar Racun dari Lumut Rawa.','🌑 Hutan Gelap\nZombie langka berkeliaran, bahkan di siang hari. Hati-hati!'];
+const BIO_MSG=['🌲 Hutan\nWilayah aman, dekat markasmu.','❄️ Hutan Salju\nSuhu sangat dingin! Dekati api unggun, atau buat Mantel Serigala (kulit binatang + Kristal Es) di Workbench.','🏜️ Gurun Pasir\nPanas terik: kamu jauh lebih cepat haus. Bawa air dan Getah Kaktus.','🐊 Rawa Beracun\nZombie Racun berkeliaran. Siapkan Penawar Racun dari Lumut Rawa.','🌑 Hutan Gelap\nZombie langka berkeliaran, bahkan di siang hari. Hati-hati!'];
 const isWarm=()=>fl[Math.floor(p.y/T)*N+Math.floor(p.x/T)]==1||nearK(10,4)||nearK(20,3);
 function bioUpd(dt){const b=bmAt(p.x,p.y);BIO.cur=b;
  const w=isWarm();if(b==1&&!inv.coat&&!w)p.chill=Math.min(100,(p.chill||0)+3.2*dt);else p.chill=Math.max(0,(p.chill||0)-(w?9:2)*dt);
@@ -1594,8 +1604,8 @@ const hud4=hud;hud=function(){hud4();const b=bmAt(p.x,p.y);$('clk').innerHTML+='
 document.querySelectorAll('#dock [data-m="c"],#dock [data-m="i"]').forEach(b=>b.remove());
 addEventListener('keydown',e=>{if(!started||e.ctrlKey||e.metaKey)return;if(e.key.toLowerCase()=='c'){e.stopImmediatePropagation();if(!DLG&&!p.dead&&!e.repeat)msg('Crafting hanya di Workbench: dekati meja lalu tekan E',2400)}},true);
 addEventListener('keydown',e=>{if(!started||e.repeat||DLG||IN||p.dead)return;const k=e.key.toLowerCase();if(k=='g')navToggle();else if(k=='q')tg('mp')});
-GP[2]=['🔨','Crafting',['Dekati <b>Workbench</b> (meja di rumahmu), hadap lalu tekan <b>E</b>','Buat <b>Kapak</b> dulu: 5 kayu + 2 batu','Semua alat, senjata &amp; jaket dibuat di Workbench','Tekan <b>1-4</b> untuk memilih alat / senjata']];
-GP.push(['🧭','Misi &amp; Peta',['Latihan awal: kayu, kapak, berburu, masak, pagar, menara','<b>G</b>: nyalakan / matikan penunjuk arah misi','<b>Q</b> atau klik peta kecil: peta pulau lengkap']],['🌍','Biome',['❄️ <b>Salju</b>: dingin, butuh api / Jaket Bulu (Kristal Es)','🏜️ <b>Gurun</b>: cepat haus, panen Getah Kaktus','🐊 <b>Rawa</b>: Zombie Racun, buat Penawar dari Lumut Rawa','🌑 <b>Hutan Gelap</b>: zombie langka, Kayu Gelap &amp; Inti Bayangan','Utara = salju · Timur = gurun · Barat = rawa · Selatan = hutan gelap']]);
+GP[2]=['🔨','Crafting',['Dekati <b>Workbench</b> (meja di rumahmu), hadap lalu tekan <b>E</b>','Buat <b>Kapak</b> dulu: 5 kayu + 2 batu','Semua alat, senjata, mantel &amp; zirah dibuat di Workbench','Tekan <b>1-4</b> untuk memilih alat / senjata']];
+GP.push(['🧭','Misi &amp; Peta',['Latihan awal: kayu, kapak, berburu, masak, pagar, menara','<b>G</b>: nyalakan / matikan penunjuk arah misi','<b>Q</b> atau klik peta kecil: peta pulau lengkap']],['🌍','Biome',['❄️ <b>Salju</b>: dingin, butuh api / Mantel Serigala (Kulit + Kristal Es)','🏜️ <b>Gurun</b>: cepat haus, panen Getah Kaktus','🐊 <b>Rawa</b>: Zombie Racun, buat Penawar dari Lumut Rawa','🌑 <b>Hutan Gelap</b>: zombie langka, Kayu Gelap &amp; Inti Bayangan','Utara = salju · Timur = gurun · Barat = rawa · Selatan = hutan gelap']]);
 // ---- notifikasi baru ----
 const TYP=[[/^⚠|^💥|^🆘/,'warn','PERINGATAN'],[/^🏆/,'ach','PRESTASI'],[/^📘/,'bp','BLUEPRINT'],[/^⭐/,'lvl','NAIK LEVEL'],[/^📖/,'story','CERITA'],[/^✔/,'done','MISI SELESAI'],[/^🎓/,'done','LATIHAN'],[/^📜/,'new','MISI BARU'],[/^🤝/,'rep','HUBUNGAN'],[/^(🌲|❄|🏜|🐊|🌑)/,'bio','WILAYAH'],[/^(Pak Tarno|Bu Sari|Dimas)/,'npc','PENDUDUK'],[/^(Tidak bisa|Bahan kurang|Belum|Butuh|Ada musuh|Mundur|Dekati|Crafting)/,'err','']];
 const EMRE=new RegExp('(?=['+Object.values(EM).join('')+'])','u'),PICT=/^(\p{Extended_Pictographic}\uFE0F?)\s*/u;
@@ -3482,7 +3492,7 @@ const wat=(tx,ty)=>tx>=0&&ty>=0&&tx<N&&ty<N&&!g[ty*N+tx];
 function nearWater(x,y,r){const tx=Math.floor(x/T),ty=Math.floor(y/T);for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(wat(tx+i,ty+j))return 1;return 0}
 const pond=(tx,ty)=>{let c=0;for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const x=tx+i,y=ty+j;if(x>=0&&y>=0&&x<N&&y<N&&g[y*N+x])c++}return c>=34};
 function mkWl(sp,x,y,o_){const D=SP[sp],e={sp,x,y,d:Math.random()<.5?2:3,ph:R(0,6),hp:D.hp,mhp:D.hp,lastHp:D.hp,sc:D.sc,fl:0,mv:0,st:'idle',cd:R(0,1.2),at:0,pend:0,tx:x,ty:y,w:R(.5,3),agro:0,pk:0,ang:R(0,TAU),pl:sp=='croc'?7:0,sub:sp=='croc'||sp=='scorp'?1:0,t1:0,t2:R(0,3),back:0,home:null,lair:null,cx:x,cy:y,sdir:0};if(sp=='scorp')e.st='hide';if(sp=='croc')e.st='lurk';Object.assign(e,o_||{});wl.push(e);return e}
-function armorF(){return inv.zt?.4:inv.zk?.22:0}
+function armorF(){const E=window.EQ,J=window.JKP,k=E&&E.c;return k&&J&&J[k]&&inv[k]>0?(J[k].arm||0):0}
 function hurtP(n,e,kb){n=Math.max(1,Math.round(n*(1-armorF())));p.hp-=n;flash=.25;tx_(p.x,p.y-40,'-'+n,'#f55');SHK=Math.max(SHK,.35);sfx('hit');if(kb){const a=Math.atan2(p.y-e.y,p.x-e.x);mv(p,Math.cos(a)*kb,Math.sin(a)*kb,6)}}
 function crocOK(e,dx,dy){const nx=e.x+dx,ny=e.y+dy,tx=Math.floor(nx/T),ty=Math.floor(ny/T);if(tx<1||ty<1||tx>=N-1||ty>=N-1)return 0;return !g[ty*N+tx]||nearWater(nx,ny,2)}
 function wMove(e,tx,ty,spd,dt){
@@ -3554,12 +3564,18 @@ function pickT(e){const L=e.lock;if(L&&L.t>0&&L.o&&(L.o===p||(L.o.hp>0&&L.o.st!=
 function wlThink(e,dt,dp){
  const D=SP[e.sp],S=seasonI(),nt=night(),dpP=dp;
  e.cd-=dt;if(e.fl>0)e.fl-=dt;if(e.agro>0)e.agro-=dt;if(e.back>0)e.back-=dt;
- if(e.hp<e.lastHp-.01){e.agro=14;e.hit=.4;if(e.gh==='t'){}else if(e.gh)e.lock={o:e.gh,t:10};else e.lock={o:p,t:10};e.gh=null;if(e.st=='sleep'||e.st=='lurk'||e.st=='hide')wake(e)}
+ if(e.hp<e.lastHp-.01){if(!e.gh)e.foe=1;e.agro=14;e.hit=.4;if(e.gh==='t'){}else if(e.gh)e.lock={o:e.gh,t:10};else e.lock={o:p,t:10};e.gh=null;if(e.st=='sleep'||e.st=='lurk'||e.st=='hide')wake(e)}
  e.lastHp=e.hp;if(e.lock)e.lock.t-=dt;if(dpP<460)seenSp(e.sp);
  e.T=pickT(e);dp=e.T===p?dpP:Math.hypot(e.T.x-e.x,e.T.y-e.y);
  let ag=D.ag;
  if(e.sp=='wolf')ag*=(nt?1.35:1)*(S==3?1.25:1);else if(e.sp=='bear')ag*=(S==2?1.45:S==3?.7:1);else if(e.sp=='croc')ag*=(S==1?1.3:1)*(rain?1.25:1);else if(e.sp=='scorp')ag*=(S==1?1.35:1)*(nt?1.2:1);else if(e.sp=='boar')ag*=(S==0?1.45:1);
  let hunt=e.agro>0||dp<ag;if(e.home&&e.sp!='bear'&&Math.hypot(e.x-e.home.x,e.y-e.home.y)>560){e.agro=0;hunt=false}
+ const FJ=window.EQ&&window.JKP&&EQ.c&&inv[EQ.c]>0?JKP[EQ.c]:null;
+ if(FJ&&FJ.fr&&e.T===p&&!e.foe){ // Jubah Rimba: hewan buas jadi teman
+  e.agro=0;hunt=false;e.lock=null;e.at=0;e.pend=0;
+  if(['chase','stalk','charge','rear','lunge','paw','back','tired','flee'].includes(e.st))e.st='idle';
+  e.hrT=(e.hrT||0)-dt;if(dp<210&&e.hrT<=0&&e.st!='hide'&&!e.sub){e.hrT=R(7,14);tx_(e.x,e.y-34,'💚','#8f8')}
+  if(e.sp=='bear'&&e.st=='sleep'){e.mv=0;return}}
  if(e.sp=='wolf'&&e.agro>0&&e.pk)wl.forEach(q=>{if(q.pk==e.pk&&q.agro<4)q.agro=8});
  if(e.at>0){e.at+=dt;if(e.at>.2&&e.pend){e.pend=0;if(Math.hypot(e.T.x-e.x,e.T.y-e.y)<D.reach*e.sc*1.35)dealBite(e)}if(e.at>.42)e.at=0}
  if(e.sp=='wolf')wolfAI(e,dt,dp,hunt);else if(e.sp=='bear')bearAI(e,dt,dp,hunt);else if(e.sp=='croc')crocAI(e,dt,dp,hunt);else if(e.sp=='scorp')scorpAI(e,dt,dp,hunt);else boarAI(e,dt,dp,hunt);
@@ -5487,7 +5503,7 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
   DR.s=null}
  function drop(x,y,s){
   const t=slotAt(x,y);
-  if(t&&t.classList.contains('cks')){if(JKP[s.k]){ckEquip(s.k);BG.sel=s.k}else msg('Hanya jubah / jaket yang bisa dipasang di sini');click();panel('i');return}
+  if(t&&t.classList.contains('cks')){if(JKP[s.k]){ckEquip(s.k);BG.sel=s.k}else msg('Hanya jubah, mantel, atau zirah yang bisa dipasang di sini');click();panel('i');return}
   if(s.fromC){if(!t)ckEquip(null);click();panel('i');return}
   if(t){assign(s.k,+t.dataset.i,s.from);BG.sel=s.k;click();panel('i')}
   else if(s.from>=0){qs[s.from]=null;click();panel('i')}}
@@ -5580,28 +5596,43 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
  const TOOLS=['bucket','fishrod','med','cureL','cact','berry','meat','cooked'];
  const EQ=window.EQ={c:null};
  const JKP=window.JKP={
-  jbR:{n:'Jubah Rimba',ds:'Jubah panjang dari serat dan daun. Gagah dipakai menjelajah, tapi tidak menghangatkan di salju.',long:1,m:'#4f7a34',d:'#355a22',col:'#a07a44',cape:['#4f7a34','#2f4d1e']},
-  jkB:{n:'Jaket Bulu',ds:'Jaket tebal berkerah bulu. Selama dipakai, kamu kebal dingin di Hutan Salju.',warm:1,sh:['#eef4f8','#a9c6dc','#7f9fba','#5d7891'],col:'#fbf7ee',cape:['#7f9fba','#5d7891']},
+  jbR:{n:'Jubah Rimba',ds:'Jubah panjang dari serat dan daun yang dianyam dengan getah rimba. Selama dipakai, hewan buas (serigala, beruang, buaya, babi hutan, kalajengking) menganggapmu teman dan tidak menyerang. Kalau kamu menyerang satu hewan, hewan itu jadi musuh. Tidak menghangatkan di salju.',fr:1,long:1,m:'#4f7a34',d:'#355a22',col:'#a07a44',cape:['#4f7a34','#2f4d1e']},
+  zrK:{n:'Zirah Kulit',ds:'Zirah dari kulit binatang yang dijahit tebal, dengan bantalan bahu dan tali silang. Efeknya hanya aktif saat dipakai: kerusakan yang kamu terima berkurang 22%.',arm:.22,orn:'leather',sh:['#c79a66','#8f5f35','#6b4426','#4a2e18'],col:'#cfae7a',cape:['#7a5535','#4a2e18']},
+  zrT:{n:'Zirah Taring',ds:'Zirah gelap berhias taring binatang buas. Efeknya hanya aktif saat dipakai: kerusakan yang kamu terima berkurang 40%.',arm:.4,orn:'fang',sh:['#7a5a40','#4e3220','#35200f','#24140a'],col:'#e9e0c8',cape:['#4e3220','#2a1a10']},
   mtS:{n:'Mantel Serigala',ds:'Mantel panjang dari kulit serigala. Selama dipakai, kamu kebal dingin di Hutan Salju.',warm:1,long:1,sh:['#c4b39a','#8d7a63','#6a5948','#4a3d30'],m:'#7d6a55',d:'#5c4c3c',col:'#d8d2c6',cape:['#7d6a55','#43362a']}};
 
  // ---------- ikon jubah (digambar, bukan emoji) ----------
  function ckIcon(k){const J=JKP[k],c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),OL='#2a1622';
   const P=(col,pts)=>{g.beginPath();g.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);g.closePath();g.fillStyle=col;g.fill();g.lineWidth=1.4;g.strokeStyle=OL;g.stroke()};
   const main=J.sh?J.sh[1]:J.m,dark=J.sh?J.sh[3]:J.d;
-  if(J.long){P(main,[10,5,22,5,29,30,3,30]);P(dark,[15,8,17,8,19,30,13,30]);P(J.col,[9,3,23,3,21,10,16,7.5,11,10])}
+  if(J.orn){ornIcon(g,P,J,main,dark)}
+  else if(J.long){P(main,[10,5,22,5,29,30,3,30]);P(dark,[15,8,17,8,19,30,13,30]);P(J.col,[9,3,23,3,21,10,16,7.5,11,10])}
   else{P(main,[2,11,10,4,22,4,30,11,27,17,24,15,24,29,8,29,8,15,5,17]);g.fillStyle=dark;g.fillRect(15.3,9,1.4,20);P(J.col,[9,2.5,23,2.5,21,9,16,6.5,11,9])}
   return'<img class="gi" alt="" draggable="false" src="'+c.toDataURL()+'">'}
+function ornIcon(g,P,J,main,dark){
+  P(main,[2,11,10,4,22,4,30,11,27,17,24,15,24,29,8,29,8,15,5,17]);g.fillStyle=dark;g.fillRect(8,25,16,4);
+  if(J.orn=='leather'){P('#6b4426',[1,11,7,6,11,12,4,16]);P('#6b4426',[31,11,25,6,21,12,28,16]);
+   g.strokeStyle='#3a2410';g.lineWidth=2;g.beginPath();g.moveTo(10,8);g.lineTo(23,26);g.moveTo(22,8);g.lineTo(9,26);g.stroke();
+   P('#d8b040',[14,16,18,16,18,20,14,20]);g.fillStyle='#e8d2a0';[[6,12],[26,12],[12,6],[20,6]].forEach(a=>g.fillRect(a[0],a[1],1.2,1.2))}
+  else{P('#f2ecd8',[3,12,1,4,9,9]);P('#f2ecd8',[29,12,31,4,23,9]);for(let i=0;i<4;i++)P('#f2ecd8',[10+i*3.3,9,11.8+i*3.3,17,13.6+i*3.3,9]);
+   P('#2a1a10',[9,22,23,22,23,25,9,25]);g.fillStyle='#f2ecd8';g.fillRect(15,22.4,2,2.6)}
+  P(J.col,[9,2.5,23,2.5,21,9,16,6.5,11,9])}
  Object.keys(JKP).forEach(k=>{if(!IK.includes(k))IK.push(k);if(inv[k]==null)inv[k]=0;if(chestInv[k]==null)chestInv[k]=0;prevC[k]=inv[k];NM[k]=JKP[k].n;EM[k]=ckIcon(k)});
 
  // ---------- jubah: pakai / lepas ----------
- window.ckEquip=k=>{if(k&&!(inv[k]>0))return;EQ.c=k||null;msg(k?'Memakai '+JKP[k].n+(JKP[k].warm?' · kebal dingin':''):'Jubah dilepas',1800);hud.hh=''};
+ window.ckEquip=k=>{if(k&&!(inv[k]>0))return;EQ.c=k||null;msg(k?'Memakai '+JKP[k].n+(JKP[k].warm?' · kebal dingin':'')+(JKP[k].arm?' · kerusakan -'+Math.round(JKP[k].arm*100)+'%':'')+(JKP[k].fr?' · hewan buas jadi teman':''):'Pakaian dilepas',1800);hud.hh=''};
  window.ckToggle=k=>{ckEquip(EQ.c==k?null:k);if($('pan').dataset.m=='i')panel('i')};
  function ckGive(k){inv[k]=Math.max(1,inv[k]||0);if(!EQ.c)EQ.c=k;msg('Kamu membuat '+JKP[k].n+(EQ.c==k?' · langsung dipakai':' · pasang lewat Tas (Tab)'),3000)}
  // resep lama (Jaket Bulu, Mantel Serigala) kini menghasilkan barang yang bisa dipasang & dilepas
- CR.forEach(r=>{if(/^Jaket Bulu/.test(r.n)){r.f=()=>ckGive('jkB');r.h=()=>inv.jkB>0}else if(/^Mantel Serigala/.test(r.n)){r.f=()=>ckGive('mtS');r.h=()=>inv.mtS>0;r.r=()=>1}});
- CR.push({n:'Jubah Rimba (pakaian)',c:{fiber:8,wood:3},f:()=>ckGive('jbR'),h:()=>inv.jbR>0});
+ // biaya pakaian dibuat mahal & langka: butuh kulit/taring hasil berburu, kristal gua, sengat, dan Workbench
+ const CCOST={jbR:{fiber:60,wood:40,moss:6,leafg:4,spore:6,petal:6,dwood:12,shard:4},mtS:{pelt:28,fiber:40,wood:12,frost:4},zrK:{pelt:60,fiber:45,wood:65,iron:10},zrT:{pelt:75,fiber:50,wood:80,fang:14,gcrys:4,sting:4,iron:20}};
+ CR.forEach(r=>{if(/^Jaket Bulu/.test(r.n)){r.x=1;r.f=()=>{};r.h=()=>0;r.r=()=>0}else if(/^Mantel Serigala/.test(r.n)){r.f=()=>ckGive('mtS');r.h=()=>inv.mtS>0;r.r=()=>1;r.c=CCOST.mtS;r.b=1}
+  else if(/^Zirah Kulit/.test(r.n)){r.f=()=>ckGive('zrK');r.h=()=>inv.zrK>0;r.r=()=>!(inv.zrK>0);r.c=CCOST.zrK;r.b=1}
+  else if(/^Zirah Taring/.test(r.n)){r.f=()=>ckGive('zrT');r.h=()=>inv.zrT>0;r.r=()=>inv.zrK>0&&!(inv.zrT>0);r.c=CCOST.zrT;r.b=1}});
+ CR.push({n:'Jubah Rimba (pakaian)',c:CCOST.jbR,b:1,f:()=>ckGive('jbR'),h:()=>inv.jbR>0});
+ try{while(CIC.length<CR.length)CIC.push('🛠️');CR.forEach((r,i)=>{if(/^Jubah Rimba/.test(r.n))CIC[i]=EM.jbR;else if(/^Zirah Kulit/.test(r.n))CIC[i]=EM.zrK;else if(/^Zirah Taring/.test(r.n))CIC[i]=EM.zrT})}catch(e){console.error('ikon crafting pakaian',e)}
  window.ckSlot=()=>{const k=EQ.c&&inv[EQ.c]>0?EQ.c:null;
-  return`<div class="cks${k?' occ':''}" title="${k?JKP[k].n+' · seret keluar untuk melepas':'Slot jubah: seret jubah / jaket ke sini'}"><small>JUBAH</small>${k?`<span class="qi" data-k="${k}" data-c="1"><i>${EM[k]}</i></span>`:'<em>Kosong</em>'}</div>`};
+  return`<div class="cks${k?' occ':''}" title="${k?JKP[k].n+' · seret keluar untuk melepas':'Slot pakaian: seret jubah / mantel / zirah ke sini'}"><small>JUBAH</small>${k?`<span class="qi" data-k="${k}" data-c="1"><i>${EM[k]}</i></span>`:'<em>Kosong</em>'}</div>`};
 
  // ---------- slot cepat 6 kotak ----------
  window.hbOK=k=>{if(!k)return false;if(isWk(k)){const i=+k.slice(2);return i>0&&wLvl(i)>0}if(JKP[k])return false;
@@ -5660,12 +5691,14 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
 
  // ---------- simpan & muat ----------
  function migrate(){Object.keys(JKP).forEach(k=>{if(inv[k]==null)inv[k]=0});
-  if(inv.coat&&!inv.jkB&&!inv.mtS){inv.jkB=1;if(!EQ.c)EQ.c='jkB'}}
+  if(inv.jkB>0){inv.mtS=Math.max(1,inv.mtS||0);inv.jkB=0}if(EQ.c=='jkB')EQ.c='mtS';
+  if(inv.zt&&!(inv.zrT>0))inv.zrT=1;if((inv.zk||inv.zt)&&!(inv.zrK>0))inv.zrK=1;inv.zk=0;inv.zt=0;
+  if(inv.coat&&!inv.mtS){inv.mtS=1;if(!EQ.c)EQ.c='mtS'}}
  migrate();
  const sn18=snap;snap=function(){const s=sn18();s.eq={c:EQ.c};s.qs=qs.slice();return s};
  const ap18=applySave;applySave=function(s,boot){const r=ap18(s,boot);if(r&&s){try{
    EQ.c=s.eq&&s.eq.c||null;migrate();if(EQ.c&&!(inv[EQ.c]>0))EQ.c=null;
    setQ(s.qs);[1,2,3].forEach(w=>prevW[w]=wLvl(w)>0);IK.forEach(k=>prevC[k]=inv[k]||0);hud.hh=''}catch(e){console.error('V18 muat',e)}}return r};
  window.applySave=applySave;
- try{GP.push(['🎒','Slot Cepat & Jubah',['Tombol <b>1–6</b>: slot cepat. Isi lewat Tas (seret). <b>Slot 1–3</b> khusus alat &amp; senjata, <b>slot 4–6</b> boleh barang apa saja (makanan, obat, batu, bunga, dll).','Tekan angka senjata yang sedang dipegang untuk kembali ke tangan kosong.','Senjata &amp; alat baru otomatis masuk slot 1–3, makanan &amp; obat baru ke slot 4–6. Bahan (batu, kayu, bunga) tetap di Tas sampai kamu taruh sendiri di slot 4–6.','<b>Jubah</b>: seret jubah / jaket ke kotak Jubah di Tas. Jaket Bulu & Mantel Serigala menghangatkan di salju.']])}catch(e){}
+ try{GP.push(['🎒','Slot Cepat & Jubah',['Tombol <b>1–6</b>: slot cepat. Isi lewat Tas (seret). <b>Slot 1–3</b> khusus alat &amp; senjata, <b>slot 4–6</b> boleh barang apa saja (makanan, obat, batu, bunga, dll).','Tekan angka senjata yang sedang dipegang untuk kembali ke tangan kosong.','Senjata &amp; alat baru otomatis masuk slot 1–3, makanan &amp; obat baru ke slot 4–6. Bahan (batu, kayu, bunga) tetap di Tas sampai kamu taruh sendiri di slot 4–6.','<b>Jubah</b>: seret jubah / mantel / zirah ke kotak Jubah di Tas (atau klik 2×). Mantel Serigala menghangatkan di salju. Zirah Kulit (-22% kerusakan) dan Zirah Taring (-40%) hanya bekerja saat dipakai.']])}catch(e){}
 }catch(e){console.error('V18 slot cepat & jubah gagal',e)}}());
