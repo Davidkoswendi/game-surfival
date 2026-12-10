@@ -653,6 +653,16 @@ function hbPlayer(d,ph,mvv,atk,wp,fl,br){
    cx.strokeStyle=c('#f2bd3c');cx.lineWidth=.6;cx.beginPath();cx.moveTo(-2.4,y0+.2);cx.quadraticCurveTo(0,y0+2.6,2.4,y0+.2);cx.stroke()}   // tali leher
   const s=back?1:-1;shape(K.sash,[s*(SX-1.6),y0,s*(SX-.1),y0+.8,-s*2.6,y1-.4,-s*4,y1-.8],.8);flat(K.sashD,[s*(SX-.1),y0+.8,s*(SX-.6),y0+1.6,-s*2.9,y1-.3,-s*2.6,y1-.4]);
   if(front){dot('#f2bd3c',-2.7,y0+2,1.1,.7);dot('#46e0d6',0,y0+3,.7,.6)}};
+ const jkBack=()=>{const J=K.jk;if(!J||!J.long)return;const y0=-36.4+up,y1=y0+21,sw=mv?Math.sin(ph*1.1+1)*1.4:Math.sin(t*1.4)*.5;
+  if(side){const b=-fw;shape(J.m,[b*1.2,y0+.4,b*3.9,y0+.6,b*6.4+b*sw*.4,y1,b*.4+b*sw*.3,y1+.8],.9);flat(J.d,[b*3,y0+2,b*3.8,y0+2,b*5.5+b*sw*.3,y1-.4,b*4.3,y1-.2]);return}
+  shape(J.m,[-5.4,y0+.6,5.4,y0+.6,7.4+sw,y1,3.6+sw*.6,y1+1.2,sw*.5,y1+.4,-3.6+sw*.6,y1+1.2,-7.4+sw,y1],.9);
+  flat(J.d,[-1,y0+3,1,y0+3,1.8+sw*.5,y1,-1.8+sw*.5,y1]);if(back)flat(J.d,[-5.4,y0+.6,-3.6,y0+.6,-5+sw,y1-.4,-7+sw,y1-.4])};
+ const jkOver=()=>{const J=K.jk;if(!J)return;const y0=-36.4+up,y1=-25.8+up;
+  if(side){shape(J.col,[-fw*3.8,y0-.6,fw*2.8,y0-1,fw*3.6,y0+1.4,fw*.4,y0+2.2,-fw*3.8,y0+2],.8);if(J.sh)shape(J.sh[2],[fw*2.5,y0+2,fw*3.5,y0+2,fw*3.6,y1+1.6,fw*2.5,y1+1.6],.6);return}
+  if(front&&J.sh){[-1,1].forEach(q=>shape(J.sh[1],[q*1,y0+2.6,q*(SX+.4),y0+1.4,q*5.2,y0+6,q*5,y1+1.8,q*.9,y1+1.8],.8));shape(J.sh[3],[-.5,y0+2.8,.5,y0+2.8,.5,y1+1.8,-.5,y1+1.8],0)}
+  if(back&&J.sh)shape(J.sh[1],[-5,y0+1,5,y0+1,5,y1+1.8,-5,y1+1.8],.8);
+  shape(J.col,[-SX-.5,y0+.6,-2.4,y0-1.2,2.4,y0-1.2,SX+.5,y0+.6,SX-.8,y0+3,front?1.6:0,y0+(front?3.6:2),front?-1.6:0,y0+(front?3.6:2),-SX+.8,y0+3],.9);
+  if(front&&!J.sh)dot('#f2bd3c',0,y0+2.6,1,.7)};
  const belt=()=>{const y1=-25.8+up,ww=side?3.4:4.9;
   shape(K.p,[-ww-.2,y1+1,ww+.2,y1+1,ww+.4,y1+3.4,-ww-.4,y1+3.4],0);
   shape(K.belt,[-ww-.3,y1-.6,ww+.3,y1-.6,ww+.3,y1+1.4,-ww-.3,y1+1.4],.8);
@@ -717,9 +727,9 @@ function hbPlayer(d,ph,mvv,atk,wp,fl,br){
 
  // ---- urutan gambar ----
  if(back)WPN();
- if(side){armSide(false);drawLeg(1);drawLeg(0);if(true)cape();torso();belt();tails();head();armSide(true);WPN()}
- else if(front){cape();drawLeg(0);drawLeg(1);torso();belt();tails();armFront(-1);armFront(1);head();WPN()}
- else{drawLeg(0);drawLeg(1);torso();belt();cape();armFront(-1);armFront(1);head()}
+ if(side){armSide(false);drawLeg(1);drawLeg(0);if(true)cape();jkBack();torso();jkOver();belt();tails();head();armSide(true);WPN()}
+ else if(front){jkBack();cape();drawLeg(0);drawLeg(1);torso();jkOver();belt();tails();armFront(-1);armFront(1);head();WPN()}
+ else{drawLeg(0);drawLeg(1);torso();jkOver();belt();cape();jkBack();armFront(-1);armFront(1);head()}
  cx.restore()}
 
 // ---------- potret wajah pemain ----------
@@ -798,7 +808,7 @@ function hud(){syncQ();const dm=$('pan').dataset.m;document.querySelectorAll('#b
  {const pm_=$('pan').dataset.m;if(pm_=='i'||pm_=='k'){const sg=JSON.stringify([inv,chestInv,qs,selB]);if(hud.sg!=sg){hud.sg=sg;panel(pm_)}if(pm_=='k'&&!nearK(9,3))panel(null)}}
  const q=QS[qi];$('qd').innerHTML=(q?'📜 '+q.t+' ('+Math.min(q.n,st[q.k]-qb)+'/'+q.n+')':'📜 Semua misi utama selesai!')+storyLine();{const pm2=$('pan').dataset.m;if(NP[pm2]){const sg2=JSON.stringify([st,ss,xp,skp,skl,ach,bpU,rep,dq,storyI,plv,lv,inv.coin]);if(hud.s2!=sg2){hud.s2=sg2;panel(pm2)}}}
  const h=hr(),hh=Math.floor(h),mi=Math.floor((h%1)*60);$('clk').innerHTML=(rain?'🌧 ':'')+(hh<10?'0':'')+hh+':'+(mi<10?'0':'')+mi+'<br><small>'+(h>=6&&h<12?'Eksplorasi':h>=12&&h<18?'Gathering & Building':h>=18?'Musuh agresif':'Malam berbahaya')+' · Lv'+lv+'</small>';
- const n=[0,1,2,3].map(slotIcon),has=[1,inv.axe,inv.ssword,inv.isword];{const hh=n.map((e,i)=>`<div class="sl ${sel==i?'s':''}"><small>${i+1}</small>${has[i]?e+durBar(i):''}</div>`).join('')+'<div class="sep"></div>'+qs.map((k,i)=>`<div class="sl q ${k=='bucket'&&window.bkHold&&window.bkHold()?'s':''}" onclick="useQ(${i})" title="${k?NM[k]:'Slot cepat kosong'}"><small>${i+5}</small>${k?EM[k]+'<b>'+inv[k]+'</b>'+(k=='bucket'&&window.bkBar?window.bkBar():''):''}</div>`).join('')+`<div class="sl bg" onclick="tg('i')" title="Tas (Tab)"><small>Tab</small>⋯</div>`;if(hud.hh!=hh){hud.hh=hh;$('hb').innerHTML=hh}}
+ {const hh=window.hbHTML?window.hbHTML():'';if(hud.hh!=hh){hud.hh=hh;$('hb').innerHTML=hh}}
  // minimap
  mm.fillStyle='#000';mm.fillRect(0,0,160,160);const px=p.x/T,py=p.y/T;mm.drawImage(mc,px-20,py-20,40,40,0,0,160,160);
  const sx=x=>(x-px+20)*4,sy=y=>(y-py+20)*4;for(let y=Math.floor(py)-20;y<=py+20;y++)for(let x=Math.floor(px)-20;x<=px+20;x++){if(x<0||y<0||x>=N||y>=N)continue;const i=y*N+x;if(!ex[i])continue;const k=o[i];if(k==1&&(x+y)%3==0){mm.fillStyle='#0e3a0e';mm.beginPath();mm.moveTo(sx(x)+2,sy(y)-1);mm.lineTo(sx(x)+5,sy(y)+4);mm.lineTo(sx(x)-1,sy(y)+4);mm.fill()}else if(k==2||k==3){mm.fillStyle=k==3?'#ff9a4a':'#bbb';mm.fillRect(sx(x),sy(y),4,4)}else if(k==4){mm.fillStyle='#ff5a30';mm.beginPath();mm.arc(sx(x)+2,sy(y)+2,2.4,0,7);mm.fill()}}
@@ -807,8 +817,8 @@ function hud(){syncQ();const dm=$('pan').dataset.m;document.querySelectorAll('#b
  mm.fillStyle='#fff';mm.beginPath();mm.arc(80,80,5,0,7);mm.fill();mm.fillStyle='#2fe05a';mm.beginPath();mm.arc(80,80,3.5,0,7);mm.fill()}
 // input
 addEventListener('keydown',e=>{if(!started)return;const k=e.key.toLowerCase();keys[k]=1;if([' ','arrowup','arrowdown'].includes(k))e.preventDefault();
- if(k=='tab')e.preventDefault();if(k=='e')interact();if(k=='r')eat();if(k=='c'||k=='b'||k=='h'||k=='i'||k=='tab')tg(k=='tab'?'i':k);if(k=='m')tg('m');{const HK={k:'sk',t:'ac',n:'bp',p:'rp',f:'sv'};if(HK[k])tg(HK[k])}if(k=='5'||k=='6'||k=='7')useQ(k-5);if(k=='escape'){build=null;panel(null)}
- if(k>='1'&&k<='4'){const i=k-1;if([1,inv.axe,inv.ssword,inv.isword][i]){sel=i;build=null}}
+ if(k=='tab')e.preventDefault();if(k=='e')interact();if(k=='r')eat();if(k=='c'||k=='b'||k=='h'||k=='i'||k=='tab')tg(k=='tab'?'i':k);if(k=='m')tg('m');{const HK={k:'sk',t:'ac',n:'bp',p:'rp',f:'sv'};if(HK[k])tg(HK[k])}if(k=='escape'){build=null;panel(null)}
+ if(k>='1'&&k<='6'&&window.hbKey)window.hbKey(+k-1);
  if(k=='x'&&!e.repeat)dropBuild()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);cv.addEventListener('mousedown',e=>{if(started)keys.mouse=1});addEventListener('mouseup',()=>keys.mouse=0);
 $('go').onclick=()=>{$('ov').style.display='none';started=1;explore();msg('Tekan H untuk panduan singkat · Tab = tas',5000)};
@@ -5273,11 +5283,12 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
 (function(){try{
  const BG={cat:0,sel:null,d:0,sort:0,raf:0,fr:0,drag:null};
  const ORD=[0,3,1,2];
- const CATS=[['all','Semua','🎒'],['bahan','Bahan','🪵'],['makan','Makanan','🍖'],['benih','Benih','🌱'],['alat','Perlengkapan','🎣'],['senjata','Senjata','🗡️']];
+ const CATS=[['all','Semua','🎒'],['bahan','Bahan','🪵'],['makan','Makanan','🍖'],['benih','Benih','🌱'],['alat','Perlengkapan','🛠️'],['baju','Pakaian','🧥']];
  const SEED=['sdcar','sdpot','sdcor','sdwhe'],
   EAT=['berry','meat','cooked','carrot','potato','corn','wheat','fishc','fishr','fishe','fishl','cfc','cfr','cfe','cfl','ccar','cpot','ccor','bread','cact'],
-  GEAR=['med','cure','cureL','fishrod','bucket','coin','pass','lens'];
- const catOf=k=>SEED.includes(k)?'benih':EAT.includes(k)?'makan':GEAR.includes(k)?'alat':'bahan';
+  GEAR=['med','cure','cureL','fishrod','bucket','pass'];
+ const catOf=k=>window.JKP&&JKP[k]?'baju':SEED.includes(k)?'benih':EAT.includes(k)?'makan':GEAR.includes(k)?'alat':'bahan';
+ window.bgCat=catOf;
  const isW=k=>typeof k=='string'&&k.startsWith('W:');
  const click=()=>{try{SF.click()}catch(e){}};
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -5350,19 +5361,19 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
 
  function items(){
   const c=CATS[BG.cat][0];
-  if(c=='senjata')return[0,1,2,3].filter(i=>i==0||wLvl(i)>0).map(i=>'W:'+i);
-  let a=IK.filter(k=>(inv[k]||0)>0);
+  const wp=[1,2,3].filter(i=>wLvl(i)>0).map(i=>'W:'+i);
+  let a=IK.filter(k=>(inv[k]||0)>0&&k!='coin');
   if(c!='all')a=a.filter(k=>catOf(k)==c);
   a=a.slice();
   if(BG.sort==1)a.sort((x,y)=>inv[y]-inv[x]);else if(typeof ordK=='function')a.sort((x,y)=>ordK(x)-ordK(y));
-  return a}
+  return c=='alat'||c=='all'?wp.concat(a):a}
 
  // ---------- kotak barang ----------
  function cell(k){
   const on=BG.sel==k?' on':'';
-  if(isW(k)){const i=+k.slice(2),eq=sel==i;return`<div class="bi${on}${eq?' eq':''}" data-w="1" title="${wName(i)}" onclick="bgS('${k}')" ondblclick="bgEq(${i})"><i>${slotIcon(i)}</i>${eq?'<s class="eqm">Dipakai</s>':''}${i?`<em><u style="width:${Math.round(wDur(i)*100)}%"></u></em>`:''}</div>`}
-  const q=qs.indexOf(k);
-  return`<div class="bi${on}" data-k="${k}" title="${esc(NM[k])}" onclick="bgS('${k}')" ondblclick="bgU('${k}')"><i>${EM[k]}</i><b>${inv[k]}</b>${q>=0?`<s>${q+5}</s>`:''}</div>`}
+  if(isW(k)){const i=+k.slice(2),eq=sel==i;return`<div class="bi${on}${eq?' eq':''}" data-w="1"${i?` data-k="${k}"`:''} title="${wName(i)}" onclick="bgS('${k}')" ondblclick="bgEq(${i})"><i>${slotIcon(i)}</i>${eq?'<s class="eqm">Dipakai</s>':''}${qs.indexOf(k)>=0?`<s>${qs.indexOf(k)+1}</s>`:''}${i?`<em><u style="width:${Math.round(wDur(i)*100)}%"></u></em>`:''}</div>`}
+  const q=qs.indexOf(k),mat=catOf(k)=='bahan';
+  return`<div class="bi${on}${mat?' mat':''}"data-k="${k}" title="${esc(NM[k])}" onclick="bgS('${k}')" ondblclick="bgU('${k}')"><i>${EM[k]}</i><b>${inv[k]}</b>${q>=0?`<s>${q+1}</s>`:''}${window.JKP&&JKP[k]&&window.EQ&&EQ.c==k?'<s class="eqm">Dipakai</s>':''}</div>`}
 
  // ---------- keterangan barang ----------
  function detail(k){
@@ -5370,7 +5381,7 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
   if(isW(k)){
    const i=+k.slice(2),w=dmgW()[i]||{d:4},eq=sel==i;let ch='<span class="ch">Serangan '+w.d+'</span>';
    if(i)ch+='<span class="ch">Daya tahan '+Math.round(wDur(i)*100)+'%</span>';
-   return{acts:eq?'<span class="note">Sedang dipegang</span>':`<button class="pill pr" onclick="bgEq(${i})">Genggam ${wName(i)}</button>`,
+   return{acts:(eq?'<span class="note">Sedang dipegang</span>':`<button class="pill pr" onclick="bgEq(${i})">Genggam ${wName(i)}</button>`)+(i?window.hbTip(k):''),
     nm:wName(i),ch,tx:i==3&&wLvl(3)>1?'Pedang tempaan yang sudah ditingkatkan. Makin tinggi tingkatnya, makin kuat dan awet.':WDS[i]}}
   let ch=`<span class="ch own">Dimiliki ×${inv[k]}</span>`;
   if(eff(k))ch+=Object.keys(LB).filter(x=>eff(k)[x]).map(x=>`<span class="ch${eff(k)[x]<0?' bad':''}">${LB[x]} ${eff(k)[x]>0?'+':''}${eff(k)[x]}</span>`).join('');
@@ -5378,8 +5389,8 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
   let acts='';
   if(usable(k))acts+=`<button class="pill pr" onclick="useI('${k}')">${eff(k)&&(eff(k).hp>0||eff(k).hu>0)&&!['med','cureL'].includes(k)?'Makan / pakai':'Pakai'}</button>`;
   const q=qs.indexOf(k);
-  acts+=q>=0?`<button class="pill" onclick="bgQx(${q})">Lepas dari slot ${q+5}</button>`:'<span class="tip">Seret ke <b>Slot Cepat</b>, atau tekan <kbd>5</kbd><kbd>6</kbd><kbd>7</kbd></span>';
-  return{acts,nm:NM[k],ch,tx:DS[k]||'Bahan untuk crafting dan membangun.'}}
+  acts+=window.hbTip(k);
+  return{acts,nm:NM[k],ch,tx:(window.JKP&&JKP[k]?JKP[k].ds:DS[k])||'Bahan untuk crafting dan membangun.'}}
 
  const bar=(id,c,v)=>`<div class="sb"><i id="${id}" style="width:${Math.max(0,Math.min(100,v))}%;background:${c}"></i></div>`;
  const ORN='<svg class="orn" viewBox="0 0 340 24" aria-hidden="true"><path d="M2 12H128M212 12H338" stroke="#e6d8a8" stroke-width="1.4" opacity=".75"/><path d="M170 2l12 10-12 10-12-10z" fill="none" stroke="#e6d8a8" stroke-width="1.6"/><path d="M170 7l6.5 5-6.5 5-6.5-5z" fill="#e6d8a8"/><path d="M140 12l8-6 8 6-8 6zM184 12l8-6 8 6-8 6z" fill="none" stroke="#e6d8a8" stroke-width="1.3" opacity=".85"/></svg>';
@@ -5387,9 +5398,9 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
  function html(){
   const L=items();if(!BG.sel||!L.includes(BG.sel))BG.sel=L[0]||null;
   const D=detail(BG.sel);
-  const rail=CATS.map((c,i)=>`<button class="ct${i==BG.cat?' on':''}" onclick="bgT(${i})" title="${c[1]}"><i>${c[2]}</i><span>${c[1]=='Perlengkapan'?'Alat':c[1]}</span></button>`).join('');
+  const rail=CATS.map((c,i)=>`<button class="ct${i==BG.cat?' on':''}" onclick="bgT(${i})" title="${c[1]}"><i>${c[2]}</i><span>${c[1]=='Perlengkapan'?'Alat & Senjata':c[1]}</span></button>`).join('');
   let g=L.map(cell).join('');const n=Math.max(30,Math.ceil(L.length/6)*6);for(let i=L.length;i<n;i++)g+='<div class="bi e"></div>';
-  const qsl=[0,1,2].map(i=>{const k=qs[i];return`<div class="qsl${k?' occ':''}${k&&BG.sel==k?' on':''}" data-i="${i}" onclick="bgQs(${i})" title="Slot cepat ${i+5}"><kbd>${i+5}</kbd>${k?`<span class="qi" data-k="${k}" data-q="${i}"><i>${EM[k]}</i><b>${inv[k]}</b></span><u class="qx" onclick="event.stopPropagation();bgQx(${i})" title="Lepas">×</u>`:'<em>Kosong</em>'}</div>`}).join('');
+  const qsl=window.hbBagSlots(BG.sel);
   return`<div class="inv">
 <header class="ih"><div class="ip"><b>${esc((typeof PN!=='undefined'&&PN)?PN:'Penyintas')}</b><span>Level ${plv}</span></div>
 <div class="itt"><h3>TAS</h3>${ORN}<div class="icn"><button onclick="bgC(-1)" title="Kategori sebelumnya"><kbd>Q</kbd>◂</button><span>${CATS[BG.cat][1]}</span><button onclick="bgC(1)" title="Kategori berikutnya">▸<kbd>E</kbd></button></div></div>
@@ -5398,8 +5409,8 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
 <nav class="rail">${rail}</nav>
 <section class="frm"><div class="bgg">${g}</div>
 <div class="dt"><div class="dh"><h4>${esc(D.nm)}</h4><div class="chs">${D.ch}</div></div><p>${D.tx}</p><div class="da">${D.acts}</div></div></section>
-<div class="stage"><canvas id="bgcv" data-drag="1"></canvas><div class="rot"><i>⟲</i>Seret untuk memutar</div></div>
-<div class="qsw"><div class="qh"><b>Slot Cepat</b><span>Seret barang ke sini</span></div><div class="qsr">${qsl}</div></div>
+<div class="stage"><canvas id="bgcv" data-drag="1"></canvas>${window.ckSlot()}<div class="rot"><i>⟲</i>Seret untuk memutar</div></div>
+<div class="qsw"><div class="qh"><b>Slot Cepat</b><span>Seret ke kotak · tekan 1–6</span></div><div class="qsr">${qsl}</div></div>
 <div class="stat"><div class="r2"><em>Nyawa</em>${bar('bgb0','#e8484a',p.hp/MH()*100)}<em>Energi</em>${bar('bgb1','#f2c94c',p.en)}</div>
 <div class="r2"><em>Kenyang</em>${bar('bgb2','#e08a4a',p.hu)}<em>Minum</em>${bar('bgb3','#4aa8e8',p.th)}</div>
 <div class="r3">Memegang <b id="bgw">${wName(sel)}</b></div></div>
@@ -5413,7 +5424,7 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
   const dpr=Math.min(2,devicePixelRatio||1),w=c.clientWidth||280,h=c.clientHeight||380;
   if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
   const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
-  const sc=Math.max(2,Math.min((h-70)/47,w/17)),rx=Math.min(w*.44,sc*10.5),ry=rx*.24,fy=h-38-ry,mx=w/2;
+  const sc=Math.max(2,Math.min((h-56)/55,w/17)),rx=Math.min(w*.44,sc*10.5),ry=rx*.24,fy=h-30-ry,mx=w/2;
   const gl=g.createRadialGradient(mx,fy,4,mx,fy,rx*1.35);gl.addColorStop(0,'rgba(255,168,64,.42)');gl.addColorStop(.6,'rgba(255,150,50,.12)');gl.addColorStop(1,'rgba(255,150,50,0)');
   g.fillStyle=gl;g.beginPath();g.ellipse(mx,fy,rx*1.35,ry*1.9,0,0,7);g.fill();
   const th=Math.max(8,ry*.55);
@@ -5435,9 +5446,11 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
 
  // ---------- slot cepat: taruh / tukar / lepas ----------
  function assign(k,i,from){
-  if(!k||isW(k)||i<0||i>2)return;
+  if(!k||i<0||i>5||!window.hbOK(k))return;
   const cur=qs[i],j=from>=0?from:qs.indexOf(k);
   if(j==i)return;
+  if(!window.hbSlotOK(k,i)){msg(window.hbIsTool(k)?'Alat & senjata hanya bisa di slot 1–3':'Slot 1–3 khusus alat & senjata.\nTaruh di slot 4–6.',2600);return}
+  if(cur&&j>=0&&!window.hbSlotOK(cur,j)){msg('Barang di slot tujuan tidak bisa pindah ke slot asal.\nPilih slot lain.',2800);return}
   if(j>=0)qs[j]=cur;
   qs[i]=k}
 
@@ -5447,37 +5460,41 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
  window.bgC=d=>{BG.cat=(BG.cat+d+CATS.length)%CATS.length;BG.sel=null;click();panel('i')};
  window.bgSo=()=>{BG.sort=BG.sort?0:1;click();panel('i')};
  window.bgEq=i=>{if(i>0&&!wLvl(i))return;sel=i;build=null;click();panel('i')};
- window.bgU=k=>{if(isW(k)){bgEq(+k.slice(2));return}if(usable(k))useI(k)};
- window.bgQ=i=>{const k=BG.sel;if(!k||isW(k)){msg('Pilih barang (bukan senjata) dulu');return}assign(k,i,-1);click();panel('i')};
+ window.bgU=k=>{if(window.JKP&&JKP[k]){ckToggle(k);return}if(isW(k)){bgEq(+k.slice(2));return}if(usable(k))useI(k)};
+ window.bgQ=i=>{const k=BG.sel;if(!k||!window.hbOK(k)){msg(k?'Jubah dipasang lewat kotak Jubah, bukan slot cepat.':'Pilih barang dulu',2600);return}assign(k,i,-1);click();panel('i')};
  window.bgQx=i=>{if(qs[i])qs[i]=null;click();panel('i')};
  window.bgQs=i=>{ // ketuk slot: isi -> pilih isinya, kosong -> taruh barang terpilih
   const k=BG.sel,cur=qs[i];
   if(cur){BG.sel=cur;click();panel('i');return}
-  if(k&&!isW(k)){assign(k,i,-1);click();panel('i')}else msg('Pilih barang dulu, atau seret ke slot ini')};
+  if(k&&window.hbOK(k)){assign(k,i,-1);click();panel('i')}else msg('Pilih barang dulu, atau seret ke slot ini')};
 
  // ---------- seret & lepas (mouse & sentuh) ----------
  const DR={s:null,g:null,sup:0};
- const slotAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('.qsl'):null};
+ const slotAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('.qsl,.cks'):null};
  function moveG(x,y){if(DR.g){DR.g.style.left=x+'px';DR.g.style.top=y+'px'}}
  function dragStart(){
   const s=DR.s;if(!s||s.on)return;s.on=1;clearTimeout(s.tm);
   const ic=s.el.querySelector('i'),g=document.createElement('div');g.className='invg';g.innerHTML=ic?ic.outerHTML:'';
   document.body.appendChild(g);DR.g=g;document.body.classList.add('invdrag');s.el.classList.add('lift');moveG(s.lx,s.ly);click();
+  document.querySelectorAll('#pan .qsl').forEach(n=>{if(window.hbOK(s.k)&&window.hbSlotOK(s.k,+n.dataset.i))n.classList.add('can')});
+  if(window.JKP&&JKP[s.k])document.querySelectorAll('#pan .cks').forEach(n=>n.classList.add('can'));
   if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}
  function endDrag(){
   const s=DR.s;if(s){clearTimeout(s.tm);if(s.el)s.el.classList.remove('lift')}
   if(DR.g){DR.g.remove();DR.g=null}
   document.body.classList.remove('invdrag');
-  document.querySelectorAll('.qsl.hot').forEach(n=>n.classList.remove('hot'));
+  document.querySelectorAll('.qsl.hot,.cks.hot,.qsl.can,.cks.can').forEach(n=>n.classList.remove('hot','can'));
   DR.s=null}
  function drop(x,y,s){
   const t=slotAt(x,y);
+  if(t&&t.classList.contains('cks')){if(JKP[s.k]){ckEquip(s.k);BG.sel=s.k}else msg('Hanya jubah / jaket yang bisa dipasang di sini');click();panel('i');return}
+  if(s.fromC){if(!t)ckEquip(null);click();panel('i');return}
   if(t){assign(s.k,+t.dataset.i,s.from);BG.sel=s.k;click();panel('i')}
   else if(s.from>=0){qs[s.from]=null;click();panel('i')}}
  document.addEventListener('pointerdown',e=>{
   if($('pan').dataset.m!=='i'||!e.isPrimary||(e.pointerType=='mouse'&&e.button!==0))return;
   const el=e.target.closest&&e.target.closest('[data-k]');if(!el||!$('pan').contains(el))return;
-  const s=DR.s={k:el.dataset.k,from:el.dataset.q!=null?+el.dataset.q:-1,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,id:e.pointerId,touch:e.pointerType!='mouse',el,on:0};
+  const s=DR.s={k:el.dataset.k,from:el.dataset.q!=null?+el.dataset.q:-1,fromC:el.dataset.c!=null,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,id:e.pointerId,touch:e.pointerType!='mouse',el,on:0};
   if(s.touch)s.tm=setTimeout(()=>{if(DR.s===s)dragStart()},230)},true);
  addEventListener('pointermove',e=>{
   const s=DR.s;if(!s||e.pointerId!==s.id)return;
@@ -5487,9 +5504,9 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
    if(d>6)dragStart();else return}
   moveG(e.clientX,e.clientY);
   const t=slotAt(e.clientX,e.clientY);
-  document.querySelectorAll('.qsl.hot').forEach(n=>{if(n!==t)n.classList.remove('hot')});
-  if(t)t.classList.add('hot');
-  if(DR.g)DR.g.classList.toggle('rm',!t&&s.from>=0);
+  document.querySelectorAll('.qsl.hot,.cks.hot').forEach(n=>{if(n!==t)n.classList.remove('hot')});
+  if(t&&t.classList.contains('can'))t.classList.add('hot');
+  if(DR.g)DR.g.classList.toggle('rm',!t&&(s.from>=0||s.fromC));
   if(e.cancelable)e.preventDefault()},{passive:false});
  addEventListener('pointerup',e=>{
   const s=DR.s;if(!s||e.pointerId!==s.id)return;
@@ -5517,8 +5534,7 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
   if(k=='tab'){if(!e.repeat)return;}
   else if(k=='q')bgC(-1);else if(k=='e')bgC(1);
   else if(k=='arrowleft')mv(-1,0);else if(k=='arrowright')mv(1,0);else if(k=='arrowup')mv(0,-1);else if(k=='arrowdown')mv(0,1);
-  else if(k=='5'||k=='6'||k=='7')bgQ(+k-5);
-  else if(k>='1'&&k<='4')bgEq(+k-1);
+  else if(k>='1'&&k<='6')bgQ(+k-1);
   else if((k=='enter'||k==' ')&&!e.repeat){if(BG.sel)bgU(BG.sel)}
   else if(k==' '||k=='enter')h=1;
   else h=0;
@@ -5554,3 +5570,102 @@ GP.push(['🌊','Rintangan',['<b>Sungai</b>: tidak bisa diseberangi. Tekan <b>B<
    requestAnimationFrame(()=>requestAnimationFrame(()=>{if($('pan').dataset.m==='i')$('pan').classList.add('go')}))}
   if(!BG.raf)BG.raf=requestAnimationFrame(draw)};
 }catch(e){console.error('Tas v3 gagal dimuat',e)}})();
+/* ================= V18: SLOT CEPAT 1–6 (senjata + alat) & SLOT JUBAH ================= */
+// 1) Slot cepat jadi 6 kotak (tombol 1-6). Senjata, ember, pancingan, makanan & obat bisa ditaruh di mana saja.
+//    Bahan (kayu, batu, dll) tidak bisa masuk slot cepat. Senjata baru otomatis ke 1-3, barang baru ke 4-6.
+// 2) Senjata kini tersimpan di Tas dan bisa diseret ke slot cepat. Tekan angka senjata yang sedang dipegang = tangan kosong.
+// 3) Slot Jubah di Tas (di samping karakter): seret jubah/jaket ke sana. Karakter langsung terlihat memakainya.
+(function(){try{
+ const isWk=k=>typeof k=='string'&&k.startsWith('W:');
+ const TOOLS=['bucket','fishrod','med','cureL','cact','berry','meat','cooked'];
+ const EQ=window.EQ={c:null};
+ const JKP=window.JKP={
+  jbR:{n:'Jubah Rimba',ds:'Jubah panjang dari serat dan daun. Gagah dipakai menjelajah, tapi tidak menghangatkan di salju.',long:1,m:'#4f7a34',d:'#355a22',col:'#a07a44',cape:['#4f7a34','#2f4d1e']},
+  jkB:{n:'Jaket Bulu',ds:'Jaket tebal berkerah bulu. Selama dipakai, kamu kebal dingin di Hutan Salju.',warm:1,sh:['#eef4f8','#a9c6dc','#7f9fba','#5d7891'],col:'#fbf7ee',cape:['#7f9fba','#5d7891']},
+  mtS:{n:'Mantel Serigala',ds:'Mantel panjang dari kulit serigala. Selama dipakai, kamu kebal dingin di Hutan Salju.',warm:1,long:1,sh:['#c4b39a','#8d7a63','#6a5948','#4a3d30'],m:'#7d6a55',d:'#5c4c3c',col:'#d8d2c6',cape:['#7d6a55','#43362a']}};
+
+ // ---------- ikon jubah (digambar, bukan emoji) ----------
+ function ckIcon(k){const J=JKP[k],c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),OL='#2a1622';
+  const P=(col,pts)=>{g.beginPath();g.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);g.closePath();g.fillStyle=col;g.fill();g.lineWidth=1.4;g.strokeStyle=OL;g.stroke()};
+  const main=J.sh?J.sh[1]:J.m,dark=J.sh?J.sh[3]:J.d;
+  if(J.long){P(main,[10,5,22,5,29,30,3,30]);P(dark,[15,8,17,8,19,30,13,30]);P(J.col,[9,3,23,3,21,10,16,7.5,11,10])}
+  else{P(main,[2,11,10,4,22,4,30,11,27,17,24,15,24,29,8,29,8,15,5,17]);g.fillStyle=dark;g.fillRect(15.3,9,1.4,20);P(J.col,[9,2.5,23,2.5,21,9,16,6.5,11,9])}
+  return'<img class="gi" alt="" draggable="false" src="'+c.toDataURL()+'">'}
+ Object.keys(JKP).forEach(k=>{if(!IK.includes(k))IK.push(k);if(inv[k]==null)inv[k]=0;if(chestInv[k]==null)chestInv[k]=0;prevC[k]=inv[k];NM[k]=JKP[k].n;EM[k]=ckIcon(k)});
+
+ // ---------- jubah: pakai / lepas ----------
+ window.ckEquip=k=>{if(k&&!(inv[k]>0))return;EQ.c=k||null;msg(k?'Memakai '+JKP[k].n+(JKP[k].warm?' · kebal dingin':''):'Jubah dilepas',1800);hud.hh=''};
+ window.ckToggle=k=>{ckEquip(EQ.c==k?null:k);if($('pan').dataset.m=='i')panel('i')};
+ function ckGive(k){inv[k]=Math.max(1,inv[k]||0);if(!EQ.c)EQ.c=k;msg('Kamu membuat '+JKP[k].n+(EQ.c==k?' · langsung dipakai':' · pasang lewat Tas (Tab)'),3000)}
+ // resep lama (Jaket Bulu, Mantel Serigala) kini menghasilkan barang yang bisa dipasang & dilepas
+ CR.forEach(r=>{if(/^Jaket Bulu/.test(r.n)){r.f=()=>ckGive('jkB');r.h=()=>inv.jkB>0}else if(/^Mantel Serigala/.test(r.n)){r.f=()=>ckGive('mtS');r.h=()=>inv.mtS>0;r.r=()=>1}});
+ CR.push({n:'Jubah Rimba (pakaian)',c:{fiber:8,wood:3},f:()=>ckGive('jbR'),h:()=>inv.jbR>0});
+ window.ckSlot=()=>{const k=EQ.c&&inv[EQ.c]>0?EQ.c:null;
+  return`<div class="cks${k?' occ':''}" title="${k?JKP[k].n+' · seret keluar untuk melepas':'Slot jubah: seret jubah / jaket ke sini'}"><small>JUBAH</small>${k?`<span class="qi" data-k="${k}" data-c="1"><i>${EM[k]}</i></span>`:'<em>Kosong</em>'}</div>`};
+
+ // ---------- slot cepat 6 kotak ----------
+ window.hbOK=k=>{if(!k)return false;if(isWk(k)){const i=+k.slice(2);return i>0&&wLvl(i)>0}if(JKP[k])return false;
+  if(k=='coin')return false;
+  return IK.includes(k)};
+ const isTool=k=>isWk(k)||['bucket','fishrod'].includes(k);
+ window.hbIsTool=isTool;
+ window.hbSlotOK=(k,i)=>isTool(k)?i<3:i>2; // slot 1-3 hanya alat & senjata, slot 4-6 barang apa saja
+ function hbNorm(a){const out=[null,null,null,null,null,null],ok=k=>k&&hbOK(k)&&!out.includes(k);
+  if(a&&a.length>3)a.slice(0,6).forEach((k,i)=>{if(ok(k))out[i]=k});
+  else{[1,2,3].forEach((w,i)=>{if(wLvl(w))out[i]='W:'+w});(a||[]).slice(0,3).forEach((k,i)=>{if(ok(k))out[3+i]=k})}
+  for(let i=0;i<3;i++){const k=out[i];if(k&&!isTool(k)){out[i]=null;const j=[3,4,5].find(x=>!out[x]);if(j!=null)out[j]=k}}
+  return out}
+ function setQ(a){const n=hbNorm(a);qs.length=0;qs.push(...n)}
+ setQ(qs.length>3?qs.slice():qs.slice(0,3));
+ const prevW={};[1,2,3].forEach(w=>prevW[w]=wLvl(w)>0);
+ const put=(k,ord)=>{const j=ord.find(i=>!qs[i]);if(j!=null)qs[j]=k};
+ syncQ=function(){
+  for(let w=1;w<=3;w++){const has=wLvl(w)>0,k='W:'+w;
+   if(!has){const j=qs.indexOf(k);if(j>=0)qs[j]=null}
+   else if(!prevW[w]&&!qs.includes(k))put(k,[0,1,2,3,4,5]);
+   prevW[w]=has}
+  IK.forEach(k=>{const c=inv[k]||0;
+   if(c>0&&!(prevC[k]>0)&&!qs.includes(k)&&hbOK(k)&&(isTool(k)||(window.bgCat?bgCat(k):'x')!='bahan'))put(k,isTool(k)?[0,1,2,3,4,5]:[3,4,5]);
+   if(c<=0){const j=qs.indexOf(k);if(j>=0)qs[j]=null;if(selB==k)selB=null}
+   prevC[k]=c});
+  if(EQ.c&&!(inv[EQ.c]>0))EQ.c=null;
+  inv.coat=EQ.c&&JKP[EQ.c].warm?1:0};
+ window.hbKey=i=>{const k=qs[i];
+  if(!k){if(sel){sel=0;build=null;msg('Tangan kosong',900)}else msg('Slot '+(i+1)+' kosong. Buka Tas (Tab), lalu seret senjata / alat ke sini',2400);return}
+  if(isWk(k)){const w=+k.slice(2);if(!wLvl(w))return;sel=sel==w?0:w;build=null;return}
+  if(k=='cure'){msg('Penawar Racun dipakai otomatis saat kamu keracunan · sisa '+inv.cure,2400);return}
+  useQ(i)};
+ window.hbHTML=()=>qs.map((k,i)=>{let inner='',cls='sl',tt='Slot '+(i+1)+' kosong';
+   if(k&&isWk(k)){const w=+k.slice(2);inner=slotIcon(w)+durBar(w);if(sel==w)cls+=' s';tt='Senjata'}
+   else if(k){inner=EM[k]+'<b>'+inv[k]+'</b>'+(k=='bucket'&&window.bkBar?window.bkBar():'');cls+=' q';if(k=='bucket'&&window.bkHold&&window.bkHold())cls+=' s';tt=NM[k]}
+   else cls+=' e';
+   return`<div class="${cls} ${i<3?'ga':'gb'}" onclick="hbKey(${i})" title="${tt}"><small>${i+1}</small>${inner}</div>`+(i==2?'<div class="sep"></div>':'')}).join('')
+  +(EQ.c&&inv[EQ.c]>0?`<div class="sl ck" onclick="tg('i')" title="${JKP[EQ.c].n} (dipakai)"><small>Jubah</small>${EM[EQ.c]}</div>`:'')
+  +`<div class="sl bg" onclick="tg('i')" title="Tas (Tab)"><small>Tab</small>⋯</div>`;
+ window.hbBagSlots=sk=>{const one=(k,i)=>{let ic='',b='';if(k&&isWk(k))ic=slotIcon(+k.slice(2));else if(k){ic=EM[k];b=`<b>${inv[k]}</b>`}
+  return`<div class="qsl${k?' occ':''}${k&&sk==k?' on':''}" data-i="${i}" onclick="bgQs(${i})" title="Slot cepat ${i+1}"><kbd>${i+1}</kbd>${k?`<span class="qi" data-k="${k}" data-q="${i}"><i>${ic}</i>${b}</span><u class="qx" onclick="event.stopPropagation();bgQx(${i})" title="Lepas">×</u>`:'<em>Kosong</em>'}</div>`};
+  const grp=(c,lb,a,b)=>`<div class="qgrp ${c}"><span>${lb}</span><div>${[a,a+1,a+2].map(i=>one(qs[i],i)).join('')}</div></div>`;
+  return grp('ga','Senjata &amp; Alat',0)+grp('gb','Barang',3)};
+ window.hbTip=k=>{
+  if(JKP[k])return EQ.c==k?`<button class="pill" onclick="ckToggle('${k}')">Lepas jubah</button>`:`<button class="pill pr" onclick="ckToggle('${k}')">Pakai</button><span class="tip">atau seret ke kotak <b>Jubah</b></span>`;
+  if(!hbOK(k))return'';
+  const q=qs.indexOf(k);return q>=0?`<button class="pill" onclick="bgQx(${q})">Lepas dari slot ${q+1}</button>`:'<span class="tip">'+(isTool(k)?'Seret ke <b>Slot Cepat</b>, atau tekan <kbd>1</kbd>–<kbd>6</kbd>':'Seret ke <b>Slot Cepat bagian Barang</b>, atau tekan <kbd>4</kbd>–<kbd>6</kbd>')+'</span>'};
+
+ // ---------- karakter memakai jubah ----------
+ const hbP18=hbPlayer;
+ hbPlayer=function(){const J=EQ.c&&inv[EQ.c]>0?JKP[EQ.c]:null;if(!J)return hbP18.apply(this,arguments);
+  const K=HBP,sv={shL:K.shL,sh:K.sh,shD:K.shD,shDD:K.shDD,cape:K.cape,capeD:K.capeD};
+  if(J.sh){K.shL=J.sh[0];K.sh=J.sh[1];K.shD=J.sh[2];K.shDD=J.sh[3]}K.cape=J.cape[0];K.capeD=J.cape[1];K.jk=J;
+  try{return hbP18.apply(this,arguments)}finally{Object.assign(K,sv);K.jk=null}};
+
+ // ---------- simpan & muat ----------
+ function migrate(){Object.keys(JKP).forEach(k=>{if(inv[k]==null)inv[k]=0});
+  if(inv.coat&&!inv.jkB&&!inv.mtS){inv.jkB=1;if(!EQ.c)EQ.c='jkB'}}
+ migrate();
+ const sn18=snap;snap=function(){const s=sn18();s.eq={c:EQ.c};s.qs=qs.slice();return s};
+ const ap18=applySave;applySave=function(s,boot){const r=ap18(s,boot);if(r&&s){try{
+   EQ.c=s.eq&&s.eq.c||null;migrate();if(EQ.c&&!(inv[EQ.c]>0))EQ.c=null;
+   setQ(s.qs);[1,2,3].forEach(w=>prevW[w]=wLvl(w)>0);IK.forEach(k=>prevC[k]=inv[k]||0);hud.hh=''}catch(e){console.error('V18 muat',e)}}return r};
+ window.applySave=applySave;
+ try{GP.push(['🎒','Slot Cepat & Jubah',['Tombol <b>1–6</b>: slot cepat. Isi lewat Tas (seret). <b>Slot 1–3</b> khusus alat &amp; senjata, <b>slot 4–6</b> boleh barang apa saja (makanan, obat, batu, bunga, dll).','Tekan angka senjata yang sedang dipegang untuk kembali ke tangan kosong.','Senjata &amp; alat baru otomatis masuk slot 1–3, makanan &amp; obat baru ke slot 4–6. Bahan (batu, kayu, bunga) tetap di Tas sampai kamu taruh sendiri di slot 4–6.','<b>Jubah</b>: seret jubah / jaket ke kotak Jubah di Tas. Jaket Bulu & Mantel Serigala menghangatkan di salju.']])}catch(e){}
+}catch(e){console.error('V18 slot cepat & jubah gagal',e)}}());
