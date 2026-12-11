@@ -6061,24 +6061,25 @@ function drawMini(){
  mm.fillStyle='#e8501c';const ax=[0,0,-1,1][I.dir]*5,ay=[1,-1,0,0][I.dir]*5;mm.beginPath();mm.arc(px+ax,py+ay,1.8,0,7);mm.fill();
 }
 
-// ===================== LABORATORIUM WANARA (gedung tertutup + labirin) =====================
-const LW=21,LH=17,LDX=9,inLab=q=>q.x>LAB.x0*T&&q.x<(LAB.x1+1)*T&&q.y>LAB.y0*T&&q.y<(LAB.y1+1)*T;
+// ===================== LABORATORIUM WANARA (gedung tertutup berisi banyak ruangan) =====================
+const LW=21,LH=17,LDX=10,inLab=q=>q.x>LAB.x0*T&&q.x<(LAB.x1+1)*T&&q.y>LAB.y0*T&&q.y<(LAB.y1+1)*T;
 const labB={isLab:1,kind:'lab',def:'lab',name:'Laboratorium Wanara',dx:SX+1,dy:LAB.y1};
-// labirin tetap (selalu terpecahkan): sel di kolom ganjil 1..17, baris 5,7,9,11
+// ruangan: Riset di utara, koridor tengah, dua ruangan di tiap sisi
 const WL=new Set(),K=(x,y)=>x+','+y;
-for(let y=4;y<=12;y++)for(let x=0;x<LW;x++)if(x!=19)WL.add(K(x,y));
-{const seen=new Set([K(9,11)]),st_=[[9,11]];let n=0;WL.delete(K(9,11));
- while(st_.length){const[x,y]=st_[st_.length-1],nb=[[2,0],[-2,0],[0,2],[0,-2]].map(([a,b])=>[x+a,y+b]).filter(([a,b])=>a>0&&a<18&&b>4&&b<12&&!seen.has(K(a,b)));
-  if(!nb.length){st_.pop();continue}const[a,b]=nb[Math.floor(hs(n++,41)*nb.length)];seen.add(K(a,b));WL.delete(K(a,b));WL.delete(K((a+x)/2,(b+y)/2));st_.push([a,b])}
- WL.delete(K(LDX,12));WL.delete(K(1,4))}
+for(let x=0;x<LW;x++){if(x!=10)WL.add(K(x,5));if(x<8||x>12)WL.add(K(x,11))}
+for(let y=6;y<LH;y++)if(![8,9,13,14].includes(y)){WL.add(K(8,y));WL.add(K(12,y))}
+const ROOMS=[['RUANG RISET',10.5,3.6],['RUANG SAMPEL',4,9],['RUANG SERVER',17,9],['RUANG MEDIS',4,15],['RUANG ARSIP',17,15],['KORIDOR',10.5,12]];
 const LI=[];
 WL.forEach(k=>{const[x,y]=k.split(',').map(Number);LI.push({t:'wall',x,y})});
-const gates=[{t:'gate',x:19,y:4},{t:'gate',x:19,y:12}];LI.push(...gates,
- {t:'bench',x:3,y:0},{t:'scope',x:5,y:0,w:2},{t:'tank',x:8,y:0},{t:'tank',x:9,y:0},{t:'term',x:12,y:0,w:2},{t:'rack',x:16,y:0},{t:'rack',x:17,y:0},{t:'bed',x:19,y:0},
- {t:'term',x:2,y:13,w:2},{t:'rack',x:18,y:15},{t:'tank',x:1,y:15});
+LI.push(
+ {t:'bench',x:3,y:0},{t:'scope',x:5,y:0,w:2},{t:'term',x:13,y:0,w:2},{t:'rack',x:17,y:0},{t:'tank',x:19,y:0},
+ {t:'tank',x:1,y:6},{t:'tank',x:2,y:6},{t:'tank',x:3,y:6},{t:'scope',x:5,y:6,w:2},
+ {t:'rack',x:14,y:6},{t:'rack',x:15,y:6},{t:'rack',x:16,y:6},{t:'term',x:18,y:6,w:2},
+ {t:'bed',x:1,y:12},{t:'bed',x:3,y:12},{t:'bed',x:5,y:12},
+ {t:'shelf',x:14,y:12},{t:'shelf',x:15,y:12},{t:'shelf',x:16,y:12},{t:'term',x:18,y:12,w:2});
 DEFS.lab={lab:1,w:LW,h:LH,dx:LDX,items:LI};
 Object.assign(LABEL,{term:'Baca terminal',scope:'Periksa mikroskop',tank:'Periksa tabung sampel'});
-Object.assign(IC,{wall:'#8d9aa6',gate:'#e0b020',scope:'#dfe8ee',tank:'#4ee08a',term:'#40b0ff',rack:'#33404c'});
+Object.assign(IC,{wall:'#8d9aa6',shelf:'#7a4a26',scope:'#dfe8ee',tank:'#4ee08a',term:'#40b0ff',rack:'#33404c'});
 
 // pintu, tokoh, dan navigasi
 const dn0=doorNear;doorNear=function(){const dx=(labB.dx+.5)*T;return Math.abs(p.x-dx)<40&&p.y>(LAB.y1+.7)*T&&p.y<(LAB.y1+2.7)*T?labB:dn0()};
@@ -6087,13 +6088,13 @@ const figsIn=()=>FIG.filter(f=>f.v0()&&inLab(f.pos())).map(f=>({f,x:(f.id=='wira
 const ni0=nearInteract;nearInteract=function(I){let a=ni0(I);if(!I.d.lab)return a;if(a&&a.kind=='door')a.txt='Keluar laboratorium';
  figsIn().forEach(n=>{if(Math.hypot(n.x-I.x,n.y-I.y)<44)a={kind:'fig',fg:n.f,x:n.x,y:n.y-62,txt:'Bicara dengan '+CAST[n.f.id].n}});return a};
 const ia0=intAct;intAct=function(){const I=INT;if(!I||!I.d.lab)return ia0();const a=nearInteract(I);if(!a)return;
- if(a.kind=='fig'){if(!TF.labS){TF.labS=1;msg('Pintu pintas laboratorium (sisi kanan) sekarang terbuka',3500)}figTalk(a.fg)}
- else if(a.kind=='term')say([[-1,a.f.y?'(Denah darurat: Ruang Riset ada di ujung utara. Dari lobi, lewati labirin karantina dan cari pintu di kiri atas.)':'(Log Dr. Wira: "Lumut Merah mati terkena panas. Penawar harus diracik di meja kerja, jangan sampai tercemar.")']]);
+ if(a.kind=='fig'){figTalk(a.fg)}
+ else if(a.kind=='term')say([[-1,a.f.y?'(Denah: Ruang Riset di ujung utara koridor. Sampel dan Medis di barat, Server dan Arsip di timur.)':'(Log Dr. Wira: "Lumut Merah mati terkena panas. Penawar harus diracik di meja kerja, jangan sampai tercemar.")']]);
  else if(a.kind=='scope')say([[-1,'(Di bawah lensa, serat merah itu menggeliat, lalu layu saat lampu pemanas dinyalakan.)']]);
  else if(a.kind=='tank')say([[-1,'(Sampel lumut mengambang dalam cairan hijau. Labelnya: JANGAN DIBUKA.)']]);
  else ia0()};
 const nt0=navTarget;navTarget=function(){const q=nt0();return q&&inLab(q)?{x:LAB_FRONT.x,y:LAB_FRONT.y}:q};
-STORY.forEach(c=>{c.g=c.g.replace('Temui Dr. Wira di laboratorium','Masuk Laboratorium Wanara (E), lewati labirin, temui Dr. Wira').replace('Workbench laboratorium','meja kerja Ruang Riset di dalam laboratorium').replace('Kembali ke Dr. Wira di laboratorium','Kembali ke Dr. Wira di Ruang Riset (dalam laboratorium)')});
+STORY.forEach(c=>{c.g=c.g.replace('Temui Dr. Wira di laboratorium','Masuk Laboratorium Wanara (E), temui Dr. Wira di Ruang Riset').replace('Workbench laboratorium','meja kerja Ruang Riset di dalam laboratorium').replace('Kembali ke Dr. Wira di laboratorium','Kembali ke Dr. Wira di Ruang Riset (dalam laboratorium)')});
 
 // sasaran misi di dalam laboratorium
 function labGoal(){const c=STORY[storyI];if(!c)return null;const rdy=c.f()>=c.m,fs=figsIn();
@@ -6103,46 +6104,43 @@ function labGoal(){const c=STORY[storyI];if(!c)return null;const rdy=c.f()>=c.m,
  return fs.find(n=>n.f.id==c.who)||null}
 
 // bagian dalam
-const seenT=new Set();
 function labItem(f,tm){const x=f.x*T,y=f.y*T,w=(f.w||1)*T;
  switch(f.t){
   case 'wall':Fr(x,y-14,T,T+14,'#6f7d89');Fr(x,y-14,T,T-6,'#c9d3da');Fr(x,y-14,T,3,'#eef4f7');if(!WL.has(K(f.x,f.y+1))){Fr(x,y+14,T,5,'#2f6f9f');Fr(x,y+28,T,4,'#46525c')}break;
-  case 'gate':if(TF.labS)break;Fr(x,y-14,T,T+14,'#3b444c');for(let i=0;i<6;i++)Fr(x+2,y-10+i*7,T-4,3,'#e0b020');Fr(x+13,y+4,6,6,Math.sin(tm*5)>0?'#ff4040':'#701818');break;
   case 'bench':Fr(x+1,y+4,w-2,24,'#aab6bf');Fr(x+1,y+4,w-2,4,'#e6edf1');Fr(x+6,y-6,5,12,'#4ee08a');Fr(x+14,y-2,5,8,'#e86a50');Fr(x+22,y-9,4,15,'#6ac0ff');break;
   case 'scope':Fr(x+2,y+6,w-4,22,'#dfe7ec');Fr(x+2,y+6,w-4,3,'#fff');for(const dx of[8,40]){Fr(x+dx,y+3,14,4,'#222c33');Fr(x+dx+8,y-12,4,16,'#222c33');Fr(x+dx+2,y-14,9,5,'#55636e')}break;
   case 'tank':Fr(x+4,y-26,24,54,'#33404c');cx.fillStyle='rgba(80,230,140,.75)';cx.fillRect(x+7,y-20,18,40);Fr(x+9,y-18,3,36,'rgba(255,255,255,.5)');Fr(x+14,y+12-((tm*14+f.x*9)%30),3,3,'#dfffe8');Fr(x+13,y-4+Math.sin(tm*2+f.x)*3,7,9,'#8a2a30');break;
   case 'term':Fr(x+2,y+8,w-4,20,'#55636e');Fr(x+8,y-14,w-16,22,'#151d24');Fr(x+11,y-11,w-22,16,'#0d3b52');for(let i=0;i<4;i++)Fr(x+14,y-9+i*4,10+((i*13+Math.floor(tm*3))%25),2,'#6ee8ff');break;
   case 'rack':Fr(x+3,y-28,26,56,'#222b33');for(let i=0;i<8;i++){Fr(x+6,y-24+i*6,20,4,'#3d4a55');Fr(x+22,y-23+i*6,2,2,Math.sin(tm*6+i*2+f.x)>0?'#50ff80':'#ffb020')}break;
-  case 'bed':Fr(x+4,y-8,24,36,'#7c8890');Fr(x+6,y-6,20,32,'#f2f6f8');Fr(x+9,y-4,14,8,'#bfd8e8');Fr(x+6,y+8,20,18,'#4f9fb0');break}}
+  case 'bed':Fr(x+4,y-8,24,36,'#7c8890');Fr(x+6,y-6,20,32,'#f2f6f8');Fr(x+9,y-4,14,8,'#bfd8e8');Fr(x+6,y+8,20,18,'#4f9fb0');break
+  default:drawItem(f,INT,tm)}}
 function drawLab(){
  const I=INT,mw=LW*T,mh=LH*T,tm=t,sc=Math.max(1.1,Math.min(2.2,W/(13*T),H/(9*T)));
  const cl=(v,s,lo,hi)=>hi-lo<=s?(s-hi-lo)/2:Math.min(-lo,Math.max(s-hi,s/2-v));
  const ox=Math.round(cl(I.x*sc,W,-8*sc,(mw+8)*sc)),oy=Math.round(cl(I.y*sc,H,-70*sc,(mh+30)*sc));
  cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#070b0e';cx.fillRect(0,0,W,H);cx.setTransform(sc,0,0,sc,ox,oy);
- for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const maze=y>3&&y<13;Fr(x*T,y*T,T,T,maze?((x+y)%2?'#87949c':'#808d96'):((x+y)%2?'#dbe3e6':'#cfd8dc'));Fr(x*T,y*T,T,1,'rgba(0,0,0,.15)');Fr(x*T,y*T,1,T,'rgba(0,0,0,.12)')}
+ for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const hall=y>5&&x>8&&x<12;Fr(x*T,y*T,T,T,hall?((x+y)%2?'#9fb4bf':'#94aab6'):((x+y)%2?'#dbe3e6':'#cfd8dc'));Fr(x*T,y*T,T,1,'rgba(0,0,0,.15)');Fr(x*T,y*T,1,T,'rgba(0,0,0,.12)')}
  Fr(0,-60,mw,60,'#b8c4cc');Fr(0,-60,mw,8,'#4a5660');Fr(0,-14,mw,6,'#2f6f9f');Fr(0,-4,mw,4,'#46525c');
  for(let x=30;x<mw;x+=128){Fr(x,-44,52,18,'#26333d');Fr(x+3,-41,46,12,'#9fe4ff')}
- cx.font='bold 9px sans-serif';cx.textAlign='center';cx.fillStyle='#1d2a33';cx.fillText('RUANG RISET',11*T,-20);
- cx.fillStyle='rgba(30,50,60,.6)';cx.font='bold 14px sans-serif';cx.fillText('LOBI & DEKONTAMINASI',10.5*T,14.7*T);cx.fillText('☣ KARANTINA',LDX*T+16,13.5*T);
- for(let i=0;i<8;i++){Fr(LDX*T+i*4,12*T+27,4,5,i%2?'#222':'#e0b020');Fr(T+i*4,5*T,4,5,i%2?'#222':'#e0b020')}
+ cx.font='bold 9px sans-serif';cx.textAlign='center';cx.fillStyle='#1d2a33';cx.fillText('LABORATORIUM WANARA',10.5*T,-20);
+ cx.fillStyle='rgba(30,50,60,.65)';cx.font='bold 10px sans-serif';ROOMS.forEach(([n,x,y])=>cx.fillText(n,x*T,y*T));
  const L=I.d.items.map(f=>({y:(f.y+1)*T,f:()=>labItem(f,tm)}));
  figsIn().forEach(n=>L.push({y:n.y,f:()=>{const m=CAST[n.f.id],c=STORY[storyI];ch(n.x,n.y,0,0,0,m.pal,1,0,null);cx.textAlign='center';cx.font='bold 9px sans-serif';cx.fillStyle='#123';cx.fillText(m.n,n.x,n.y-45);if(c&&c.who==n.f.id&&c.f()>=c.m)cx.fillText('📖',n.x,n.y-58+Math.sin(tm*5)*2)}}));
  L.push({y:I.y,f:()=>ch(I.x,I.y,I.dir,I.ph,I.mv,ME,1,0,sel?dmgW()[sel]:null,0,flash>.15)});
  L.sort((a,b)=>a.y-b.y).forEach(l=>l.f());
  Fr(0,mh,LDX*T,16,'#46525c');Fr((LDX+1)*T,mh,mw-(LDX+1)*T,16,'#46525c');Fr(LDX*T,mh,T,16,'#9fe4ff');
  // lampu: labirin lebih gelap, satu lampu neon berkedip
- cx.setTransform(1,0,0,1,0,0);const sx=ox+I.x*sc,sy=oy+(I.y-18)*sc,inM=I.y>4*T&&I.y<13*T;
- const g_=cx.createRadialGradient(sx,sy,50*sc,sx,sy,230*sc);g_.addColorStop(0,'rgba(5,12,20,0)');g_.addColorStop(1,'rgba(5,12,20,'+(inM?.85:.3)+')');cx.fillStyle=g_;cx.fillRect(0,0,W,H);
- if(inM){cx.fillStyle='rgba(255,40,30,'+(.04+.04*Math.sin(tm*3))+')';cx.fillRect(0,0,W,H)}
+ cx.setTransform(1,0,0,1,0,0);const sx=ox+I.x*sc,sy=oy+(I.y-18)*sc;
+ const g_=cx.createRadialGradient(sx,sy,50*sc,sx,sy,230*sc);g_.addColorStop(0,'rgba(5,12,20,0)');g_.addColorStop(1,'rgba(5,12,20,'+.3+')');cx.fillStyle=g_;cx.fillRect(0,0,W,H);
  const a=I.nearI;if(a)pill(ox+a.x*sc,oy+a.y*sc,a.txt);
  const c=STORY[storyI];cx.textAlign='center';cx.font='bold 13px sans-serif';cx.fillStyle='rgba(0,0,0,.7)';cx.fillRect(W*.2,H-42,W*.6,28);cx.fillStyle='#e8f6ff';cx.fillText(c?'📖 '+c.g:'🧪 Laboratorium Wanara',W/2,H-23,W*.58)}
 const di0=drawInterior;drawInterior=function(){INT.d.lab?drawLab():di0()};
 const dm0=drawMini;drawMini=function(){const I=INT;if(!I||!I.d.lab)return dm0();
- const S=150/LW,ox=5,oy=22,px=Math.floor(I.x/T),py=Math.floor(I.y/T);
- for(let y=py-3;y<=py+3;y++)for(let x=px-3;x<=px+3;x++)seenT.add(K(x,y));
+ const S=150/LW,ox=5,oy=22;
  mm.setTransform(1,0,0,1,0,0);mm.fillStyle='#0b141b';mm.fillRect(0,0,160,160);mm.font='bold 10px sans-serif';mm.textAlign='center';mm.fillStyle='#bfefff';mm.fillText('Peta Laboratorium',80,13);
- for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const s=y<4||y>12||seenT.has(K(x,y));mm.fillStyle=!s?'#1b2a35':WL.has(K(x,y))?'#8d9aa6':'#d5dee2';mm.fillRect(ox+x*S,oy+y*S,S+.5,S+.5)}
- if(!TF.labS)gates.forEach(f=>{mm.fillStyle='#e0b020';mm.fillRect(ox+f.x*S,oy+f.y*S,S,S)});
+ for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){mm.fillStyle=WL.has(K(x,y))?'#8d9aa6':'#d5dee2';mm.fillRect(ox+x*S,oy+y*S,S+.5,S+.5)}
+
+ I.d.items.forEach(f=>{if(f.t=='wall')return;mm.fillStyle=IC[f.t]||'#888';mm.fillRect(ox+f.x*S,oy+f.y*S,(f.w||1)*S,S)});
  mm.fillStyle='#5ad06a';mm.fillRect(ox+LDX*S,oy+LH*S,S,4);
  const q=labGoal();if(q){mm.fillStyle='#ffb000';mm.font='bold 13px sans-serif';mm.fillText('★',ox+q.x/T*S,oy+q.y/T*S+4)}
  mm.fillStyle='#e8301c';mm.beginPath();mm.arc(ox+I.x/T*S,oy+I.y/T*S,3.5,0,7);mm.fill()};
