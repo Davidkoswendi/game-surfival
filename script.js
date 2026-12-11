@@ -5724,7 +5724,7 @@ HS.slice(0,3).forEach((s,k)=>{const dx=Math.floor(s.door.x/T),dy=Math.floor(s.do
 const BASEBH=BH.length;
 
 function houseOK(b){
- if(o[b.dy*N+b.dx]!=8)return false;
+ {const dk=o[b.dy*N+b.dx];if(dk!=8&&!(dk==0&&b.kind!='npc'))return false}   // pintu rusak = ambang kosong, rumah tetap berdiri
  let n=0,t_=0;
  for(let yy=b.y;yy<b.y+b.h;yy++)for(let xx=b.x;xx<b.x+b.w;xx++){if(yy==b.y||yy==b.y+b.h-1||xx==b.x||xx==b.x+b.w-1){t_++;const k=o[yy*N+xx];if(k==7||k==14||k==8)n++}}
  return n>=t_*.55}
@@ -5763,13 +5763,26 @@ function mkRoof(b){
 const roofOf=b=>ROOFC[b.id+b.roof]||(ROOFC[b.id+b.roof]=mkRoof(b));
 const roofPos=b=>[b.x*T-10,(b.y+1)*T-WALLH()-12];
 
+// rumah buatan yang rusak parah (atap lepas): yang sudah dibangun tetap terlihat
+function ruinPush(L,b){
+ const px0=b.x*T,py0=b.y*T;
+ [[0,0],[PW-1,0],[0,PH-1],[PW-1,PH-1]].forEach(([tx,ty])=>{
+  const px=px0+tx*T,py=py0+ty*T,i=(b.y+ty)*N+b.x+tx;
+  L.push({y:py+T-14,f:()=>{cx.fillStyle='rgba(0,0,0,.3)';cx.fillRect(px+4,py+11,25,18);cx.fillStyle='#6a6a72';cx.fillRect(px+3,py+6,26,21);cx.fillStyle='#9a9aa2';cx.fillRect(px+3,py+6,26,4);cx.fillStyle='#4a4a52';cx.fillRect(px+3,py+23,26,4);cx.fillRect(px+3,py+6,2,21);cx.fillRect(px+16,py+10,1,13);cx.fillRect(px+6,py+16,20,1)}});
+  if(o[i]!=7&&o[i]!=14)L.push({y:py+T,f:()=>{const WH=WALLH(),bx=px+12,by=py+T-3;cx.fillStyle='rgba(0,0,0,.3)';cx.fillRect(bx-2,by-3,12,6);cx.fillStyle='#4a2c14';cx.fillRect(bx,by-WH-4,8,WH+4);cx.fillStyle='#8a5a2c';cx.fillRect(bx+1,by-WH-4,3,WH+4);cx.fillStyle='#2a180a';cx.fillRect(bx+7,by-WH-4,1,WH+4);cx.fillStyle='#6a4624';cx.fillRect(bx-1,by-WH-6,10,4)}})});
+ FURN.forEach(m=>{
+  const px=px0+m.p[0]*T,py=py0+m.p[1]*T;
+  L.push({y:py+T,f:()=>{
+   if(m.t=='fire'){cx.fillStyle='rgba(0,0,0,.3)';cx.fillRect(px+5,py+22,22,6);cx.fillStyle='#57524e';cx.fillRect(px+5,py+18,22,8);cx.fillStyle='#8a847e';cx.fillRect(px+5,py+18,22,2);cx.fillStyle='#5a3a1c';cx.fillRect(px+10,py+16,12,4);const fh=9+Math.sin(t*13)*2;cx.fillStyle='#e8501c';cx.fillRect(px+11,py+16-fh,10,fh);cx.fillStyle='#ffb020';cx.fillRect(px+13,py+16-fh*.7,6,fh*.7)}
+   else{const sp=SPR[m.k]&&SPR[m.k][0];if(sp)cx.drawImage(sp,px+(T-sp.width)/2,py+T-sp.height)}}})})}
+
 // dipanggil dari render() sebelum sortir kedalaman
 window.worldPush=function(L){
  const vx0=camx-60,vx1=camx+W/Z+60,vy0=camy-80,vy1=camy+H/Z+80;
  BH.forEach(b=>{
   const sp=roofOf(b),[px,py]=roofPos(b);
   if(px>vx1||px+sp.width<vx0||py>vy1||py+sp.height<vy0)return;
-  if(!houseOK(b))return;
+  if(!houseOK(b)){if(b.kind=='built'){try{ruinPush(L,b)}catch(e){}}return}
   L.push({y:(b.y+b.h)*T+.6,f:()=>cx.drawImage(sp,px,py)})});
  try{if(window.siteDraw)window.siteDraw(L,vx0,vx1,vy0,vy1)}catch(e){if(!worldPush.err){worldPush.err=1;console.error('site',e)}}
 };
@@ -5777,7 +5790,7 @@ window.worldPush=function(L){
 // ---------- pintu & masuk ----------
 function doorNear(){
  for(const b of BH){if(!houseOK(b))continue;const dx=(b.dx+.5)*T;
-  if(Math.abs(p.x-dx)<34&&p.y>(b.dy+.9)*T&&p.y<(b.dy+2.7)*T)return b}
+  if(Math.abs(p.x-dx)<34&&p.y>(b.dy+(o[b.dy*N+b.dx]==8?.9:-.1))*T&&p.y<(b.dy+2.7)*T)return b}
  return null}
 // pemain tidak boleh berdiri di dalam kerangka rumah (interior ada di ruangan terpisah)
 function pushOut(){
