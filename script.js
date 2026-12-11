@@ -5806,11 +5806,11 @@ function enter(b){
  panel(null);
  INT={b,d,x:(d.dx+.5)*T,y:(d.h-.55)*T,dir:1,ph:0,mv:0,t:0,nearI:null};
  FADE=1;try{SF.open()}catch(e){}
- for(const k in keys)keys[k]=0;
+ for(const k in keys)keys[k]=0;try{guideRefresh(1)}catch(e){}
 }
 function leave(){
  if(!INT)return;const b=INT.b;
- p.x=(b.dx+.5)*T;p.y=(b.dy+1.7)*T;p.d=0;INT=null;FADE=1;panel(null);
+ p.x=(b.dx+.5)*T;p.y=(b.dy+1.7)*T;p.d=0;INT=null;FADE=1;panel(null);try{guideRefresh(1)}catch(e){}
  for(const k in keys)keys[k]=0;try{SF.close()}catch(e){}
  try{camx=p.x-W/Z/2;camy=p.y-14-H/Z/2}catch(e){}
 }
@@ -6092,17 +6092,23 @@ window.__houseDbg={BH,get INT(){return INT},enter,leave,nearInteract,intAct,hous
 
 // ===================== BANGUN RUMAH DENGAN PANDUAN =====================
 const PW=7,PH=5;
+const FURN=[
+ {t:'bed',n:'Kasur',c:{wood:10,fiber:4},p:[1,1],k:11},
+ {t:'chest',n:'Peti',c:{wood:8},p:[2,1],k:9},
+ {t:'fire',n:'Perapian',c:{wood:6,stone:4},p:[3,1]},
+ {t:'bench',n:'Meja Kerja',c:{wood:12,stone:5},p:[5,1],k:12}];
 const PLAN=[
- {id:'found',n:'Pondasi Batu',d:'Letakkan batu pondasi di keempat sudut rumah.',c:{stone:2},m:[{p:[0,0]},{p:[6,0]},{p:[0,4]},{p:[6,4]}]},
- {id:'floor',n:'Lantai Papan',d:'Hamparkan papan kayu. Tiap penanda = satu baris lantai.',c:{wood:4},m:[{p:[3,1]},{p:[3,2]},{p:[3,3]}]},
- {id:'post',n:'Tiang Kayu',d:'Dirikan tiang penyangga di keempat sudut.',c:{wood:3},m:[{p:[0,0]},{p:[6,0]},{p:[0,4]},{p:[6,4]}]},
- {id:'wall',n:'Dinding',d:'Pasang panel dinding di tiap sisi. Sisi depan disisakan untuk pintu.',c:{wood:5},
+ {id:'found',n:'Pondasi',c:{stone:2},m:[{p:[0,0]},{p:[6,0]},{p:[0,4]},{p:[6,4]}]},
+ {id:'floor',n:'Lantai',c:{wood:4},m:[{p:[3,1]},{p:[3,2]},{p:[3,3]}]},
+ {id:'post',n:'Tiang',c:{wood:3},m:[{p:[0,0]},{p:[6,0]},{p:[0,4]},{p:[6,4]}]},
+ {id:'wall',n:'Dinding',c:{wood:5},
   m:[{p:[2,0],cov:[[1,0],[2,0],[3,0]]},{p:[5,0],cov:[[4,0],[5,0]]},{p:[0,2],cov:[[0,1],[0,2],[0,3]]},{p:[6,2],cov:[[6,1],[6,2],[6,3]]},{p:[1,4],cov:[[1,4],[2,4]]},{p:[5,4],cov:[[4,4],[5,4]]}]},
- {id:'door',n:'Pintu Depan',d:'Pasang pintu di celah dinding depan.',c:{wood:4},m:[{p:[3,4]}]},
- {id:'raft',n:'Rangka Atap',d:'Naikkan balok penyangga atap, diikat dengan serat.',c:{wood:5,fiber:2},m:[{p:[2,2]},{p:[4,2]}]},
- {id:'roof',n:'Atap',d:'Pasang atap sirap. Tiap penanda menutup sepertiga atap.',c:{wood:4,fiber:3},m:[{p:[1,2]},{p:[3,2]},{p:[5,2]}]}
+ {id:'door',n:'Pintu',c:{wood:4},m:[{p:[3,4]}]},
+ {id:'furn',n:'Perabot',c:{},m:FURN.map(f=>({p:f.p,c:f.c,t:f.t,n:f.n,k:f.k}))},
+ {id:'raft',n:'Rangka Atap',c:{wood:5,fiber:2},m:[{p:[2,2]},{p:[4,2]}]},
+ {id:'roof',n:'Atap',c:{wood:4,fiber:3},m:[{p:[1,2]},{p:[3,2]},{p:[5,2]}]}
 ];
-const PTOT=(()=>{const r={};PLAN.forEach(s=>Object.entries(s.c).forEach(([k,v])=>r[k]=(r[k]||0)+v*s.m.length));return r})();
+const PTOT=(()=>{const r={};PLAN.forEach(s=>s.m.forEach(m=>Object.entries(m.c||s.c).forEach(([k,v])=>r[k]=(r[k]||0)+v)));return r})();
 let SITE=null,PLACING=false,GHOST=null;
 const NAMEK={wood:'Kayu',stone:'Batu',iron:'Besi',fiber:'Serat'};
 const costTxt=c=>Object.entries(c).map(([k,v])=>NAMEK[k]+' ×'+v).join(' + ');
@@ -6120,19 +6126,19 @@ function siteValid(x,y){
  return true}
 window.startHouseBuild=function(){
  if(INT)return;
- if(SITE){panel(null);msg('Kamu masih membangun rumah. Ikuti panduan di bagian atas layar.',3000);return}
+ if(SITE){panel(null);msg('Rumah masih dibangun · lihat panduan di atas',2400);return}
  PLACING=true;panel(null);guideRefresh(1);
- msg('Pilih lokasi rumah: rumah akan muncul di sebelah atas (utara) tempatmu berdiri.\nGeser sampai hijau, lalu tekan Spasi / E.',5200)};
+ msg('Geser sampai hijau, lalu Spasi / E',3200)};
 function cancelPlacing(){PLACING=false;GHOST=null;guideRefresh(1);msg('Pembangunan rumah dibatalkan',1800)}
 function confirmSite(){
- const gp=ghostPos();if(!siteValid(gp.x,gp.y)){msg('Lokasi tidak cocok: butuh tanah rumput kosong seluas rumah + ruang depan pintu.',3200);try{SF.err()}catch(e){}return}
+ const gp=ghostPos();if(!siteValid(gp.x,gp.y)){msg('Lokasi belum cocok',2200);try{SF.err()}catch(e){}return}
  SITE={x:gp.x,y:gp.y,step:0,done:PLAN.map(s=>s.m.map(()=>0))};PLACING=false;GHOST=null;
- msg('Lokasi ditetapkan! Ikuti panduan: berjalan ke penanda kuning lalu tekan Spasi / E.',4500);try{SF.click()}catch(e){}guideRefresh(1)}
+ msg('Lokasi ditetapkan · ke penanda kuning, tekan E',3000);try{SF.click()}catch(e){}guideRefresh(1)}
 window.hbCancel=function(){
  if(PLACING){cancelPlacing();return}
  if(!SITE)return;
- PLAN.forEach((s,si)=>s.m.forEach((m,mi)=>{if(SITE.done[si][mi])Object.entries(s.c).forEach(([k,v])=>inv[k]=(inv[k]||0)+v)}));
- SITE=null;guideRefresh(1);msg('Pembangunan dibatalkan. Semua bahan yang terpasang dikembalikan ke tasmu.',3600)};
+ PLAN.forEach((s,si)=>s.m.forEach((m,mi)=>{if(SITE.done[si][mi])Object.entries(m.c||s.c).forEach(([k,v])=>inv[k]=(inv[k]||0)+v)}));
+ SITE=null;guideRefresh(1);msg('Dibatalkan · bahan dikembalikan',2600)};
 
 // ---------- memasang bagian ----------
 function nearMarker(){
@@ -6140,16 +6146,16 @@ function nearMarker(){
  ms.forEach((m,i)=>{if(s.done[s.step][i])return;const[x,y]=mpos(s,m),d=Math.hypot(p.x-x,(p.y-8)-y);if(d<bd){bd=d;best=i}});
  return best}
 function sitePlace(mi){
- const s=SITE,st=PLAN[s.step];
- if(!can(st.c)){msg('Bahan kurang untuk bagian ini.\nButuh: '+costTxt(st.c),3000);try{SF.err()}catch(e){}return}
- pay(st.c);s.done[s.step][mi]=t||0.001;
- const[x,y]=mpos(s,st.m[mi]);
+ const s=SITE,st=PLAN[s.step],mk=st.m[mi],cost=mk.c||st.c;
+ if(!can(cost)){msg('Bahan kurang\n'+costTxt(cost),2600);try{SF.err()}catch(e){}return}
+ pay(cost);s.done[s.step][mi]=t||0.001;
+ const[x,y]=mpos(s,mk);
  burst(x,y-8,['#c89458','#e8d2a8','#7a4a26','#fff2c8'],14,90);try{SF.click()}catch(e){}
- tx_(x,y-30,'+ '+st.n,'#ffe9b0');
+ tx_(x,y-30,'+ '+(mk.n||st.n),'#ffe9b0');
  if(s.done[s.step].every(v=>v)){
-  s.step++;
+  s.step++;while(s.step<PLAN.length&&s.done[s.step].every(v=>v))s.step++;
   if(s.step>=PLAN.length){finalize();return}
-  msg('✔ '+st.n+' selesai!\nLangkah berikutnya: '+PLAN[s.step].n,3600);try{SF.ach()}catch(e){}}
+  msg('✔ '+st.n+' · berikutnya: '+PLAN[s.step].n,2600);try{SF.ach()}catch(e){}}
  guideRefresh(1)}
 function finalize(){
  const{x,y}=SITE;let n=BH.filter(b=>b.kind=='built').length+1;
@@ -6164,42 +6170,90 @@ function finalize(){
  BH.push({id:'built'+Date.now()%1e7+n,x,y,w:PW,h:PH,dx,dy,kind:'built',name:n>1?'Rumah Baru #'+n:'Rumah Baru',def:'house',roof:palette[(n-1)%palette.length],chim:1});
  SITE=null;ss.built=(ss.built||0)+1;gainXp(40);
  burst((dx+.5)*T,dy*T,['#ffd24a','#fff','#c89458','#7ad07a'],40,140);
- msg('🏠 Rumah selesai dibangun!\nDatangi pintunya lalu tekan E untuk masuk.',5200);try{SF.ach()}catch(e){}
+ msg('🏠 Rumah selesai · tekan E di pintu untuk masuk',3600);try{SF.ach()}catch(e){}
  guideRefresh(1)}
 
 // ---------- panel panduan ----------
 const css=document.createElement('style');
-css.textContent=`#hbg{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:35;width:min(430px,94vw);background:linear-gradient(#2a1d12ee,#1a110aee);border:2px solid #c89458;border-radius:12px;color:#f4e6c8;font:13px/1.4 'Trebuchet MS',system-ui,sans-serif;padding:10px 14px 12px;box-shadow:0 8px 28px rgba(0,0,0,.55);display:none;pointer-events:auto}
-#hbg .t{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:#e0b878}
-#hbg h4{margin:4px 0 2px;font-size:17px;color:#fff3d0}
-#hbg .d{opacity:.9;margin-bottom:7px}
-#hbg .c{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
-#hbg .c span{background:#0006;border:1px solid #5a3f22;border-radius:6px;padding:2px 8px;font-size:12px}
-#hbg .c span.x{border-color:#c0483a;color:#ffb0a4}
-#hbg .bar{height:8px;background:#0008;border-radius:5px;overflow:hidden;border:1px solid #5a3f22}
-#hbg .bar i{display:block;height:100%;background:linear-gradient(#ffd24a,#e0902a);transition:width .3s}
-#hbg .dots{display:flex;gap:5px;margin:8px 0 6px}
-#hbg .dots b{flex:1;height:5px;border-radius:3px;background:#0007}
-#hbg .dots b.on{background:#ffd24a}#hbg .dots b.cur{background:#e0902a;box-shadow:0 0 6px #ffb020}
-#hbg .h{font-size:12px;opacity:.8;margin-bottom:8px}
-#hbg button{background:#4a2a1a;color:#ffd9b0;border:1px solid #8a5a3a;border-radius:7px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+css.textContent=`#hbg{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:35;width:min(400px,94vw);background:linear-gradient(#2a1d12ee,#1a110aee);border:2px solid #c89458;border-radius:12px;color:#f4e6c8;font:12px/1.35 'Trebuchet MS',system-ui,sans-serif;padding:8px 10px 10px;box-shadow:0 8px 28px rgba(0,0,0,.55);display:none;pointer-events:auto}
+#hbg .t{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;color:#ffe3a8;margin-bottom:6px}
+#hbg .t span+span{font-size:11px;font-weight:400;color:#e0b878;background:#0006;border-radius:9px;padding:1px 9px}
+#hbg .rw{display:flex;gap:10px;align-items:stretch}
+#hbg .bp{width:min(172px,44vw);height:auto;flex:none;border-radius:8px;display:block;box-shadow:0 0 0 1px #8fc2f055}
+#hbg .rc{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:space-between}
+#hbg .lb{font-size:11px;opacity:.75}
+#hbg .c{display:flex;flex-wrap:wrap;gap:4px}
+#hbg .c span,#hbg .cc span{background:#0006;border:1px solid #5a3f22;border-radius:6px;padding:1px 6px;font-size:12px;white-space:nowrap}
+#hbg .c span.x,#hbg .cc span.x{border-color:#c0483a;color:#ffb0a4}
+#hbg .c span.ok{border-color:#5aa84a;color:#b8f0a4}
+#hbg .fc{display:flex;align-items:center;gap:6px;background:#0005;border:1px solid #5a3f22;border-radius:7px;padding:2px 6px}
+#hbg .fc.dn{opacity:.5}#hbg .fc em{margin-left:auto;font-style:normal;color:#9dff8a}
+#hbg .fc svg{width:26px;height:26px;flex:none}#hbg .fc b{font-size:12px;min-width:0}
+#hbg .fc .cc{display:flex;flex-wrap:wrap;gap:3px;margin-left:auto;justify-content:flex-end}
+#hbg .fc .cc span{font-size:10px;padding:0 4px}
+#hbg .stp{display:flex;gap:4px;margin-top:8px}
+#hbg .st{flex:1;height:28px;border-radius:6px;background:#0007;color:#6a5a48;display:flex;align-items:center;justify-content:center;border:1px solid #3a2a18}
+#hbg .st.on{color:#9dff8a;border-color:#3f6a32}
+#hbg .st.cur{background:#e0902a33;color:#fff;border-color:#ffd24a;box-shadow:0 0 8px #ffb020}
+#hbg .st svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#hbg .h{font-size:11px;opacity:.85}
+#hbg .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffd24a;vertical-align:-1px}
+#hbg kbd{background:#ffd24a;color:#2a1808;border-radius:4px;padding:0 5px;font:700 11px inherit}
+#hbg .pul{animation:hbp .9s ease-in-out infinite alternate}
+@keyframes hbp{from{opacity:.4}to{opacity:1}}
+#hbg button{align-self:flex-start;background:#4a2a1a;color:#ffd9b0;border:1px solid #8a5a3a;border-radius:7px;padding:3px 10px;font:inherit;font-size:11px;cursor:pointer}
 #hbg button:hover{background:#6a3a22}`;
 document.head.appendChild(css);
 const gbox=document.createElement('div');gbox.id='hbg';document.body.appendChild(gbox);
-let gLast='';
+let gLast='',gAt=0;
+const IC_SVG={found:'<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M4 14h16M10 9v5M15 14v6"/>',floor:'<rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M3 15h18M9 5v5M15 10v5M9 15v4"/>',post:'<path d="M9 3h6v18H9zM6 21h12"/>',wall:'<rect x="3" y="5" width="18" height="14"/><path d="M3 12h18M9 5v7M15 12v7"/>',door:'<path d="M7 21V4h10v17M4 21h16"/><circle cx="14.5" cy="13" r=".8"/>',furn:'<path d="M3 19V9h18v10M3 15h18M5 9V5h6v4"/>',raft:'<path d="M3 9l9-5 9 5M5 11v9M19 11v9M3 15h18"/>',roof:'<path d="M2 13L12 4l10 9M5 11v9h14v-9"/>'};
+const BU=36;
+const chip=(k,v)=>`<span class="${(inv[k]||0)>=v?'':'x'}">${EM[k]||NAMEK[k]||k} ${inv[k]||0}/${v}</span>`;
+function furnSvg(t,x,y,a){let r='';
+ if(t=='bed')r=`<rect x="${x+4}" y="${y+9}" width="28" height="19" rx="2" fill="#d04a4a" stroke="#fff" stroke-width="1.5"/><rect x="${x+6}" y="${y+11}" width="9" height="15" rx="2" fill="#f2e8d0"/>`;
+ else if(t=='chest')r=`<rect x="${x+4}" y="${y+11}" width="28" height="18" rx="2" fill="#a9743e" stroke="#fff" stroke-width="1.5"/><path d="M${x+4} ${y+18}h28" stroke="#5a3418" stroke-width="2"/><rect x="${x+15}" y="${y+16}" width="6" height="6" fill="#ffd24a"/>`;
+ else if(t=='fire')r=`<ellipse cx="${x+18}" cy="${y+27}" rx="13" ry="5" fill="#57524e" stroke="#fff" stroke-width="1.5"/><path d="M${x+11} ${y+26}Q${x+9} ${y+14} ${x+18} ${y+5}Q${x+27} ${y+14} ${x+25} ${y+26}Z" fill="#ff8a2a"/><path d="M${x+14} ${y+26}Q${x+14} ${y+19} ${x+18} ${y+13}Q${x+22} ${y+19} ${x+22} ${y+26}Z" fill="#ffd24a"/>`;
+ else r=`<rect x="${x+3}" y="${y+12}" width="30" height="7" rx="1" fill="#a97a48" stroke="#fff" stroke-width="1.5"/><path d="M${x+7} ${y+19}v10M${x+29} ${y+19}v10" stroke="#fff" stroke-width="3"/><path d="M${x+10} ${y+10}l9-5" stroke="#cfd6de" stroke-width="3"/>`;
+ return `<g opacity="${a}">${r}</g>`}
+function bpSvg(s){
+ const U=BU,W=PW*U,H=PH*U;
+ let g=`<svg class="bp" viewBox="-6 -6 ${W+12} ${H+12}" xmlns="http://www.w3.org/2000/svg"><rect x="-6" y="-6" width="${W+12}" height="${H+12}" rx="7" fill="#134a82"/>`;
+ let gl='';for(let i=0;i<=PW;i++)gl+=`M${i*U} 0V${H}`;for(let j=0;j<=PH;j++)gl+=`M0 ${j*U}H${W}`;
+ g+=`<path d="${gl}" stroke="#8fc2f0" stroke-opacity=".3" fill="none"/><rect width="${W}" height="${H}" fill="none" stroke="#cfe6ff" stroke-width="2"/>`;
+ const dash=(x,y,w,h)=>`<rect class="pul" x="${x+2}" y="${y+2}" width="${w-4}" height="${h-4}" rx="3" fill="#ffd24a" fill-opacity=".18" stroke="#ffd24a" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+ if(!s)g+=dash(3*U,4*U,U,U)+`<text x="${3.5*U}" y="${4.5*U+4}" text-anchor="middle" font-size="10" font-weight="700" fill="#ffd24a">PINTU</text>`;
+ else PLAN.forEach((st,si)=>{if(si>s.step)return;st.m.forEach((m,mi)=>{
+  const x=m.p[0]*U,y=m.p[1]*U,done=s.done[si][mi];
+  if(done){
+   if(st.id=='found')g+=`<rect x="${x+6}" y="${y+6}" width="${U-12}" height="${U-12}" fill="#9aa0aa" stroke="#e8eef6" stroke-width="2"/>`;
+   else if(st.id=='floor')g+=`<rect x="${U}" y="${y}" width="${5*U}" height="${U}" fill="#c89a62" fill-opacity=".9"/><path d="M${U} ${y+U/2}H${6*U}" stroke="#7a4a26"/>`;
+   else if(st.id=='post')g+=`<circle cx="${x+U/2}" cy="${y+U/2}" r="7" fill="#6a4624" stroke="#fff" stroke-width="2"/>`;
+   else if(st.id=='wall')(m.cov||[]).forEach(([a,b])=>g+=`<rect x="${a*U+2}" y="${b*U+2}" width="${U-4}" height="${U-4}" fill="#e8d2a8" stroke="#fff" stroke-width="2"/>`);
+   else if(st.id=='door')g+=`<rect x="${x+5}" y="${y+5}" width="${U-10}" height="${U-10}" fill="#8a5a2c" stroke="#fff" stroke-width="2"/><circle cx="${x+U-13}" cy="${y+U/2}" r="2" fill="#ffd24a"/>`;
+   else if(st.id=='furn')g+=furnSvg(m.t,x,y,1);
+   else if(st.id=='raft')g+=`<rect x="0" y="${y+U/2-3}" width="${W}" height="6" fill="#6a4624" stroke="#fff" stroke-width="1"/>`;
+   else if(st.id=='roof')g+=`<rect x="${mi*W/3}" y="0" width="${W/3}" height="${H}" fill="#b04a3a" fill-opacity=".38"/>`;
+  }else if(si==s.step){
+   if(st.id=='wall')(m.cov||[]).forEach(([a,b])=>g+=dash(a*U,b*U,U,U));
+   else if(st.id=='floor')g+=dash(U,y,5*U,U);
+   else if(st.id=='roof')g+=dash(mi*W/3,0,W/3,H);
+   else if(st.id=='furn')g+=furnSvg(m.t,x,y,.45)+dash(x,y,U,U);
+   else g+=dash(x,y,U,U)}
+ })});
+ return g+'</svg>'}
 function guideRefresh(force){
+ const now=performance.now();if(!force&&now-gAt<180)return;gAt=now;
  let h='';
  if(INT){h=''}
  else if(PLACING){const gp=ghostPos(),ok=siteValid(gp.x,gp.y);
-  h=`<div class="t"><span>🏗 Bangun Rumah</span><span>Pilih lokasi</span></div><h4>Tentukan tempat rumah</h4><div class="d">Rumah muncul di sebelah <b>atas</b> (utara) tempatmu berdiri, pintunya menghadap ke bawah. Geser sampai kotak berwarna <b>hijau</b>.</div><div class="c"><span class="${ok?'':'x'}">${ok?'✔ Lokasi cocok':'✖ Lokasi belum cocok (butuh rumput lapang tanpa pohon/batu)'}</span></div><div class="h">Tekan <b>Spasi</b> / <b>E</b> / klik untuk menetapkan · Esc batal</div><button onclick="hbCancel()">Batal</button>`}
- else if(SITE){const s=SITE,st=PLAN[s.step],ms=st.m,dn=s.done[s.step].filter(v=>v).length;
-  h=`<div class="t"><span>🏗 Bangun Rumah</span><span>Langkah ${s.step+1} / ${PLAN.length}</span></div><h4>${st.n}</h4><div class="d">${st.d}</div>`+
-   `<div class="c">${Object.entries(st.c).map(([k,v])=>`<span class="${(inv[k]||0)>=v?'':'x'}">${NAMEK[k]} ${(inv[k]||0)}/${v} <small>per penanda</small></span>`).join('')}<span>Terpasang ${dn}/${ms.length}</span></div>`+
-   `<div class="bar"><i style="width:${Math.round((s.step+dn/ms.length)/PLAN.length*100)}%"></i></div>`+
-   `<div class="dots">${PLAN.map((q,i)=>`<b class="${i<s.step?'on':i==s.step?'cur':''}" title="${q.n}"></b>`).join('')}</div>`+
-   `<div class="h">Jalan ke <b style="color:#ffd24a">penanda kuning</b>, lalu tekan <b>Spasi</b> / <b>E</b> / klik untuk memasang.</div><button onclick="hbCancel()">Batalkan (bahan dikembalikan)</button>`}
+  h=`<div class="t"><span>🏗 Bangun Rumah</span><span>Pilih lokasi</span></div><div class="rw">${bpSvg(null)}<div class="rc"><div class="c"><span class="${ok?'ok':'x'}">${ok?'✔ Cocok':'✖ Belum cocok'}</span></div><div><div class="lb">Total bahan</div><div class="c">${Object.entries(PTOT).map(([k,v])=>chip(k,v)).join('')}</div></div><div class="h"><kbd>Spasi</kbd> pasang · <kbd>Esc</kbd> batal</div><button onclick="hbCancel()">Batal</button></div></div>`}
+ else if(SITE){const s=SITE,st=PLAN[s.step],dn=s.done[s.step].filter(v=>v).length;
+  h=`<div class="t"><span>🏗 ${st.n}</span><span>${s.step+1} / ${PLAN.length}</span></div><div class="rw">${bpSvg(s)}<div class="rc">`+
+   (st.id=='furn'?`<div>${st.m.map((m,i)=>`<div class="fc ${s.done[s.step][i]?'dn':''}"><svg viewBox="0 0 36 36">${furnSvg(m.t,0,0,1)}</svg><b>${m.n}</b>${s.done[s.step][i]?'<em>✔</em>':'<div class="cc">'+Object.entries(m.c).map(([k,v])=>chip(k,v)).join('')+'</div>'}</div>`).join('')}</div>`
+    :`<div><div class="lb">${dn} / ${st.m.length} terpasang · per titik</div><div class="c">${Object.entries(st.c).map(([k,v])=>chip(k,v)).join('')}</div></div>`)+
+   `<div class="h">Ke <i class="dot"></i> kuning · <kbd>E</kbd></div><button onclick="hbCancel()">Batal</button></div></div>`+
+   `<div class="stp">${PLAN.map((q,i)=>`<div class="st ${i<s.step?'on':i==s.step?'cur':''}" title="${q.n}"><svg viewBox="0 0 24 24">${IC_SVG[q.id]}</svg></div>`).join('')}</div>`}
  if(h==gLast&&!force)return;gLast=h;gbox.innerHTML=h;gbox.style.display=h?'block':'none'}
-window.addEventListener('beforeunload',()=>{});
 
 // ---------- gambar bagian rumah yang sudah terpasang ----------
 const SROOF={w:PW,h:PH,roof:'#7a4a2a',chim:1,id:'site'};
@@ -6224,6 +6278,7 @@ window.siteDraw=function(L,vx0,vx1,vy0,vy1){
    else if(st.id=='post')L.push({y:py+T,f:A(ts,()=>{const bx=px+12,by=py+T-3;cx.fillStyle='rgba(0,0,0,.3)';cx.fillRect(bx-2,by-3,12,6);cx.fillStyle='#4a2c14';cx.fillRect(bx,by-WH-4,8,WH+4);cx.fillStyle='#8a5a2c';cx.fillRect(bx+1,by-WH-4,3,WH+4);cx.fillStyle='#2a180a';cx.fillRect(bx+7,by-WH-4,1,WH+4);cx.fillStyle='#6a4624';cx.fillRect(bx-1,by-WH-6,10,4)})});
    else if(st.id=='wall')(m.cov||[]).forEach(([tx,ty])=>{const sp=SPR[7][0],ox=(s.x+tx)*T+(T-sp.width)/2,oy=(s.y+ty+1)*T-sp.height;L.push({y:(s.y+ty+1)*T,f:A(ts,()=>cx.drawImage(sp,ox,oy))})});
    else if(st.id=='door'){const sp=SPR[8][0],ox=px+(T-sp.width)/2,oy=py+T-sp.height;L.push({y:py+T,f:A(ts,()=>cx.drawImage(sp,ox,oy))})}
+   else if(st.id=='furn')L.push({y:py+T,f:A(ts,()=>{if(m.t=='fire'){cx.fillStyle='rgba(0,0,0,.3)';cx.fillRect(px+5,py+22,22,6);cx.fillStyle='#57524e';cx.fillRect(px+5,py+18,22,8);cx.fillStyle='#8a847e';cx.fillRect(px+5,py+18,22,2);cx.fillStyle='#5a3a1c';cx.fillRect(px+10,py+16,12,4);const fh=9+Math.sin(t*13)*2;cx.fillStyle='#e8501c';cx.fillRect(px+11,py+16-fh,10,fh);cx.fillStyle='#ffb020';cx.fillRect(px+13,py+16-fh*.7,6,fh*.7)}else{const sp=SPR[m.k]&&SPR[m.k][0];if(sp)cx.drawImage(sp,px+(T-sp.width)/2,py+T-sp.height)}})});
    else if(st.id=='raft'){const by=(s.y+(mi?3.3:1.5))*T-WH+6;L.push({y:(s.y+PH)*T+.3,f:A(ts,()=>{const x0=s.x*T-4,w=PW*T+8;cx.fillStyle='rgba(0,0,0,.25)';cx.fillRect(x0,by+WH-4,w,4);cx.fillStyle='#4a2c14';cx.fillRect(x0,by,w,7);cx.fillStyle='#8a5a2c';cx.fillRect(x0,by,w,2);cx.fillStyle='#2a180a';cx.fillRect(x0,by+6,w,1);
      for(let rx=x0+8;rx<x0+w-4;rx+=22){cx.fillStyle='#6a4624';cx.fillRect(rx,by-6,4,6)}
      cx.fillStyle='#b8a070';for(let rx=x0+18;rx<x0+w-8;rx+=44)cx.fillRect(rx,by+1,6,5)})})}
@@ -6240,9 +6295,9 @@ window.siteOverlay=function(S_){
   cx.fillStyle='rgba(255,210,60,.22)';cx.beginPath();cx.ellipse(0,0,r*1.15,r*.7,0,0,7);cx.fill();
   cx.strokeStyle=near==i?'#fff':'#ffd24a';cx.lineWidth=2.5;cx.setLineDash([7,5]);cx.lineDashOffset=-tm*18;cx.beginPath();cx.ellipse(0,0,r*1.15,r*.7,0,0,7);cx.stroke();cx.setLineDash([]);
   cx.fillStyle='#ffd24a';cx.beginPath();cx.moveTo(0,-r*.5-6*Math.sin(tm*5));cx.lineTo(-8,-r*.5-16-6*Math.sin(tm*5));cx.lineTo(8,-r*.5-16-6*Math.sin(tm*5));cx.closePath();cx.fill();
-  cx.font='bold 11px sans-serif';cx.textAlign='center';cx.fillStyle='#000';cx.fillText(costTxt(st.c),1,r*.7+15);cx.fillStyle='#fff3c0';cx.fillText(costTxt(st.c),0,r*.7+14);
+  cx.font='bold 11px sans-serif';cx.textAlign='center';cx.fillStyle='#000';cx.fillText(costTxt(m.c||st.c),1,r*.7+15);cx.fillStyle='#fff3c0';cx.fillText(costTxt(m.c||st.c),0,r*.7+14);
   cx.restore();
-  if(near==i)pill(sx,sy-r-34,'Pasang · '+st.n)});
+  if(near==i)pill(sx,sy-r-34,'Pasang · '+(m.n||st.n))});
  guideRefresh()};
 window.siteKey=function(e,k){
  if(PLACING){if(k==' '||k=='e'){e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)confirmSite();return true}return false}
@@ -6265,7 +6320,7 @@ pBuild=function(){_pb();
  if(bTab!==0&&bTab!==4)return;
  const P=$('pan'),cards=P.querySelector('.cards');if(!cards)return;
  const ok=can(PTOT),act=!!SITE;
- const html=`<button class="${ok||act?'':'no'}" onclick="startHouseBuild()">${bTab==4?'<kbd class="hk">1</kbd>':''}<div class="pv">🏠</div><strong>${act?'Lanjutkan Rumah':'Rumah Baru (Panduan)'}</strong><small>${act?'Rumah sedang dibangun. Ikuti panduan di atas layar.':'Dibangun bertahap: pondasi → lantai → tiang → dinding → pintu → atap. Bisa dimasuki dengan E.'}</small>${costH(PTOT)}</button>`;
+ const html=`<button class="${ok||act?'':'no'}" onclick="startHouseBuild()">${bTab==4?'<kbd class="hk">1</kbd>':''}<div class="pv">🏠</div><strong>${act?'Lanjutkan Rumah':'Rumah Baru (Panduan)'}</strong><small>${act?'Rumah sedang dibangun. Ikuti panduan di atas layar.':'Pondasi · lantai · dinding · pintu · perabot · atap'}</small>${costH(PTOT)}</button>`;
  if(bTab==4)cards.insertAdjacentHTML('afterbegin',html);else cards.insertAdjacentHTML('beforeend',html)};
 
 // ---------- simpan & muat ----------
@@ -6275,7 +6330,7 @@ const _sn=snap;snap=function(){const s=_sn();
 const _ap=applySave;applySave=function(s,boot){const r=_ap(s,boot);
  try{BH.length=BASEBH;ROOFC&&Object.keys(ROOFC).forEach(k=>{if(k.startsWith('built'))delete ROOFC[k]});
   (s.bhs||[]).forEach(b=>BH.push({id:b.id,x:b.x,y:b.y,w:PW,h:PH,dx:b.x+3,dy:b.y+PH-1,kind:'built',name:b.name,def:'house',roof:b.roof||'#7a4a2a',chim:1}));
-  SITE=s.hbsite||null;PLACING=false;INT=null;guideRefresh(1)}catch(e){console.error('muat rumah',e)}
+  SITE=s.hbsite||null;if(SITE&&SITE.done&&SITE.done.length==PLAN.length-1){SITE.done.splice(5,0,FURN.map(()=>0));if(SITE.step>=5)SITE.step=5}PLACING=false;INT=null;guideRefresh(1)}catch(e){console.error('muat rumah',e)}
  return r};
 window.__siteDbg={get SITE(){return SITE},PLAN,PTOT,siteValid,ghostPos,confirmSite,nearMarker,sitePlace,startPlacing:()=>{PLACING=true}};
 
