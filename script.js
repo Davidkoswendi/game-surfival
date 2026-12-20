@@ -1165,7 +1165,13 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase(),adv=k=='e'||k==' '||k
  else if(p.dead){e.stopImmediatePropagation()}},true);
 $('intro').onclick=introNext;$('isk').onclick=e=>{e.stopPropagation();introEnd()};$('dlg').onclick=dlgNext;
 function begin(){started=1;explore()}
-$('go').onclick=()=>{$('ov').style.display='none';intro(()=>{begin();NPCS[0].x=p.x+34;NPCS[0].y=p.y+4;NPCS[0].d=2;NPCS[0].wp=[];NPCS[0].w=4;p.d=3;say(PROLOG,{end:()=>{tarnoPulang();msg('📜 Misi baru: '+TUT[0].n+'\n'+TUT[0].tip,6500)}})})};
+$('go').onclick=()=>{$('ov').style.display='none';intro(()=>{begin();p.x=(hx+3.5)*T;p.y=(hy+5.7)*T;explore();NPCS[0].x=p.x+34;NPCS[0].y=p.y+4;NPCS[0].d=2;NPCS[0].wp=[];NPCS[0].w=4;p.d=3;let ins=0;try{window.TARNO_IN=1;window.houseEnter(window.__houseDbg.BH[0]);ins=!!(window.INTR&&window.INTR())}catch(e){}if(!ins)window.TARNO_IN=0;else NPCS[0].w=999;say(PROLOG,{end:()=>{msg('📜 Misi baru: '+TUT[0].n+'\n'+TUT[0].tip,6500);const q=window.TARNO_IN;if(!q){tarnoPulang();return}
+  const d=window.INTR&&window.INTR()&&window.INTR().d;if(!d||typeof q!=='object'){window.TARNO_IN=0;NPCS[0].x=(hx+3.5)*T;NPCS[0].y=(hy+5)*T+20;tarnoPulang();return}
+  const pts=[{x:(d.dx+1.5)*T,y:(d.h-2.4)*T},{x:(d.dx+1.5)*T,y:(d.h-.7)*T},{x:(d.dx+.5)*T,y:(d.h-.1)*T}];let k=0;
+  const tm=setInterval(()=>{const I=window.INTR&&window.INTR();if(!window.TARNO_IN||typeof window.TARNO_IN!=='object'||!I){clearInterval(tm);window.TARNO_IN=0;return}
+   const q=window.TARNO_IN,w=pts[k],dx=w.x-q.x,dy=w.y-q.y,l=Math.hypot(dx,dy),sp=62*.033;q.mv=1;q.ph+=sp*.2;
+   if(l<=sp){q.x=w.x;q.y=w.y;k++;if(k>=pts.length){clearInterval(tm);window.TARNO_IN=0;NPCS[0].x=(hx+3.5)*T;NPCS[0].y=(hy+5)*T+20;try{SF.open()}catch(e){}tarnoPulang();}return}
+   q.x+=dx/l*sp;q.y+=dy/l*sp;q.d=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0)},33)}})})};
 $('cont').onclick=()=>{if(loadGame(1)){$('ov').style.display='none';begin();msg('Selamat datang kembali!',3000)}};
 
 // ================= V3: SUARA, NPC HIDUP, PAGAR NYAMBUNG, PERTAHANAN BERTAHAP, MODE BONGKAR, UI =================
@@ -1664,7 +1670,7 @@ const dov5=drawOverlay;drawOverlay=function(){dov5();if(!started||build||DEMO||p
  if(i<0)return;const X=(i%N)*T+16,Y=Math.floor(i/N)*T+16;cx.save();cx.fillStyle='rgba(255,210,122,.09)';cx.beginPath();cx.arc(X,Y,(window.balRange?balRange(i):340),0,7);cx.fill();cx.setLineDash([8,7]);cx.strokeStyle='rgba(20,28,40,.45)';cx.lineWidth=4;cx.beginPath();cx.arc(X,Y,(window.balRange?balRange(i):340),0,7);cx.stroke();cx.strokeStyle='rgba(255,214,120,.95)';cx.lineWidth=2;cx.stroke();cx.restore()}}
 const ctxHint5=ctxHint;ctxHint=function(){const h=ctxHint5();if(started&&!build&&!(h&&h.startsWith('[E] Bicara'))&&facedTower()>=0)return'[E] Upgrade menara';return h};
 // ---------- misi tutorial untuk semua fitur ----------
-let TF={};
+let TF={};window.TFset=k=>{TF[k]=1};
 const flag=k=>()=>TF[k]?1:0,at=(x,y)=>()=>({x,y}),biomePt=(ax,ay)=>at((C+ax*50)*T,(C+ay*50)*T),tile=k=>()=>nearestT(q=>q==k,80),M=(n,g,tip,f,m,r,tg)=>({n,g,tip,f,m,r,tg:tg||(()=>null)});
 const[T_wood,T_axe,T_meat,T_cook,T_fence,T_tower]=TUT;
 const pnl=(n,g,key,tip,r)=>M(n,g,tip,flag(key),1,r||{xp:10});
@@ -1680,6 +1686,8 @@ TUT.push(
  M('Minum','Minum di Sumur','Hadap Sumur (dekat rumahmu) lalu tekan E. Air sungai tidak bisa diminum.',flag('drink'),1,{xp:10},tile(29)),
  pnl('Buka Peta','Buka peta lengkap','p_mp','Tekan Q atau klik peta kecil di kanan atas.'),
  M('Penunjuk Arah','Matikan lalu nyalakan penunjuk arah','Tekan G dua kali.',()=>TF.nav||0,2,{xp:10}),
+ M('Mode 3D','Ganti tampilan ke 3D','Game dimulai dalam 2D. Tekan F3 (atau klik tombol 2D/3D di pojok kanan bawah) untuk beralih ke 3D. Tekan F3 lagi untuk kembali ke 2D.',flag('m3d'),1,{xp:10}),
+ M('Putar Kamera','Putar kamera 3D','Di mode 3D: tekan [ atau ] untuk memutar kamera, atau tahan klik kanan lalu geser mouse. Roda mouse untuk zoom.',flag('cam'),1,{xp:10}),
  T_meat,T_cook,
  M('Peti Penyimpanan','Buka peti di rumahmu','Hadap peti lalu tekan E.',flag('p_k'),1,{xp:10,wood:5},at((hx+5.5)*T,(hy+1)*T+22)),
  M('Kenalan: Bu Sari','Bicara dengan Bu Sari','Dekati Bu Sari lalu tekan E. Ia menukar kayu dengan buah beri.',flag('sari'),1,{xp:15,wood:10},()=>npcPt(1)),
@@ -3485,13 +3493,14 @@ function sfx(k){try{
 }catch(e){}}
 
 // ---------- hewan liar ----------
-const wl=[];let PKID=0;
+const wl=[];window.WL_=wl;let PKID=0;
 const cntSp=sp=>{let n=0;for(const e of wl)if(e.sp==sp)n++;return n};
 const seenSp=sp=>{if(!XS.bst[sp]){XS.bst[sp]=1;msg('🐾 Catatan hewan baru: '+SP[sp].n+'\nLihat sifat dan kelemahannya di Jurnal Penjelajah (L)',4200)}};
 const wat=(tx,ty)=>tx>=0&&ty>=0&&tx<N&&ty<N&&!g[ty*N+tx];
 function nearWater(x,y,r){const tx=Math.floor(x/T),ty=Math.floor(y/T);for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(wat(tx+i,ty+j))return 1;return 0}
 const pond=(tx,ty)=>{let c=0;for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const x=tx+i,y=ty+j;if(x>=0&&y>=0&&x<N&&y<N&&g[y*N+x])c++}return c>=34};
-function mkWl(sp,x,y,o_){const D=SP[sp],e={sp,x,y,d:Math.random()<.5?2:3,ph:R(0,6),hp:D.hp,mhp:D.hp,lastHp:D.hp,sc:D.sc,fl:0,mv:0,st:'idle',cd:R(0,1.2),at:0,pend:0,tx:x,ty:y,w:R(.5,3),agro:0,pk:0,ang:R(0,TAU),pl:sp=='croc'?7:0,sub:sp=='croc'||sp=='scorp'?1:0,t1:0,t2:R(0,3),back:0,home:null,lair:null,cx:x,cy:y,sdir:0};if(sp=='scorp')e.st='hide';if(sp=='croc')e.st='lurk';Object.assign(e,o_||{});wl.push(e);return e}
+window.mkWl=mkWl;function mkWl(sp,x,y,o_){const D=SP[sp],e={sp,x,y,d:Math.random()<.5?2:3,ph:R(0,6),hp:D.hp,mhp:D.hp,lastHp:D.hp,sc:D.sc,fl:0,mv:0,st:'idle',cd:R(0,1.2),at:0,pend:0,tx:x,ty:y,w:R(.5,3),agro:0,pk:0,ang:R(0,TAU),pl:sp=='croc'?7:0,sub:sp=='croc'||sp=='scorp'?1:0,t1:0,t2:R(0,3),back:0,home:null,lair:null,cx:x,cy:y,sdir:0};if(sp=='scorp')e.st='hide';if(sp=='croc')e.st='lurk';Object.assign(e,o_||{});if(sp=='wolf'){const f=wEaseF();e.hp=e.mhp=e.lastHp=Math.max(8,Math.round(D.hp*f))}wl.push(e);return e}
+function wEaseF(){return plv<=3?.5:plv<=5?.75:1}/* kemudahan pemain baru: serigala lebih lemah & sedikit di awal */
 function armorF(){const E=window.EQ,J=window.JKP,k=E&&E.c;return k&&J&&J[k]&&inv[k]>0?(J[k].arm||0):0}
 function hurtP(n,e,kb){n=Math.max(1,Math.round(n*(1-armorF())));p.hp-=n;flash=.25;tx_(p.x,p.y-40,'-'+n,'#f55');SHK=Math.max(SHK,.35);sfx('hit');if(kb){const a=Math.atan2(p.y-e.y,p.x-e.x);mv(p,Math.cos(a)*kb,Math.sin(a)*kb,6)}}
 function crocOK(e,dx,dy){const nx=e.x+dx,ny=e.y+dy,tx=Math.floor(nx/T),ty=Math.floor(ny/T);if(tx<1||ty<1||tx>=N-1||ty>=N-1)return 0;return !g[ty*N+tx]||nearWater(nx,ny,2)}
@@ -3507,7 +3516,7 @@ function idleW(e,dt,f){e.w-=dt;if(e.w<=0){e.w=R(2,5);const hx=e.home?e.home.x:e.
 const faceP=e=>{e.d=e.T.x<e.x?2:3};
 function startAtk(e){e.at=.001;e.pend=1;e.cd=SP[e.sp].cd;faceP(e)}
 function dealBite(e){const D=SP[e.sp],T_=e.T,hit=(n,kb)=>T_===p?hurtP(n,e,kb):hurtV(T_,n,e,kb);
- if(e.sp=='wolf'){hit(D.dm,0);e.back=.6}
+ if(e.sp=='wolf'){hit(Math.max(1,Math.round(D.dm*(plv<=3?.55:plv<=5?.8:1))),0);e.back=.6}
  else if(e.sp=='bear'){hit(D.dm,46);SHK=Math.max(SHK,.3)}
  else if(e.sp=='croc'){hit(D.dm,0);e.st='back';e.t1=1.5;sfx('splash')}
  else if(e.sp=='scorp'){hit(D.dm,0);if(T_===p){p.pois=Math.max(p.pois||0,6);tx_(p.x,p.y-54,'☠ Sengatan!','#9d4')}e.back=.7}
@@ -3599,17 +3608,17 @@ function wWeight(sp,b,gt,ok,tx,ty){const S=seasonI(),nt=night();
 const nearSite=(x,y,r)=>S2.some(s=>Math.hypot(x-s.x,y-s.y)<r);
 let spT=0;
 function wlSpawnTick(dt){spT-=dt;if(spT>0)return;spT=1.5;
- const dyn=wl.filter(e=>!e.lair).length;if(dyn>=(night()?10:8))return;
+ const dyn=wl.filter(e=>!e.lair).length;if(dyn>=(plv<=3?(night()?4:3):plv<=5?(night()?7:5):(night()?10:8)))return;
  for(let n=0;n<16;n++){const a=R(0,TAU),d=R(340,560),x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d,tx=Math.floor(x/T),ty=Math.floor(y/T);
-  if(tx<3||ty<3||tx>=N-3||ty>=N-3||Math.hypot(x-HOME.x,y-HOME.y)<560||nearSite(x,y,260))continue;
+  if(tx<3||ty<3||tx>=N-3||ty>=N-3||Math.hypot(x-HOME.x,y-HOME.y)<(plv<=3?1000:plv<=5?760:560)||nearSite(x,y,260))continue;
   const i=ty*N+tx,b=bm[i],c=[];let tot=0;
   Object.keys(SP).forEach(sp=>{if(cntSp(sp)>=SP[sp].cap)return;const w=wWeight(sp,b,g[i],o[i],tx,ty);if(w>0){c.push([sp,w]);tot+=w}});
   if(!c.length)continue;let r=Math.random()*tot,sp=c[0][0];for(const q of c){r-=q[1];if(r<=0){sp=q[0];break}}
-  if(sp=='wolf'){const nn=Math.min(SP.wolf.cap-cntSp('wolf'),seasonI()==3?RI(3,4):RI(2,3)),pk=++PKID;for(let j=0;j<nn;j++){const px=x+R(-40,40),py=y+R(-40,40);if(!bx(px,py,7,0))mkWl('wolf',px,py,{pk})}}
+  if(sp=='wolf'){const nn=Math.min(SP.wolf.cap-cntSp('wolf'),plv<=3?RI(1,2):plv<=5?RI(1,3):seasonI()==3?RI(3,4):RI(2,3)),pk=++PKID;for(let j=0;j<nn;j++){const px=x+R(-40,40),py=y+R(-40,40);if(!bx(px,py,7,0))mkWl('wolf',px,py,{pk})}}
   else if(!bx(x,y,7,sp=='croc'?7:0))mkWl(sp,x,y);
   return}}
 function guardSpawn(s){const d=dsOf(s);if(d.c||wl.some(e=>e.lair==s.id))return;
- s.gd.forEach(([sp,n])=>{const pk=sp=='wolf'?++PKID:0;for(let j=0;j<n;j++){
+ s.gd.forEach(([sp,n])=>{if(sp=='wolf'&&plv<=3)n=Math.max(1,Math.ceil(n/2));const pk=sp=='wolf'?++PKID:0;for(let j=0;j<n;j++){
   let x=s.x,y=s.y;for(let t_=0;t_<30;t_++){const a=R(0,TAU),rr=sp=='bear'&&s.tp=='gua'?R(0,40):R(90,200);x=s.x+Math.cos(a)*rr;y=s.y+Math.sin(a)*rr;if(sp=='bear'&&s.tp=='gua'){y=s.y-T*1.3+R(-10,10);x=s.x+R(-30,30)}if(!bx(x,y,8,0)&&g[Math.floor(y/T)*N+Math.floor(x/T)]==2)break}
   mkWl(sp,x,y,{lair:s.id,home:{x:s.x,y:s.y+(sp=='bear'&&s.tp=='gua'?-T*1.3:0)},pk,st:sp=='bear'?'sleep':sp=='scorp'?'hide':'idle'})}})}
 
@@ -5869,6 +5878,7 @@ function blockedAt(I,x,y){
  const nb=npcIn(I);if(nb&&Math.hypot(x-nb.x,(y-nb.y)*1.4)<13)return true;
  return false}
 function npcIn(I){
+ if(window.TARNO_IN&&I.b===window.__houseDbg.BH[0]){let d=I.d,q=window.TARNO_IN;if(q===1){q=window.TARNO_IN={x:(d.dx+.5)*T,y:(d.h-2.4)*T,d:0,ph:0,mv:0,walk:0}}return{n:NPCS[0],x:q.x,y:q.y,d:q.d,ph:q.ph,mv:q.mv,ghost:1}}
  const b=I.b;if(b.kind!=='npc'||!I.d.npc)return null;const n=NPCS[b.npc];if(!n||n.st!='in')return null;
  return{n,x:(I.d.npc.x+.5)*T,y:(I.d.npc.y+.5)*T}}
 
@@ -5876,7 +5886,7 @@ function nearInteract(I){
  let best=null,bd=1e9;
  I.d.items.forEach(f=>{if(!LABEL[f.t])return;const b=itemBox(f),dx=Math.max(b.x0-I.x,0,I.x-b.x1),dy=Math.max(b.y0-I.y,0,I.y-b.y1),dd=Math.hypot(dx,dy);
   if(dd<24&&dd<bd){bd=dd;best={kind:f.t,f,x:(b.x0+b.x1)/2,y:b.y0-(f.t=='table'||f.t=='plant'?22:f.t=='fire'||f.t=='shelf'?58:34),txt:LABEL[f.t]}}});
- const nb=npcIn(I);if(nb){const dd=Math.hypot(nb.x-I.x,nb.y-I.y);if(dd<38&&dd<bd){bd=dd;best={kind:'npc',n:nb.n,x:nb.x,y:nb.y-62,txt:'Bicara dengan '+nb.n.n}}}
+ const nb=npcIn(I);if(nb&&!nb.ghost){const dd=Math.hypot(nb.x-I.x,nb.y-I.y);if(dd<38&&dd<bd){bd=dd;best={kind:'npc',n:nb.n,x:nb.x,y:nb.y-62,txt:'Bicara dengan '+nb.n.n}}}
  const dxm=(I.d.dx+.5)*T;if(I.y>I.d.h*T-16&&Math.abs(I.x-dxm)<26)best={kind:'door',x:dxm,y:I.d.h*T-34,txt:'Keluar rumah'};
  return best}
 
@@ -5997,7 +6007,7 @@ function drawInterior(){
  const L=[];
  d.items.forEach(f=>{if(f.t=='rug')return;L.push({y:(f.y+(f.hh||1))*T,f:()=>drawItem(f,I,tm)})});
  const nb=npcIn(I);
- if(nb)L.push({y:nb.y+4,f:()=>{ch(nb.x,nb.y+4,0,0,0,nb.n.pal,1,0,null);cx.textAlign='center';cx.font='bold 9px sans-serif';cx.fillStyle='#000';cx.fillText(nb.n.n,nb.x+1,nb.y-44);cx.fillStyle='#fff';cx.fillText(nb.n.n,nb.x,nb.y-45)}});
+ if(nb)L.push({y:nb.y+4,f:()=>{ch(nb.x,nb.y+4,nb.d||0,nb.ph||0,nb.mv||0,nb.n.pal,1,0,null);cx.textAlign='center';cx.font='bold 9px sans-serif';cx.fillStyle='#000';cx.fillText(nb.n.n,nb.x+1,nb.y-44);cx.fillStyle='#fff';cx.fillText(nb.n.n,nb.x,nb.y-45)}});
  L.push({y:I.y,f:()=>ch(I.x,I.y,I.dir,I.ph,I.mv,ME,1,0,sel?dmgW()[sel]:null,0,flash>.15)});
  L.sort((a,b)=>a.y-b.y);L.forEach(l=>l.f());
  // dinding depan (potongan) dengan pintu
@@ -6199,6 +6209,9 @@ addEventListener('keydown',e=>{
 cv.addEventListener('mousedown',e=>{if(INT){e.stopImmediatePropagation();return}if(window.siteClick&&window.siteClick(e))e.stopImmediatePropagation()},true);
 
 window.__houseDbg={BH,get INT(){return INT},enter,leave,nearInteract,intAct,houseOK};
+window.RBI={};['npcIn','figsIn','ROOMS','itemBox','pill','CAST','LABEL'].forEach(()=>{});
+try{RBI.npcIn=npcIn}catch(e){}try{RBI.figsIn=figsIn}catch(e){}try{RBI.ROOMS=ROOMS}catch(e){}try{RBI.itemBox=itemBox}catch(e){}try{RBI.pill=pill}catch(e){}
+RBI.getLXI=()=>(typeof LXI!=='undefined'?LXI:[]);try{RBI.getDraw=()=>drawInterior;RBI.setDraw=f=>{drawInterior=f}}catch(e){}
 
 // ===================== BANGUN RUMAH DENGAN PANDUAN =====================
 const PW=7,PH=5;
