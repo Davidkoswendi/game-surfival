@@ -1364,7 +1364,8 @@ curTrees.clear();
   const e=getHum(n,n.pal);poseHum(e,n.x,n.y,n.d,n.ph,n.mv,0,1,0,null,0,dt,0);
   let mk_='';try{if(k>0||QS[qi]||storyReady(k))mk_=storyReady(k)?'📖':k?'💬':'❗'}catch(er){}
   LAB_.push({x:n.x/T,y:gY(n.x,n.y)+2.1,z:n.y/T,s:n.n,m:mk_})});
- try{VIL.forEach(v=>{if(v.st=='in')return;const e=getHum(v,v.pal);poseHum(e,v.x,v.y,v.d,v.ph,v.mv,v.atk||0,1,0,null,0,dt,0);LAB_.push({x:v.x/T,y:gY(v.x,v.y)+2.1,z:v.y/T,s:v.name,c:'#bfe8a8'})})}catch(er){}
+ try{VIL.forEach(v=>{if(v.st=='in')return;const e=getHum(v,v.pal);poseHum(e,v.x,v.y,v.d,v.ph,v.mv,v.atk||0,1,0,null,0,dt,0);LAB_.push({x:v.x/T,y:gY(v.x,v.y)+2.1,z:v.y/T,s:v.name,c:'#bfe8a8'});
+  if(v.hp!=null&&v.hp<v.mhp-.5){const r_=Math.max(0,v.hp/v.mhp);BARS.push({x:v.x/T,y:gY(v.x,v.y)+2.0,z:v.y/T,r:r_,c:r_>.5?'#4ac05a':r_>.25?'#e0b030':'#d33'})}})}catch(er){}
  en.forEach(e_=>{const e=getHum(e_,e_.pal||{s:'#8ac05a',sh:'#5a7a2a',p:'#2e3a22'});poseHum(e,e_.x,e_.y,e_.d,e_.ph,1,e_.at||0,e_.sc||1,0,null,e_.fl>0,dt,0);
   if(e_.hp<e_.mhp)BARS.push({x:e_.x/T,y:gY(e_.x,e_.y)+2.0*(e_.sc||1),z:e_.y/T,r:Math.max(0,e_.hp/e_.mhp),c:'#d33'})});
  an.forEach(a=>{const e=getAnimal(a),wx=a.x/T,wz=a.y/T;
@@ -1380,7 +1381,12 @@ curTrees.clear();
  const seen=new Set();roofsUpdate(tx,tz,dt,seen);
  {const L=[];const sZ=Z,sx=camx,sy=camy;Z=ZL*.45;camx=p.x-W/Z/2;camy=p.y-14-H/Z/2;
   const WLA=window.WL_||[],W_=WLA.splice(0,WLA.length),dk_=DK.ok;DK.ok=0;
-  try{vilPush(L)}catch(e){}try{if(window.worldPush)worldPush(L)}catch(e){}
+  const VLs_=VIL.splice(0,VIL.length);try{vilPush(L)}catch(e){}VIL.push(...VLs_);
+  /* warga sudah digambar sebagai model 3D → jangan tangkap sprite 2D-nya lagi; hanya sisakan alat/efek (pancing, kapak) */
+  VLs_.forEach(v=>{if(v.st=='in')return;
+   if(v.ac=='fish')L.push({y:v.y+.1,f:()=>{try{vilExtra(v)}catch(e){}}});
+   if(v.ac=='mine')L.push({y:v.y+.2,f:()=>{const s_=v.d==2?-1:1,tt=performance.now()/1000;cx.save();cx.translate(v.x+s_*9,v.y-20);cx.rotate(s_*(Math.sin(tt*12)*.9-.2));cx.fillStyle='#7a5230';cx.fillRect(-1,-13,2,15);cx.fillStyle='#b8bcc4';cx.fillRect(-7,-15,14,3);cx.fillRect(-7,-15,3,5);cx.restore()}})});
+  try{if(window.worldPush)worldPush(L)}catch(e){}
   WLA.push(...W_);DK.ok=dk_;
   Z=sZ;camx=sx;camy=sy;
   CORPSE.forEach(c=>L.push({y:c.y,f:()=>drawCorpse(c)}));
