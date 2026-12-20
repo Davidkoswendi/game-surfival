@@ -1,0 +1,145 @@
+/* =====================================================
+   LOBI v2 — Rimba Bertahan
+   Muat SETELAH style.css (menimpa gaya #ov lama)
+   ===================================================== */
+
+#ov.lb{
+  position:fixed;inset:0;z-index:9;display:flex;overflow:hidden;
+  background:#050a10;color:#fff3d6;text-align:center;
+  font-family:'Trebuchet MS',Verdana,sans-serif;
+  --gold:#ffd27a;
+}
+#ov.lb div{max-width:none;padding:0;font:inherit}
+
+/* kanvas pemandangan + vinyet agar teks selalu terbaca */
+#ov.lb #lbc,#ov.lb #lbgl{position:absolute;inset:0;z-index:0;width:100%;height:100%;display:block}
+#ov.lb::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(ellipse 58% 52% at 50% 46%,rgba(3,8,10,.74),transparent 74%),
+    radial-gradient(ellipse at 50% 50%,transparent 48%,rgba(1,4,6,.72) 100%);
+}
+
+.lb-wrap{
+  position:relative;z-index:2;width:100%;min-height:100%;box-sizing:border-box;
+  overflow-y:auto;display:flex;flex-direction:column;align-items:center;
+  padding:max(28px,env(safe-area-inset-top)) 24px max(18px,env(safe-area-inset-bottom));
+}
+.lb-main{margin:auto;width:100%;max-width:none}
+.lb-wrap>.lb-main{animation:lbUp .9s cubic-bezier(.2,.8,.2,1) both}
+.lb-wrap>.lb-foot{animation:lbUp .9s .5s cubic-bezier(.2,.8,.2,1) both}
+.lb-menu{animation:lbUp .9s .25s cubic-bezier(.2,.8,.2,1) both}
+
+/* ---------- judul ---------- */
+#ov.lb .lb-eye{
+  margin:0 0 14px;font:700 11px/1 'Trebuchet MS',sans-serif;
+  letter-spacing:.42em;padding-left:.42em;text-transform:uppercase;color:#9fd08a;opacity:.9;
+}
+#ov.lb h1{margin:0;font:700 30px/1 Georgia,serif;text-shadow:none;letter-spacing:0}
+#ov.lb h1 span{display:block}
+#ov.lb h1 .t1{
+  font-size:clamp(50px,12.5vw,96px);letter-spacing:.16em;padding-left:.16em;
+  background:linear-gradient(180deg,#fff6dc 8%,#ffd27a 52%,#d98f3a 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 4px 0 rgba(60,32,10,.6)) drop-shadow(0 0 34px rgba(255,176,64,.28));
+}
+#ov.lb h1 .t2{
+  margin-top:.55em;font:400 clamp(15px,3.6vw,26px)/1 Georgia,serif;
+  letter-spacing:.62em;padding-left:.62em;color:#cfe6c8;
+  text-shadow:0 2px 10px rgba(0,0,0,.7);
+}
+.lb-div{
+  display:flex;align-items:center;gap:12px;margin:24px auto 14px;width:min(250px,70%);
+  color:rgba(255,210,122,.6);font-size:8px;
+}
+.lb-div::before,.lb-div::after{
+  content:"";flex:1;height:1px;
+}
+.lb-div::before{background:linear-gradient(90deg,transparent,rgba(255,226,160,.5))}
+.lb-div::after{background:linear-gradient(270deg,transparent,rgba(255,226,160,.5))}
+#ov.lb .lb-sub{margin:0;opacity:1;font:13px/1.6 'Trebuchet MS',sans-serif;letter-spacing:.08em;color:#e6dcc2;text-shadow:0 1px 8px #000}
+
+/* ---------- menu ---------- */
+#ov.lb .lb-menu{margin:34px auto 0;display:flex;flex-direction:column;gap:12px;width:100%;max-width:340px}
+#nmw{order:0}#cont{order:1}#go{order:2}#lbimp{order:3}
+
+#ov.lb button{
+  --bg:rgba(255,246,220,.07);--bd:rgba(255,226,160,.32);--fg:#fff3d6;--sh:0 0 0 rgba(0,0,0,0);
+  appearance:none;-webkit-appearance:none;position:relative;
+  display:block;text-align:center;
+  width:100%;min-height:54px;margin:0;padding:16px 20px;
+  border:1px solid var(--bd);border-radius:14px;background:var(--bg);color:var(--fg);box-shadow:var(--sh);
+  font:700 16px/1.2 'Trebuchet MS',Verdana,sans-serif;letter-spacing:.05em;font-variant-emoji:text;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  transition:transform .15s,filter .2s,border-color .2s,background .2s;
+}
+#ov.lb button small{display:block;margin-top:3px;font:400 12px/1.2 'Trebuchet MS',sans-serif;letter-spacing:.03em;opacity:.78}
+
+/* tombol utama: "Mulai" bila belum ada simpanan, "Lanjutkan" bila ada */
+#ov.lb #go,#ov.lb.has-save #cont,#ov.lb.naming #go{
+  --bg:linear-gradient(180deg,#ffe3a2,#f0b052);--bd:#ffeabd;--fg:#2a1608;
+  --sh:0 10px 30px rgba(255,176,64,.28),0 3px 0 #8a5a20;
+  animation:lbGlow 3.2s ease-in-out infinite;
+}
+#ov.lb.has-save:not(.naming) #go{
+  --bg:rgba(255,246,220,.07);--bd:rgba(255,226,160,.32);--fg:#fff3d6;--sh:0 0 0 rgba(0,0,0,0);
+  animation:none;
+}
+#ov.lb button:hover{transform:translateY(-2px);filter:brightness(1.08);border-color:var(--gold)}
+#ov.lb button:active{transform:translateY(1px) scale(.99);filter:brightness(.95)}
+#ov.lb button:focus-visible,#ov.lb #nm:focus-visible{outline:2px solid #fff3d6;outline-offset:3px}
+
+/* tautan kecil: impor simpanan */
+#ov.lb #lbimp{
+  --bg:transparent;--bd:transparent;--sh:none;
+  align-self:center;width:auto;min-height:40px;padding:10px 14px;margin-top:2px;
+  font:400 13px/1.2 'Trebuchet MS',sans-serif;letter-spacing:.03em;
+  color:rgba(255,243,214,.66);text-decoration:underline;text-underline-offset:3px;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+#ov.lb #lbimp:hover{transform:none;filter:none;color:#fff3d6;border-color:transparent}
+
+/* ---------- input nama (ditampilkan script saat klik Mulai) ---------- */
+#ov.lb #nmw{width:100%;margin:0;padding:0;text-align:left;animation:lbPop .4s cubic-bezier(.2,.8,.2,1)}
+#ov.lb #nmw label{
+  display:block;margin:0 0 8px 4px;
+  font:700 11px/1 'Trebuchet MS',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#e8d3a0;
+}
+#ov.lb #nm{
+  display:block;box-sizing:border-box;width:100%;height:54px;margin:0;padding:0 18px;
+  border-radius:14px;border:1px solid rgba(255,226,160,.4);background:rgba(4,10,8,.6);color:#fff3d6;
+  font:700 18px 'Trebuchet MS',Verdana,sans-serif;letter-spacing:.04em;text-align:center;outline:none;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  transition:border-color .2s,box-shadow .2s;
+}
+#ov.lb #nm::placeholder{color:rgba(255,243,214,.38);font-weight:400}
+#ov.lb #nm:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,210,122,.16)}
+#ov.lb #nme{display:block;min-height:20px;margin:6px 0 0;font:12px/1.6 'Trebuchet MS',sans-serif;color:#ff9d8f;text-align:center}
+
+/* ---------- footer ---------- */
+.lb-foot{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-top:26px;
+  font:12px/1.6 'Trebuchet MS',sans-serif;color:rgba(255,243,214,.62);text-shadow:0 1px 6px #000;
+}
+.lb-foot b{font-weight:700;color:rgba(255,243,214,.85)}
+
+/* ---------- animasi ---------- */
+@keyframes lbUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes lbPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes lbGlow{50%{box-shadow:0 10px 40px rgba(255,176,64,.5),0 3px 0 #8a5a20}}
+
+/* ---------- layar pendek (HP landscape) ---------- */
+@media (max-height:620px){
+  #ov.lb .lb-eye,.lb-div{display:none}
+  #ov.lb h1 .t1{font-size:clamp(34px,11vh,64px)}
+  #ov.lb h1 .t2{margin-top:.4em;font-size:clamp(12px,3vh,18px)}
+  #ov.lb .lb-sub{margin-top:10px}
+  #ov.lb .lb-menu{margin-top:18px;gap:8px}
+  #ov.lb button{min-height:48px;padding:12px 16px}
+  .lb-foot{display:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .lb-wrap>*,.lb-menu,#ov.lb #nmw,#ov.lb button{animation:none!important;transition:none!important}
+}
